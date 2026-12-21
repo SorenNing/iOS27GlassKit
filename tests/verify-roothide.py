@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for profile_name, allowed in (
         ('TabBar_ReadConfig.plist', '/rootfs/var/mobile/Library/Accessibility/iOS27Animations-tabbar.plist'),
         ('GlassEditMenu_ReadConfig.plist', '/rootfs/var/mobile/Library/Accessibility/iOS27Animations-editmenu.plist'),
-        ('LiquidAlert_ReadConfig.plist', '/rootfs/var/mobile/Library/Accessibility/iOS27Animations-extras.plist'),
+        ('LiquidAlert_ReadConfig.plist', '/rootfs/var/mobile/Library/Accessibility/iOS27Animations-alert.plist'),
         ('SystemGlass_ReadConfig.plist', '/rootfs/var/mobile/Library/Accessibility/iOS27Animations-systemglass.plist'),
     ):
         item = d / 'Library/libSandy' / profile_name
