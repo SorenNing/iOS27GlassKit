@@ -1,0 +1,55 @@
+{
+  "kind": "syntax-only, NOT link/package/runtime proof",
+  "sdk": "/var/minis/shared/sdks/iPhoneOS16.5.sdk",
+  "sources": {
+    "LF27Integration.h": "a71da9fb6561e69be7cff343f2b6423797b70cdadf15e48f6da90a693ab0089f",
+    "LF27RuntimeABI.hpp": "765746ef8cdef4cf111042bf4ab1f6b72ebed4fbef292cde1ee895de812c4770",
+    "LF27Integration.mm": "ed37470512a687e20efb989e97f6e9f56931c29df15157b960d109569c531c14"
+  },
+  "checks": [
+    {
+      "arch": "arm64",
+      "command": [
+        "clang++",
+        "-target",
+        "arm64-apple-ios17.0",
+        "-isysroot",
+        "/var/minis/shared/sdks/iPhoneOS16.5.sdk",
+        "-std=c++17",
+        "-fobjc-arc",
+        "-fblocks",
+        "-fsyntax-only",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-deprecated-declarations",
+        "/var/minis/workspace/LiquidFlashlight27/integration/LF27Integration.mm"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "arch": "arm64e",
+      "command": [
+        "clang++",
+        "-target",
+        "arm64e-apple-ios17.0",
+        "-isysroot",
+        "/var/minis/shared/sdks/iPhoneOS16.5.sdk",
+        "-std=c++17",
+        "-fobjc-arc",
+        "-fblocks",
+        "-fsyntax-only",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-deprecated-declarations",
+        "/var/minis/workspace/LiquidFlashlight27/integration/LF27Integration.mm"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

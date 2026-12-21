@@ -1,0 +1,75 @@
+SBFlashlightActivityManager dynamicFlashlightActivityElementDidUpdatePersistedIntensity:width: 0x22ae36100..0x22ae36114
+0x22ae36100 cbz      x0, #0x22ae36108                              ; 
+0x22ae36104 ldr      x0, [x0, #0x60]                               ; 
+0x22ae36108 fcvt     s0, d0                                        ; 
+0x22ae3610c fcvt     s1, d1                                        ; 
+0x22ae36110 b        #0x2300c5660                                  ; objc_msgSend$storeFlashlightIntensity:width:
+
+SBDynamicFlashlightActivityElement _canShowWhileLocked 0x22aa59754..0x22aa5975c
+0x22aa59754 mov      w0, #1                                        ; 
+0x22aa59758 ret                                                    ; 
+
+SBDynamicFlashlightActivityElement shouldSuppressElementWhileOnCoversheet 0x22aa59630..0x22aa59638
+0x22aa59630 mov      w0, #0                                        ; 
+0x22aa59634 ret                                                    ; 
+
+SBDynamicFlashlightActivityElement shouldSuppressElementWhileOnContinuityDisplay 0x22aa59638..0x22aa59678
+0x22aa59638 pacibsp                                                ; 
+0x22aa5963c stp      x20, x19, [sp, #-0x20]!                       ; 
+0x22aa59640 stp      x29, x30, [sp, #0x10]                         ; 
+0x22aa59644 add      x29, sp, #0x10                                ; 
+0x22aa59648 adrp     x8, #0x268ae6000                              ; 
+0x22aa5964c ldr      x0, [x8, #0x4c0]                              ; pointer @0x268ae64c0: 0x276152510 external _OBJC_CLASS_$_SBDynamicFlashlightDomain
+0x22aa59650 bl       #0x230013bb0                                  ; objc_msgSend$rootSettings
+0x22aa59654 bl       #0x230131740                                  ; 
+0x22aa59658 mov      x19, x0                                       ; 
+0x22aa5965c bl       #0x2300c62e0                                  ; objc_msgSend$suppressOnContinuity
+0x22aa59660 mov      x20, x0                                       ; 
+0x22aa59664 bl       #0x230131850                                  ; 
+0x22aa59668 mov      x0, x20                                       ; 
+0x22aa5966c ldp      x29, x30, [sp, #0x10]                         ; 
+0x22aa59670 ldp      x20, x19, [sp], #0x20                         ; 
+0x22aa59674 retab                                                  ; 
+
+SBDynamicFlashlightActivityElement restrictedCapabilities 0x22aa5a714..0x22aa5a71c
+0x22aa5a714 mov      w0, #0x10000000                               ; 
+0x22aa5a718 ret                                                    ; 
+
+SBDynamicFlashlightActivityElement elementOrientation 0x22aa5a160..0x22aa5a194
+0x22aa5a160 pacibsp                                                ; 
+0x22aa5a164 stp      x29, x30, [sp, #-0x10]!                       ; 
+0x22aa5a168 mov      x29, sp                                       ; 
+0x22aa5a16c bl       #0x2300a1680                                  ; objc_msgSend$obstructionEdge
+0x22aa5a170 cmp      x0, #3                                        ; 
+0x22aa5a174 b.hi     #0x22aa5a188                                  ; 
+0x22aa5a178 adrp     x8, #0x22af4b000                              ; 
+0x22aa5a17c add      x8, x8, #0xee8                                ; 
+0x22aa5a180 ldr      x0, [x8, x0, lsl #3]                          ; 
+0x22aa5a184 b        #0x22aa5a18c                                  ; 
+0x22aa5a188 mov      w0, #1                                        ; 
+0x22aa5a18c ldp      x29, x30, [sp], #0x10                         ; 
+0x22aa5a190 retab                                                  ; 
+
+SBDynamicFlashlightActivityElement dynamicFlashlightViewControllerUpdatePersistedIntensity:width: 0x22aa5a45c..0x22aa5a4b4
+0x22aa5a45c pacibsp                                                ; 
+0x22aa5a460 sub      sp, sp, #0x30                                 ; 
+0x22aa5a464 stp      d9, d8, [sp, #0x10]                           ; 
+0x22aa5a468 stp      x29, x30, [sp, #0x20]                         ; 
+0x22aa5a46c add      x29, sp, #0x20                                ; 
+0x22aa5a470 mov      v8.16b, v1.16b                                ; 
+0x22aa5a474 mov      v9.16b, v0.16b                                ; 
+0x22aa5a478 add      x0, x0, #0x88                                 ; 
+0x22aa5a47c bl       #0x2301317b0                                  ; 
+0x22aa5a480 str      x0, [sp, #8]                                  ; 
+0x22aa5a484 mov      v0.16b, v9.16b                                ; 
+0x22aa5a488 mov      v1.16b, v8.16b                                ; 
+0x22aa5a48c bl       #0x230086510                                  ; objc_msgSend$dynamicFlashlightActivityElementDidUpdatePersistedIntensity:width:
+0x22aa5a490 ldr      x0, [sp, #8]                                  ; 
+0x22aa5a494 ldp      x29, x30, [sp, #0x20]                         ; 
+0x22aa5a498 ldp      d9, d8, [sp, #0x10]                           ; 
+0x22aa5a49c add      sp, sp, #0x30                                 ; 
+0x22aa5a4a0 autibsp                                                ; 
+0x22aa5a4a4 eor      x16, x30, x30, lsl #1                         ; 
+0x22aa5a4a8 tbz      x16, #0x3e, #0x22aa5a4b0                      ; 
+0x22aa5a4ac brk      #0xc471                                       ; 
+0x22aa5a4b0 b        #0x230131820                                  ; 

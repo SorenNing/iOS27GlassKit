@@ -1,0 +1,24 @@
+{
+  "name": "Liquid3D",
+  "displayName": "liquid 3D",
+  "repository": "SorenNing/liquid-3D",
+  "package": "com.ning.liquid3d",
+  "version": "0.1.11",
+  "deployment": "17.0",
+  "glassBaseline": "ning682/GlassPlatter df6eca8f00abcdd078b1aafc431223388558f706",
+  "author": "Ning",
+  "maintainer": "Ning",
+  "buildPolicy": "workflow_dispatch only; source sync plus per-blob verification first; one authorized dual run; no automatic retries",
+  "variants": {
+    "rootless": {
+      "arch": "arm64",
+      "architecture": "iphoneos-arm64",
+      "prefix": "var/jb"
+    },
+    "roothide": {
+      "arch": "arm64e",
+      "architecture": "iphoneos-arm64e",
+      "prefix": ""
+    }
+  }
+}

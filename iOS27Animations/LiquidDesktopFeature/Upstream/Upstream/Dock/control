@@ -1,0 +1,11 @@
+Package: com.ning.glassswitchdock
+Name: dock27
+Version: 0.1.35
+Architecture: iphoneos-arm64e
+Description: Zero-sampling real-time Theseus Clear glass background for the iOS Dock via backboardd Metal filter.
+Depends: mobilesubstrate, firmware (>= 15.0), preferenceloader
+Section: Tweaks
+Icon: file:///usr/share/icons/com.ning.glassswitchdock.png
+Maintainer: Ning
+Author: Ning
+Tag: purpose::extension

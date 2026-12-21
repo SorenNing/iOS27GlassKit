@@ -1,0 +1,36 @@
+name: Build LiquidFlashlight27
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: Architecture
+        type: choice
+        default: both
+        options: [both, arm64, arm64e]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure Debian inspection tools
+        run: command -v dpkg-deb >/dev/null || brew install dpkg
+      - name: Source, firmware resources and portable regressions
+        run: python3 tools/check.py
+      - name: Native compile, strict signing and package verification
+        run: python3 tools/build.py --arch '${{ inputs.arch }}'
+      - name: Independently unpack packages
+        run: |
+          for deb in dist/*.deb; do
+            dpkg-deb -I "$deb"
+            dpkg-deb -c "$deb"
+            mkdir -p "${deb%.deb}.unpacked"
+            dpkg-deb -x "$deb" "${deb%.deb}.unpacked"
+          done
+          rm -rf dist/*.unpacked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiquidFlashlight27-build
+          path: dist/*
+          if-no-files-found: error

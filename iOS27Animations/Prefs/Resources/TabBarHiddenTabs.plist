@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>开启单项开关时隐藏对应按钮。关闭总开关会恢复显示，并保留各单项设置。</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用底栏按钮隐藏</string>
+			<key>key</key>
+			<string>TabBarHideButtonsEnabled</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>拼多多 · 多多视频</string>
+			<key>key</key>
+			<string>TabBarHidePDDVideo</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>淘宝 · 视频</string>
+			<key>key</key>
+			<string>TabBarHideTaobaoVideo</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>京东 · 逛</string>
+			<key>key</key>
+			<string>TabBarHideJDGuang</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>美团 · 视频</string>
+			<key>key</key>
+			<string>TabBarHideMeituanVideo</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>美团 · 小团</string>
+			<key>key</key>
+			<string>TabBarHideMeituanXiaotuan</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>中国电信 · 星播客</string>
+			<key>key</key>
+			<string>TabBarHideCTXingboke</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>汽水音乐 · 听抖音</string>
+			<key>key</key>
+			<string>TabBarHideSodaDouyin</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>X · Grok</string>
+			<key>key</key>
+			<string>TabBarHideXGrok</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>腾讯视频 · 短剧</string>
+			<key>key</key>
+			<string>TabBarHideTencentShort</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>腾讯视频 · 购物</string>
+			<key>key</key>
+			<string>TabBarHideTencentShop</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>红果短剧 · 商城</string>
+			<key>key</key>
+			<string>TabBarHideHongguoMall</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>同程旅行 · 领福利</string>
+			<key>key</key>
+			<string>TabBarHideTongchengWelfare</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<true/>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>隐藏底栏冗余按钮</string>
+</dict>
+</plist>

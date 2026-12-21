@@ -1,0 +1,10 @@
+Package: com.ning.liquiddesktop
+Name: Liquid Desktop
+Version: 0.1.0
+Description: Liquid glass for the iOS Dock, folders and App Library.
+Depends: mobilesubstrate, firmware (>= 15.0)
+Conflicts: com.ning.glassswitchdock, com.ning.glassfolder
+Section: Tweaks
+Maintainer: Ning
+Author: Ning
+Tag: purpose::extension

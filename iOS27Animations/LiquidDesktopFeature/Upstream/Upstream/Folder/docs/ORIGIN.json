@@ -1,0 +1,6 @@
+{
+  "source": "GlassSwitchDock 0.1.25 e51729f",
+  "zipSHA256": "d4ca417ec3bae45e734583d49f38db8f67d60adde1234257bddd0ed9b335472b",
+  "author": "Ning&Vadim Drobinin&Hung Phan",
+  "privateHeaders": "SpringBoardHome headers extracted with ipsw; MinOS/SDK 27.3; only public UIView lifecycle selectors hooked. Runtime encoding checked."
+}

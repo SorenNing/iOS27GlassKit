@@ -1,0 +1,45 @@
+{
+  "name": "dock27",
+  "package": "com.ning.glassswitchdock",
+  "version": "0.1.35",
+  "author": "Ning",
+  "repository": "https://github.com/SorenNing/GlassSwitchDock-Build",
+  "deployment": "15.0",
+  "frameworks": [
+    "Foundation",
+    "UIKit",
+    "QuartzCore",
+    "CoreGraphics"
+  ],
+  "backboard_frameworks": [
+    "Foundation",
+    "Metal"
+  ],
+  "harness_frameworks": [
+    "Foundation",
+    "UIKit",
+    "Metal",
+    "MetalKit",
+    "QuartzCore",
+    "CoreGraphics",
+    "CoreVideo",
+    "IOSurface",
+    "Accelerate"
+  ],
+  "variants": {
+    "arm64": {
+      "architecture": "iphoneos-arm64",
+      "scheme": "rootless",
+      "prefix": "var/jb",
+      "subtype": 0,
+      "depends": "firmware (>= 15.0), preferenceloader, mobilesubstrate"
+    },
+    "arm64e": {
+      "architecture": "iphoneos-arm64e",
+      "scheme": "roothide",
+      "prefix": "",
+      "subtype": 2147483650,
+      "depends": "firmware (>= 15.0), preferenceloader, mobilesubstrate, roothide (>= 0.0.1)"
+    }
+  }
+}

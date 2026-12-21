@@ -1,0 +1,144 @@
+FUNCTION 0x22a72bdc0
+0x22a72bdc0 pacibsp  ; 
+0x22a72bdc4 stp d11, d10, [sp, #-0x40]! ; 
+0x22a72bdc8 stp d9, d8, [sp, #0x10] ; 
+0x22a72bdcc stp x20, x19, [sp, #0x20] ; 
+0x22a72bdd0 stp x29, x30, [sp, #0x30] ; 
+0x22a72bdd4 add x29, sp, #0x30 ; 
+0x22a72bdd8 mov v10.16b, v2.16b ; 
+0x22a72bddc mov v8.16b, v1.16b ; 
+0x22a72bde0 mov v9.16b, v0.16b ; 
+0x22a72bde4 fcmp d0, #0.0 ; 
+0x22a72bde8 adrp x19, #0x22af49000 ; 
+0x22a72bdec b.pl #0x22a72be28 ; 
+0x22a72bdf0 movi v0.2d, #0000000000000000 ; 
+0x22a72bdf4 fsub d11, d0, d10 ; 
+0x22a72bdf8 ldr d3, [x19, #0xf98] ; constant double @0x22af49f98: -0.55
+0x22a72bdfc movi v2.2d, #0000000000000000 ; 
+0x22a72be00 movi v4.2d, #0000000000000000 ; 
+0x22a72be04 mov v0.16b, v9.16b ; 
+0x22a72be08 mov v1.16b, v11.16b ; 
+0x22a72be0c bl #0x2301474f0 ; 
+0x22a72be10 bl #0x230147b40 ; 
+0x22a72be14 fmov d1, #-1.00000000 ; 
+0x22a72be18 movi v2.2d, #0000000000000000 ; 
+0x22a72be1c movi v4.2d, #0000000000000000 ; 
+0x22a72be20 mov v3.16b, v11.16b ; 
+0x22a72be24 b #0x22a72be68 ; 
+0x22a72be28 fmov d0, #1.00000000 ; 
+0x22a72be2c fcmp d9, d0 ; 
+0x22a72be30 b.le #0x22a72be70 ; 
+0x22a72be34 fadd d11, d10, d0 ; 
+0x22a72be38 adrp x8, #0x22af48000 ; 
+0x22a72be3c ldr d4, [x8, #0xe80] ; constant double @0x22af48e80: 0.55
+0x22a72be40 fmov d1, #1.00000000 ; 
+0x22a72be44 movi v3.2d, #0000000000000000 ; 
+0x22a72be48 mov v0.16b, v9.16b ; 
+0x22a72be4c mov v2.16b, v11.16b ; 
+0x22a72be50 bl #0x2301474f0 ; 
+0x22a72be54 bl #0x230147b40 ; 
+0x22a72be58 movi v1.2d, #0000000000000000 ; 
+0x22a72be5c fmov d2, #1.00000000 ; 
+0x22a72be60 fmov d3, #1.00000000 ; 
+0x22a72be64 mov v4.16b, v11.16b ; 
+0x22a72be68 bl #0x2301474f0 ; 
+0x22a72be6c mov v9.16b, v0.16b ; 
+0x22a72be70 fcmp d8, #0.0 ; 
+0x22a72be74 b.pl #0x22a72beb0 ; 
+0x22a72be78 movi v0.2d, #0000000000000000 ; 
+0x22a72be7c fsub d10, d0, d10 ; 
+0x22a72be80 ldr d3, [x19, #0xf98] ; constant double @0x22af49f98: -0.55
+0x22a72be84 movi v2.2d, #0000000000000000 ; 
+0x22a72be88 movi v4.2d, #0000000000000000 ; 
+0x22a72be8c mov v0.16b, v8.16b ; 
+0x22a72be90 mov v1.16b, v10.16b ; 
+0x22a72be94 bl #0x2301474f0 ; 
+0x22a72be98 bl #0x230147b40 ; 
+0x22a72be9c fmov d1, #-1.00000000 ; 
+0x22a72bea0 movi v2.2d, #0000000000000000 ; 
+0x22a72bea4 movi v4.2d, #0000000000000000 ; 
+0x22a72bea8 mov v3.16b, v10.16b ; 
+0x22a72beac b #0x22a72bef0 ; 
+0x22a72beb0 fmov d0, #1.00000000 ; 
+0x22a72beb4 fcmp d8, d0 ; 
+0x22a72beb8 b.le #0x22a72bef8 ; 
+0x22a72bebc fadd d10, d10, d0 ; 
+0x22a72bec0 adrp x8, #0x22af48000 ; 
+0x22a72bec4 ldr d4, [x8, #0xe80] ; constant double @0x22af48e80: 0.55
+0x22a72bec8 fmov d1, #1.00000000 ; 
+0x22a72becc movi v3.2d, #0000000000000000 ; 
+0x22a72bed0 mov v0.16b, v8.16b ; 
+0x22a72bed4 mov v2.16b, v10.16b ; 
+0x22a72bed8 bl #0x2301474f0 ; 
+0x22a72bedc bl #0x230147b40 ; 
+0x22a72bee0 movi v1.2d, #0000000000000000 ; 
+0x22a72bee4 fmov d2, #1.00000000 ; 
+0x22a72bee8 fmov d3, #1.00000000 ; 
+0x22a72beec mov v4.16b, v10.16b ; 
+0x22a72bef0 bl #0x2301474f0 ; 
+0x22a72bef4 mov v8.16b, v0.16b ; 
+0x22a72bef8 mov v0.16b, v9.16b ; 
+0x22a72befc mov v1.16b, v8.16b ; 
+0x22a72bf00 ldp x29, x30, [sp, #0x30] ; 
+0x22a72bf04 ldp x20, x19, [sp, #0x20] ; 
+0x22a72bf08 ldp d9, d8, [sp, #0x10] ; 
+0x22a72bf0c ldp d11, d10, [sp], #0x40 ; 
+0x22a72bf10 retab  ; 
+FUNCTION 0x22a72bf14
+0x22a72bf14 pacibsp  ; 
+0x22a72bf18 stp x20, x19, [sp, #-0x20]! ; 
+0x22a72bf1c stp x29, x30, [sp, #0x10] ; 
+0x22a72bf20 add x29, sp, #0x10 ; 
+0x22a72bf24 mov x19, x0 ; 
+0x22a72bf28 ldr x8, [x0, #0x20] ; 
+0x22a72bf2c adrp x9, #0x272424000 ; 
+0x22a72bf30 ldrsw x20, [x9, #0x5f8] ; ivar offset @0x2724245f8: 1128
+0x22a72bf34 add x8, x8, x20 ; 
+0x22a72bf38 ldr x0, [x8] ; 
+0x22a72bf3c mov w2, #1 ; 
+0x22a72bf40 bl #0x2300bf6f0 ; objc_msgSend$setTouching:
+0x22a72bf44 ldr x8, [x19, #0x20] ; 
+0x22a72bf48 add x8, x8, x20 ; 
+0x22a72bf4c ldr x0, [x8] ; 
+0x22a72bf50 ldp d0, d1, [x19, #0x28] ; 
+0x22a72bf54 ldp x29, x30, [sp, #0x10] ; 
+0x22a72bf58 ldp x20, x19, [sp], #0x20 ; 
+0x22a72bf5c autibsp  ; 
+0x22a72bf60 eor x16, x30, x30, lsl #1 ; 
+0x22a72bf64 tbz x16, #0x3e, #0x22a72bf6c ; 
+0x22a72bf68 brk #0xc471 ; 
+0x22a72bf6c b #0x2300b0180 ; objc_msgSend$setBeamState:
+0x22a72bf70 pacibsp  ; 
+0x22a72bf74 stp x20, x19, [sp, #-0x20]! ; 
+0x22a72bf78 stp x29, x30, [sp, #0x10] ; 
+0x22a72bf7c add x29, sp, #0x10 ; 
+0x22a72bf80 mov x19, x0 ; 
+0x22a72bf84 ldr x8, [x0, #0x20] ; 
+0x22a72bf88 adrp x9, #0x272424000 ; 
+0x22a72bf8c ldrsw x20, [x9, #0x5f8] ; ivar offset @0x2724245f8: 1128
+0x22a72bf90 add x8, x8, x20 ; 
+0x22a72bf94 ldr x0, [x8] ; 
+0x22a72bf98 mov w2, #0 ; 
+0x22a72bf9c bl #0x2300bf6f0 ; objc_msgSend$setTouching:
+0x22a72bfa0 ldr x8, [x19, #0x20] ; 
+0x22a72bfa4 add x8, x8, x20 ; 
+0x22a72bfa8 ldr x0, [x8] ; 
+0x22a72bfac ldp d0, d1, [x19, #0x28] ; 
+0x22a72bfb0 bl #0x2300b0180 ; objc_msgSend$setBeamState:
+0x22a72bfb4 ldr x0, [x19, #0x20] ; 
+0x22a72bfb8 ldp d0, d1, [x19, #0x28] ; 
+0x22a72bfbc ldp x29, x30, [sp, #0x10] ; 
+0x22a72bfc0 ldp x20, x19, [sp], #0x20 ; 
+0x22a72bfc4 autibsp  ; 
+0x22a72bfc8 eor x16, x30, x30, lsl #1 ; 
+0x22a72bfcc tbz x16, #0x3e, #0x22a72bfd4 ; 
+0x22a72bfd0 brk #0xc471 ; 
+0x22a72bfd4 b #0x2300721a0 ; objc_msgSend$_updatePreferredContentRectForUnconstrainedPoint:
+0x22a72bfd8 ldr x0, [x0, #0x20] ; 
+0x22a72bfdc mov x1, x0 ; 
+0x22a72bfe0 ldr x2, [x1, #0x10]! ; 
+0x22a72bfe4 braa x2, x1 ; 
+0x22a72bfe8 ldr x0, [x0, #0x20] ; 
+0x22a72bfec mov x1, x0 ; 
+0x22a72bff0 ldr x2, [x1, #0x10]! ; 
+0x22a72bff4 braa x2, x1 ; 

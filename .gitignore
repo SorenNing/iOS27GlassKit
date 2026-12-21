@@ -1,0 +1,10 @@
+.DS_Store
+.theos/
+packages/
+diagnostics/
+dist/
+ba31k-repo/
+__pycache__/
+# Reproducible generator intermediates and session-only audit output.
+iOS27Animations/TabBarFeature/Generated/.baseline/
+iOS27Animations/TabBarFeature/tools/*check-result.json

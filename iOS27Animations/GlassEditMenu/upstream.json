@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/ning682/TheseusMenu",
+  "commit": "3761c89d7334978fcf3e3e677bee300b6dc3b0ea",
+  "files": {
+    "README.md": "0cdc25ea36cf0d779a2dc48aa618ae9411526565485a9bc03fa227c04d77ee13",
+    "control": "7bc0c5e6260de2adbb1506d821ab40ac602257aa8c1309817db6785f55652f1a",
+    "licenses/GlassPlatter-LICENSE": "8fc0715d615ed988ca4bf59edf6d539c0707297f82591dc2fae0171f625065ee",
+    "licenses/GlassPlatter-NOTICE": "1e6cf37ca9a42725299753571fc6cf0de79afe11e4a1c30c613994243c59a39a",
+    "licenses/Theseus-LICENSE": "8fc0715d615ed988ca4bf59edf6d539c0707297f82591dc2fae0171f625065ee",
+    "licenses/Theseus-NOTICE": "1e6cf37ca9a42725299753571fc6cf0de79afe11e4a1c30c613994243c59a39a",
+    "licenses/Theseus-UPSTREAM.json": "a14f71c0375dfb0de40c153064556adea719c3ccc03945ac000c9fd7399587cc",
+    "src/Bridge.h": "fe21d6e41ba6fc48c956daf17e4f9d39da3e8b4d47fb20999ff06902110edff0",
+    "src/Filter.plist": "c6b6446bf8c3cfe09f098be0207c03259688fbff7f07e72b2c28592ea92baa36",
+    "src/MenuBridge.swift": "2f442b1d5532861b04348407fa25706d052be97c026a2f2e2c5681bf2264e510",
+    "src/MenuGlassPlatterView.swift": "61b1f2ee07c5231ab8e56051f50a8ad78cc72ebbfd8fe875ab035e01539284d0",
+    "src/Tweak.m": "a7bd50c47adad15956c8ba0c85d77e06d16a857367fb0ba3514efdc8f4ae1ac8"
+  }
+}

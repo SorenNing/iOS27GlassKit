@@ -1,0 +1,134 @@
+--- normalized-baseline/NGBackboardRegister.mm
++++ backboard/GFBackboardRegister.mm
+@@ -3,6 +3,7 @@
+ #import <os/lock.h>
+ #include "GFBackboardResolver.h"
+ #include "GFBackboardRender.h"
++#include "GFBackboardRouteTable.h"
+ #include "GFFolderIPC.h"
+ #include <dlfcn.h>
+ #include <fcntl.h>
+@@ -13,8 +14,6 @@
+ #include <sys/sysctl.h>
+ #include <time.h>
+ #include <unistd.h>
+-#include <unordered_map>
+-#include <unordered_set>
+ 
+ namespace {
+ 
+@@ -41,7 +40,8 @@
+ static_assert(sizeof(IdentityProbeRecord) == 24, "IdentityProbeRecord size");
+ 
+ static GFBackboardResolvedSymbols gSymbols{};
+-static os_unfair_lock gRouteLock = OS_UNFAIR_LOCK_INIT;
++static GFBackboardRouteTable gRoutes;
++static size_t gRegisteredRouteCount = 0;
+ static bool gInstalled = false;
+ static bool gHooksAttempted = false;
+ static bool gHooksInstalled = false;
+@@ -52,16 +52,6 @@
+ static GFGaussianRender14Fn gPreviousRender14 = nullptr;
+ static GFHookFn gHookFn = nullptr;
+ static int gReadyToken = -1;
+-
+-static std::unordered_map<uint32_t, GFBackboardRoute> &RouteMap(void) {
+-    static auto *map = new std::unordered_map<uint32_t, GFBackboardRoute>();
+-    return *map;
+-}
+-
+-static std::unordered_set<uint32_t> &RegisteredAtoms(void) {
+-    static auto *set = new std::unordered_set<uint32_t>();
+-    return *set;
+-}
+ 
+ static void RegisterFilters(void);
+ 
+@@ -186,21 +176,12 @@
+ }
+ 
+ static bool IsOurFilter(void *filter) {
+-    uint32_t atom = ReadFilterAtom(filter);
+-    os_unfair_lock_lock(&gRouteLock);
+-    bool found = RegisteredAtoms().find(atom) != RegisteredAtoms().end();
+-    os_unfair_lock_unlock(&gRouteLock);
+-    return found;
++    return gRoutes.lookup(ReadFilterAtom(filter));
+ }
+ 
+ static bool LookupRoute(uint32_t atom, GFBackboardRoute *outRoute) {
+     if (!outRoute) return false;
+-    os_unfair_lock_lock(&gRouteLock);
+-    auto it = RouteMap().find(atom);
+-    bool ok = (it != RouteMap().end());
+-    if (ok) *outRoute = it->second;
+-    os_unfair_lock_unlock(&gRouteLock);
+-    return ok;
++    return gRoutes.lookup(atom, &outRoute->slot, &outRoute->isDark);
+ }
+ 
+ static uintptr_t HookedIdentity(void *self, void *filter) {
+@@ -273,11 +254,11 @@
+     if (!name || !descriptor || !gSymbols.internAtom || !gSymbols.addFilter) return;
+     uint32_t atom = gSymbols.internAtom(name);
+     if (!atom) return;
+-    os_unfair_lock_lock(&gRouteLock);
+-    RouteMap()[atom] = route;
+-    bool isNew = RegisteredAtoms().insert(atom).second;
+-    os_unfair_lock_unlock(&gRouteLock);
+-    if (isNew) gSymbols.addFilter(atom, descriptor);
++    bool isNew = false;
++    if (gRoutes.insert(atom, route.slot, route.isDark, &isNew) && isNew) {
++        ++gRegisteredRouteCount;
++        gSymbols.addFilter(atom, descriptor);
++    }
+ }
+ 
+ static void RegisterFilters(void) {
+@@ -291,6 +272,8 @@
+         return;
+     }
+     if (!*gSymbols.filterTableSlot) {
++        static unsigned attempts = 0;
++        if (++attempts >= 40) { PublishReadyState(GF_FOLDER_READY_OFF, false); return; }
+         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 250000000LL),
+                        dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+             RegisterFilters();
+@@ -310,24 +293,19 @@
+     }
+ 
+     const void *descriptor = gSymbols.gaussianDescriptor;
+-    struct FilterEntry {
+-        const char *name;
+-        GFBackboardRoute route;
+-    };
+-    static const FilterEntry kEntries[] = {
+-        { GF_FOLDER_FILTER_DOCK_LIGHT,            { false, false } },
+-        { GF_FOLDER_FILTER_DOCK_LIGHT ".v1",      { false, false } },
+-        { GF_FOLDER_FILTER_DOCK_DARK,             { false, true  } },
+-        { GF_FOLDER_FILTER_DOCK_DARK ".v1",       { false, true  } },
+-        { GF_FOLDER_FILTER_FLOATIGF_LIGHT,        { true,  false } },
+-        { GF_FOLDER_FILTER_FLOATIGF_LIGHT ".v1",  { true,  false } },
+-        { GF_FOLDER_FILTER_FLOATIGF_DARK,         { true,  true  } },
+-        { GF_FOLDER_FILTER_FLOATIGF_DARK ".v1",   { true,  true  } },
+-    };
+-    for (const auto &entry : kEntries) {
+-        AddFilterName(entry.name, descriptor, entry.route);
+-    }
+-
++    for (uint32_t slot = 0; slot < GF_FOLDER_MAX_SLOTS; ++slot) {
++        for (unsigned dark = 0; dark < 2; ++dark) {
++            for (unsigned variant = 0; variant < 2; ++variant) {
++                char name[192];
++                snprintf(name, sizeof(name), GF_FOLDER_FILTER_PREFIX "%u.%s.v%u",
++                         slot, dark ? "dark" : "light", variant);
++                AddFilterName(name, descriptor, { slot, dark != 0 });
++            }
++        }
++    }
++
++    bool complete = gRegisteredRouteCount == (size_t)GF_FOLDER_MAX_SLOTS * 4;
++    if (!complete) { PublishReadyState(GF_FOLDER_READY_OFF, false); return; }
+     gInstalled = true;
+     PublishReadyState(gIdentityHooked ? GF_FOLDER_READY_IDENTITY_HOOKED : GF_FOLDER_READY_PROBE_FALLBACK,
+                       false);

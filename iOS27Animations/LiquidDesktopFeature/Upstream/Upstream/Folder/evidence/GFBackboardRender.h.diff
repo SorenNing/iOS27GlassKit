@@ -1,0 +1,11 @@
+--- normalized-baseline/NGBackboardRender.h
++++ backboard/GFBackboardRender.h
+@@ -8,7 +8,7 @@
+ #endif
+ 
+ typedef struct GFBackboardRoute {
+-    bool isFloating;
++    uint32_t slot;
+     bool isDark;
+ } GFBackboardRoute;
+ 

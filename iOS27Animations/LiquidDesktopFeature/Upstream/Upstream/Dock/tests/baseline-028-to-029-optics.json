@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "baseline_commit": "606b37f2dbb432b44806e0fea6fbfa0f1d93930f",
+  "baseline_tree": "bdf3080a0aa3c85a773fd4841f62ab2ba3011cd4",
+  "renderer028_sha256": "d00f97db4b9041cca12a1256ab2de9a30841449dc75c65ee81c39c23a019b993",
+  "purpose": "028 optics = independently frozen 027 expected renderer; 029 Option B + 0.1.30 (-20% shadow) + 0.1.31 (0.48x edge glow) + 0.1.32 (original Theseus Clear lateral dark side-band restored, zero custom platter black outline + stutter/thermal/overhead optimizations): mergeParams.w/chainInner.x/glassOuter.x *=0.75f, glassBlur.w=0, glassShadow.x = 0.06f * 1.8f * 0.8f (glassShadow.y stays 0; unclipped native host CALayer drop shadow in src/NGDock.mm at 0.10/0.14 * 1.8 * 0.8 with cached shadowPath); derived shader removes 25-tap background kernel, preserves Vendor OLD_BAND lateral side-band, applies 0.48x to clamped edge-glow delta when light > 0, and eliminates dead GPU uber-shader/gradient/normal work via Metal function constants (verified <=1-LSB Metal fast-math rounding parity / >=99.9% byte-exact vs unoptimized oracle). Preserve all Vendor bytes, 028 theme-handoff semantics and IPC.",
+  "builder028_sha256": "7d5e371addd453b4a0ccd60800f1a5eef31618525621de0a44989cc609c4dc60",
+  "geometry028_sha256": "a4e6b259d88ec512aff5c6e706fa7b9a9a7d8f5c299fe4d240f652f89a401025",
+  "unchanged_files": {
+    "backboard/NGTheseusClearRenderer.h": "809d9c8ff7ca91f36a56ccc0334c78045cdf4e65d598fb2818603411b976d9a0",
+    "src/NGDockIPC.h": "557561b88adc671fc49036eadade069c2458957327e1971866886a96ec34f6e5",
+    "src/NGDock.mm": "4ab681db5a90a88b7cdef46f7eb183019d4142de71bfe1fbbcd69d6ff80f9c0e",
+    "src/Tweak.m": "187cd9ebefe4b8eaf82f472ed4ccb27a6c753bcbf41fd38697a58e98c68870c2",
+    "src/NGDockAppearance.h": "dc7568fdc93494ea12a561dd4c430ddd2e819713b8c0f46b92dc678226d5c364",
+    "backboard/NGBackboardRender.mm": "1f14674f733e53183dbca36660c12a98e7b3f449e63056f336816e60989bfd63",
+    "backboard/NGBackboardRegister.mm": "2306d73f8acc6491c72b3e8dc840838d6daf1fb1ead3ff17cad0e3ea9a902ece",
+    "backboard/NGBackboardResolver.mm": "39d55f3ccdbaa77ef1465bf22ad7bc3b939fa0c8afe5c88da93eed9b6316ae74",
+    "backboard/NGBackboardRouteTable.h": "b28f392d80fca09efd48024bac2692b74f1ae85ddad4cd3d4b6bba3c44596af5",
+    "backboard/NGExactCache.h": "1ef7eefef35e8f89c16f4d5efec83e3275618966b6dff4bad4862889b9c553fc",
+    "tests/Harness/NGBaseline025Renderer.mm": "fddb03a3fc79299e2e596ed318aea22300877404b28382b3ebdf372438eaa478",
+    "tests/Harness/NGBaseline027ExpectedRenderer.mm": "86b56944ecaf7ea931fe74a1a8945aae7d529ae00344caafc6e4856a60cee11b",
+    "Vendor/manifest.json": "95ec639a635dfb010bda7ec0a605931b722b94629266865147e7ea75c96839d4"
+  }
+}

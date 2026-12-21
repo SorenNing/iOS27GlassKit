@@ -1,0 +1,31 @@
+{
+  "repository": "https://github.com/ba31k/ios26-27-anims",
+  "tag": "reborn-v1.0.0-beta.2.2",
+  "commit": "d00bd06faa07bf0ca38cf1cd1eb38c31a01281e2",
+  "git_blobs": {
+    "iOS27AnimationsReborn/CornerResetPolicy.h": "7226a24ac9eb910390a92675afdf218b6695156e",
+    "iOS27AnimationsReborn/GenieEngine.h": "89372c70bdcf98d143b3e2b334fa8b44e70319de",
+    "iOS27AnimationsReborn/Makefile": "681802f3f82a4708b87a8e9de6c1053bf4baddf7",
+    "iOS27AnimationsReborn/Prefs/CG27RebornRootListController.m": "1d5c26dfd5fd1abf4f5b08949d66069d36af61be",
+    "iOS27AnimationsReborn/Prefs/Makefile": "b03d00fb99d54efae8ba900d9017357aea0e7515",
+    "iOS27AnimationsReborn/Prefs/Resources/About.plist": "a3aa39057927548f205f24c07a3b72970ab69cd5",
+    "iOS27AnimationsReborn/Prefs/Resources/Info.plist": "2dc828430bfb1fc583df8ad08236cb8c3b6bea59",
+    "iOS27AnimationsReborn/Prefs/Resources/Root.plist": "8361af86a9678985695337cd8656da36789cf11e",
+    "iOS27AnimationsReborn/Prefs/Resources/en.lproj/About.strings": "21b4d4fe991663f4167e07ce0e863e5bce78bb50",
+    "iOS27AnimationsReborn/Prefs/Resources/en.lproj/Root.strings": "21b4d4fe991663f4167e07ce0e863e5bce78bb50",
+    "iOS27AnimationsReborn/Prefs/Resources/icon.png": "0e06f732c3c1c63f816a3d05f8f2f646829c0132",
+    "iOS27AnimationsReborn/Prefs/Resources/icon@2x.png": "0c64940deb03ad8f1c92d443dcf25c0c93868323",
+    "iOS27AnimationsReborn/Prefs/Resources/icon@3x.png": "17cdabdfb51ac4065bb1177d1904dfbc6821e113",
+    "iOS27AnimationsReborn/Prefs/Resources/ru.lproj/About.strings": "76b88b50ff6e384b99d6ed1725a31b3b53a9527a",
+    "iOS27AnimationsReborn/Prefs/Resources/ru.lproj/Root.strings": "76b88b50ff6e384b99d6ed1725a31b3b53a9527a",
+    "iOS27AnimationsReborn/Prefs/layout/Library/PreferenceLoader/Preferences/iOS27AnimsRebornPrefs.plist": "2b6b9acde889df02fecad20de533defc1c34fcb2",
+    "iOS27AnimationsReborn/SpringMath.h": "66e341a3fa4f6c5850dc8b74801b79bc26ee6c50",
+    "iOS27AnimationsReborn/Tweak.x": "e391b84e9ee0d3619fa17f6ca43505d02cb1dc33",
+    "iOS27AnimationsReborn/control": "71df3303772bfbf53298ec3a9bc6533b58028860",
+    "iOS27AnimationsReborn/iOS27AnimsReborn.plist": "10dc6547dfcf349af5a96fc15cb9f6b0b4ea7168",
+    "shared/AfterLaunch.h": "21ebbf1aa639042ce1ca2352c213a26b641a8039",
+    "shared/HookCompatibility.h": "838f46abb3c02d665e275c53c86cc146e224e249",
+    "tests/reborn-corner-reset.c": "d9528a2220b754fc5f533f7f62dba8c2682bfa42"
+  },
+  "integrated_tweak_sha256": "b7fe6f0727b9e96d86e5c095bf4ec59435a036235727cae605d51c96ce017f40"
+}

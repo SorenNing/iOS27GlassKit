@@ -1,0 +1,2142 @@
+{
+  "firmware_sha256": "a83058e54a937c7b6e6e48f3df6898142cfbe082a7b9b760be26aef5ee58f90e",
+  "classes": [
+    {
+      "name": "_SBDynamicFlashlightZeroDelayPanGestureRecognizer",
+      "addr": "0x276144f50",
+      "ro": "0x26b9701b8",
+      "methods": [
+        {
+          "name": "_shouldTryToBeginWithEvent:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302090868,
+          "address": "0x22a72a474"
+        },
+        {
+          "name": "touchesBegan:withEvent:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302090924,
+          "address": "0x22a72a4ac"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBFlashlightElement",
+      "addr": "0x276151980",
+      "ro": "0x26bab7f18",
+      "methods": [
+        {
+          "name": "preferredEdgeOutsetsForLayoutMode:suggestedOutsets:maximumOutsets:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306340212,
+          "address": "0x22ab37b74"
+        },
+        {
+          "name": "setState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306339520,
+          "address": "0x22ab378c0"
+        },
+        {
+          "name": "isMinimalPresentationPossible",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306340108,
+          "address": "0x22ab37b0c"
+        },
+        {
+          "name": "keyColor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341476,
+          "address": "0x22ab38064"
+        },
+        {
+          "name": "elementIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306340060,
+          "address": "0x22ab37adc"
+        },
+        {
+          "name": "overridesConcentricPaddingForView:inLayoutMode:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341496,
+          "address": "0x22ab38078"
+        },
+        {
+          "name": "clientIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306340104,
+          "address": "0x22ab37b08"
+        },
+        {
+          "name": "contentProviderWillTransitionToSize:inContainerView:transitionCoordinator:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341220,
+          "address": "0x22ab37f64"
+        },
+        {
+          "name": "concentricPaddingOverrideForView:inLayoutMode:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341592,
+          "address": "0x22ab380d8"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343460,
+          "address": "0x22ab38824"
+        },
+        {
+          "name": "isProvidedViewConcentric:inLayoutMode:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306340116,
+          "address": "0x22ab37b14"
+        },
+        {
+          "name": "style",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343420,
+          "address": "0x22ab387fc"
+        },
+        {
+          "name": "layoutHostContainerViewDidLayoutSubviews:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306340364,
+          "address": "0x22ab37c0c"
+        },
+        {
+          "name": "state",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343440,
+          "address": "0x22ab38810"
+        },
+        {
+          "name": "trailingTextProvider",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343340,
+          "address": "0x22ab387ac"
+        },
+        {
+          "name": "_configureCustomViewsIfNecessary",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306342084,
+          "address": "0x22ab382c4"
+        },
+        {
+          "name": "_handleExpandedLeadingButtonAction",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306342080,
+          "address": "0x22ab382c0"
+        },
+        {
+          "name": "_layoutHuggingObstructionForLabel:x:width:maxLabelHeight:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343088,
+          "address": "0x22ab386b0"
+        },
+        {
+          "name": "_sensorObstructionHeightForView:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306339428,
+          "address": "0x22ab37864"
+        },
+        {
+          "name": "_textColorForState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341744,
+          "address": "0x22ab38170"
+        },
+        {
+          "name": "_titleColorForStyle:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341996,
+          "address": "0x22ab3826c"
+        },
+        {
+          "name": "_titleTextForStyle:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341860,
+          "address": "0x22ab381e4"
+        },
+        {
+          "name": "_trailingTextForState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306341600,
+          "address": "0x22ab380e0"
+        },
+        {
+          "name": "expandedLeadingPackageButton",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343360,
+          "address": "0x22ab387c0"
+        },
+        {
+          "name": "expandedTitleLabel",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343380,
+          "address": "0x22ab387d4"
+        },
+        {
+          "name": "expandedTrailingLabel",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343400,
+          "address": "0x22ab387e8"
+        },
+        {
+          "name": "initWithStyle:state:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306338876,
+          "address": "0x22ab3763c"
+        },
+        {
+          "name": "leadingPackageViewProvider",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343320,
+          "address": "0x22ab38798"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBFlashlightAlertElement",
+      "addr": "0x2761519a8",
+      "ro": "0x26bab8308",
+      "methods": [
+        {
+          "name": "alertHost",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344360,
+          "address": "0x22ab38ba8"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344432,
+          "address": "0x22ab38bf0"
+        },
+        {
+          "name": "hasAlertBehavior",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344352,
+          "address": "0x22ab38ba0"
+        },
+        {
+          "name": "setAlertHost:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344412,
+          "address": "0x22ab38bdc"
+        }
+      ],
+      "class_methods": [
+        {
+          "name": "flashlightUnavailableAlert",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344300,
+          "address": "0x22ab38b6c"
+        }
+      ]
+    },
+    {
+      "name": "SBFlashlightActivityManager",
+      "addr": "0x2761519d0",
+      "ro": "0x26ba761f0",
+      "methods": [
+        {
+          "name": "flashlightLevelDidChange:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305621780,
+          "address": "0x22aa88514"
+        },
+        {
+          "name": "flashlightAvailabilityDidChange:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9297447628,
+          "address": "0x22a2bcacc"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305622212,
+          "address": "0x22aa886c4"
+        },
+        {
+          "name": "flashlightOverheatedDidChange:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305621868,
+          "address": "0x22aa8856c"
+        },
+        {
+          "name": "dynamicFlashlightActivityElementDidChangeIntensity:width:animated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9309479156,
+          "address": "0x22ae360f4"
+        },
+        {
+          "name": "dynamicFlashlightActivityElementDidCollapse",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305621980,
+          "address": "0x22aa885dc"
+        },
+        {
+          "name": "dynamicFlashlightActivityElementDidUpdatePersistedIntensity:width:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9309479168,
+          "address": "0x22ae36100"
+        },
+        {
+          "name": "dynamicFlashlightActivityElementRequestsTogglingFlashlight",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305621968,
+          "address": "0x22aa885d0"
+        },
+        {
+          "name": "flashlightActivityElementRequestsTogglingFlashlight:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305621956,
+          "address": "0x22aa885c4"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBFlashlightActivityElement",
+      "addr": "0x2761519f8",
+      "ro": "0x26bab8140",
+      "methods": [
+        {
+          "name": "setPreviewing:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343816,
+          "address": "0x22ab38988"
+        },
+        {
+          "name": "setActivityHost:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344112,
+          "address": "0x22ab38ab0"
+        },
+        {
+          "name": "systemApertureLayoutCustomizingOptions",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343968,
+          "address": "0x22ab38a20"
+        },
+        {
+          "name": "setDelegate:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344184,
+          "address": "0x22ab38af8"
+        },
+        {
+          "name": "delegate",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344132,
+          "address": "0x22ab38ac4"
+        },
+        {
+          "name": "activityHost",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344060,
+          "address": "0x22ab38a7c"
+        },
+        {
+          "name": "hasActivityBehavior",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343960,
+          "address": "0x22ab38a18"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344224,
+          "address": "0x22ab38b20"
+        },
+        {
+          "name": "setFlashlightOn:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343668,
+          "address": "0x22ab388f4"
+        },
+        {
+          "name": "_handleExpandedLeadingButtonAction",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343708,
+          "address": "0x22ab3891c"
+        },
+        {
+          "name": "initWithFlashlightOn:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306343604,
+          "address": "0x22ab388b4"
+        },
+        {
+          "name": "isFlashlightOn",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306344204,
+          "address": "0x22ab38b0c"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBDynamicFlashlightStateOn",
+      "addr": "0x276152470",
+      "ro": "0x26baa33d8",
+      "methods": [
+        {
+          "name": "isOn",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128056,
+          "address": "0x22ab03eb8"
+        },
+        {
+          "name": "description",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128244,
+          "address": "0x22ab03f74"
+        },
+        {
+          "name": "isEqual:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128072,
+          "address": "0x22ab03ec8"
+        },
+        {
+          "name": "isUnavailable",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128064,
+          "address": "0x22ab03ec0"
+        },
+        {
+          "name": "initWithInitialIntensity:width:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306127976,
+          "address": "0x22ab03e68"
+        },
+        {
+          "name": "initialIntensity",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128304,
+          "address": "0x22ab03fb0"
+        },
+        {
+          "name": "initialWidth",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128312,
+          "address": "0x22ab03fb8"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBDynamicFlashlightStateOff",
+      "addr": "0x276152498",
+      "ro": "0x26baa34e8",
+      "methods": [
+        {
+          "name": "isOn",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128320,
+          "address": "0x22ab03fc0"
+        },
+        {
+          "name": "description",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128440,
+          "address": "0x22ab04038"
+        },
+        {
+          "name": "isEqual:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128336,
+          "address": "0x22ab03fd0"
+        },
+        {
+          "name": "isUnavailable",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128328,
+          "address": "0x22ab03fc8"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBDynamicFlashlightState",
+      "addr": "0x2761524c0",
+      "ro": "0x26baa2f38",
+      "methods": [],
+      "class_methods": [
+        {
+          "name": "offState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306127880,
+          "address": "0x22ab03e08"
+        },
+        {
+          "name": "onStateWithInitialIntensity:width:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306127804,
+          "address": "0x22ab03dbc"
+        },
+        {
+          "name": "unavailableState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306127928,
+          "address": "0x22ab03e38"
+        }
+      ]
+    },
+    {
+      "name": "SBDynamicFlashlightSettings",
+      "addr": "0x2761524e8",
+      "ro": "0x26b917ec8",
+      "methods": [
+        {
+          "name": "setDefaultValues",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300671288,
+          "address": "0x22a5cfb38"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674156,
+          "address": "0x22a5d066c"
+        },
+        {
+          "name": "setAutoDismissalDelay:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674096,
+          "address": "0x22a5d0630"
+        },
+        {
+          "name": "autoDismissalDelay",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674076,
+          "address": "0x22a5d061c"
+        },
+        {
+          "name": "minimumIntensity",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673556,
+          "address": "0x22a5d0414"
+        },
+        {
+          "name": "gestureYScaling",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673676,
+          "address": "0x22a5d048c"
+        },
+        {
+          "name": "gestureXScaling",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673636,
+          "address": "0x22a5d0464"
+        },
+        {
+          "name": "gestureClampFactor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673716,
+          "address": "0x22a5d04b4"
+        },
+        {
+          "name": "gestureScaling",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300671764,
+          "address": "0x22a5cfd14"
+        },
+        {
+          "name": "heightStretchFactor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673956,
+          "address": "0x22a5d05a4"
+        },
+        {
+          "name": "inertiaFactor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673876,
+          "address": "0x22a5d0554"
+        },
+        {
+          "name": "minimumHWIntensity",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673596,
+          "address": "0x22a5d043c"
+        },
+        {
+          "name": "overshootClampFactor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673916,
+          "address": "0x22a5d057c"
+        },
+        {
+          "name": "persistenceDelay",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674036,
+          "address": "0x22a5d05f4"
+        },
+        {
+          "name": "setGestureClampFactor:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673736,
+          "address": "0x22a5d04c8"
+        },
+        {
+          "name": "setGestureScaling:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300671800,
+          "address": "0x22a5cfd38"
+        },
+        {
+          "name": "setGestureXScaling:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673656,
+          "address": "0x22a5d0478"
+        },
+        {
+          "name": "setGestureYScaling:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673696,
+          "address": "0x22a5d04a0"
+        },
+        {
+          "name": "setHeightStretchFactor:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673976,
+          "address": "0x22a5d05b8"
+        },
+        {
+          "name": "setInertiaFactor:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673896,
+          "address": "0x22a5d0568"
+        },
+        {
+          "name": "setMinimumHWIntensity:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673616,
+          "address": "0x22a5d0450"
+        },
+        {
+          "name": "setMinimumIntensity:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673576,
+          "address": "0x22a5d0428"
+        },
+        {
+          "name": "setOvershootClampFactor:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673936,
+          "address": "0x22a5d0590"
+        },
+        {
+          "name": "setPersistenceDelay:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674056,
+          "address": "0x22a5d0608"
+        },
+        {
+          "name": "setSpringAnimationSettings:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673856,
+          "address": "0x22a5d0540"
+        },
+        {
+          "name": "setSuppressOnContinuity:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674136,
+          "address": "0x22a5d0658"
+        },
+        {
+          "name": "setTapMoveThreshold:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673776,
+          "address": "0x22a5d04f0"
+        },
+        {
+          "name": "setTapTimeThreshold:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673816,
+          "address": "0x22a5d0518"
+        },
+        {
+          "name": "setWidthStretchFactor:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674016,
+          "address": "0x22a5d05e0"
+        },
+        {
+          "name": "springAnimationSettings",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673836,
+          "address": "0x22a5d052c"
+        },
+        {
+          "name": "suppressOnContinuity",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300674116,
+          "address": "0x22a5d0644"
+        },
+        {
+          "name": "tapMoveThreshold",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673756,
+          "address": "0x22a5d04dc"
+        },
+        {
+          "name": "tapTimeThreshold",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673796,
+          "address": "0x22a5d0504"
+        },
+        {
+          "name": "widthStretchFactor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300673996,
+          "address": "0x22a5d05cc"
+        }
+      ],
+      "class_methods": [
+        {
+          "name": "settingsControllerModule",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9300671836,
+          "address": "0x22a5cfd5c"
+        }
+      ]
+    },
+    {
+      "name": "SBDynamicFlashlightDomain",
+      "addr": "0x276152510",
+      "ro": "0x26b9a5408",
+      "methods": [],
+      "class_methods": [
+        {
+          "name": "domainGroupName",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302808012,
+          "address": "0x22a7d95cc"
+        },
+        {
+          "name": "rootSettingsClass",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302808036,
+          "address": "0x22a7d95e4"
+        },
+        {
+          "name": "domainName",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302808024,
+          "address": "0x22a7d95d8"
+        },
+        {
+          "name": "rootSettings",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302807936,
+          "address": "0x22a7d9580"
+        }
+      ]
+    },
+    {
+      "name": "SBDynamicFlashlightActivityElementViewController",
+      "addr": "0x276152538",
+      "ro": "0x26b970978",
+      "methods": [
+        {
+          "name": "_canShowWhileLocked",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302098792,
+          "address": "0x22a72c368"
+        },
+        {
+          "name": "gestureRecognizer:shouldRecognizeSimultaneouslyWithGestureRecognizer:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095520,
+          "address": "0x22a72b6a0"
+        },
+        {
+          "name": "_startPersistenceTimer",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302094012,
+          "address": "0x22a72b0bc"
+        },
+        {
+          "name": "gestureRecognizer:shouldRequireFailureOfGestureRecognizer:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095528,
+          "address": "0x22a72b6a8"
+        },
+        {
+          "name": "setState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302092548,
+          "address": "0x22a72ab04"
+        },
+        {
+          "name": "initWithOptionsProvider:state:fixedWidth:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302091124,
+          "address": "0x22a72a574"
+        },
+        {
+          "name": "setElementView:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099064,
+          "address": "0x22a72c478"
+        },
+        {
+          "name": "_invalidatePersistenceTimer",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302094500,
+          "address": "0x22a72b2a4"
+        },
+        {
+          "name": "gestureRecognizer:shouldReceiveTouch:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095536,
+          "address": "0x22a72b6b0"
+        },
+        {
+          "name": "setExpanded:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093380,
+          "address": "0x22a72ae44"
+        },
+        {
+          "name": "setDelegate:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099136,
+          "address": "0x22a72c4c0"
+        },
+        {
+          "name": "delegate",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099084,
+          "address": "0x22a72c48c"
+        },
+        {
+          "name": "setElementOrientation:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302091672,
+          "address": "0x22a72a798"
+        },
+        {
+          "name": "_accessibilitySetTorchState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302098800,
+          "address": "0x22a72c370"
+        },
+        {
+          "name": "viewIsAppearing:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302092000,
+          "address": "0x22a72a8e0"
+        },
+        {
+          "name": "_saveTorchState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093628,
+          "address": "0x22a72af3c"
+        },
+        {
+          "name": "elementView",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302091456,
+          "address": "0x22a72a6c0"
+        },
+        {
+          "name": "updateOrientation",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302091588,
+          "address": "0x22a72a744"
+        },
+        {
+          "name": "_beamStateForState:currentBeamState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302092164,
+          "address": "0x22a72a984"
+        },
+        {
+          "name": "elementOrientation",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099156,
+          "address": "0x22a72c4d4"
+        },
+        {
+          "name": "isBeamOn",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093556,
+          "address": "0x22a72aef4"
+        },
+        {
+          "name": "_overshootForNormalized:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302098744,
+          "address": "0x22a72c338"
+        },
+        {
+          "name": "_panGestureHandler",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095808,
+          "address": "0x22a72b7c0"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099200,
+          "address": "0x22a72c500"
+        },
+        {
+          "name": "shouldDismissWhenOff",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099044,
+          "address": "0x22a72c464"
+        },
+        {
+          "name": "_animateTracked:completion:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302092120,
+          "address": "0x22a72a958"
+        },
+        {
+          "name": "_hasActiveTouches",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095756,
+          "address": "0x22a72b78c"
+        },
+        {
+          "name": "_toggleBeamState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302092916,
+          "address": "0x22a72ac74"
+        },
+        {
+          "name": "_updateDelegateStateAnimated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302097912,
+          "address": "0x22a72bff8"
+        },
+        {
+          "name": "_animateUntracked:completion:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302092076,
+          "address": "0x22a72a92c"
+        },
+        {
+          "name": "isExpanded",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093360,
+          "address": "0x22a72ae30"
+        },
+        {
+          "name": "dealloc",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302091016,
+          "address": "0x22a72a508"
+        },
+        {
+          "name": "currentWidth",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093308,
+          "address": "0x22a72adfc"
+        },
+        {
+          "name": "_tapGestureHandler",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302098196,
+          "address": "0x22a72c114"
+        },
+        {
+          "name": "_dismissalTimerDidFire:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095084,
+          "address": "0x22a72b4ec"
+        },
+        {
+          "name": "preferredContentRect",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302099176,
+          "address": "0x22a72c4e8"
+        },
+        {
+          "name": "setPanEnabled:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093536,
+          "address": "0x22a72aee0"
+        },
+        {
+          "name": "loadView",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302091708,
+          "address": "0x22a72a7bc"
+        },
+        {
+          "name": "_updatePreferredContentRectForUnconstrainedPoint:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302098280,
+          "address": "0x22a72c168"
+        },
+        {
+          "name": "currentIntensity",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302093288,
+          "address": "0x22a72ade8"
+        },
+        {
+          "name": "_startDismissalTimer",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302094572,
+          "address": "0x22a72b2ec"
+        },
+        {
+          "name": "_invalidateDismissalTimer",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9302095400,
+          "address": "0x22a72b628"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBDynamicFlashlightActivityElementView",
+      "addr": "0x276152560",
+      "ro": "0x26b8d6c90",
+      "methods": [
+        {
+          "name": "sizeThatFits:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299685292,
+          "address": "0x22a4defac"
+        },
+        {
+          "name": "isTouching",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299687028,
+          "address": "0x22a4df674"
+        },
+        {
+          "name": "_setupLayers",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299684600,
+          "address": "0x22a4decf8"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299687068,
+          "address": "0x22a4df69c"
+        },
+        {
+          "name": "isExpanded",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299687008,
+          "address": "0x22a4df660"
+        },
+        {
+          "name": "layoutSubviews",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299685312,
+          "address": "0x22a4defc0"
+        },
+        {
+          "name": "setTouching:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299686904,
+          "address": "0x22a4df5f8"
+        },
+        {
+          "name": "_transitionToCollapsedState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299686256,
+          "address": "0x22a4df370"
+        },
+        {
+          "name": "_transitionToExpandedStateWithIntensity:width:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299685992,
+          "address": "0x22a4df268"
+        },
+        {
+          "name": "_applyBeamState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299686488,
+          "address": "0x22a4df458"
+        },
+        {
+          "name": "_flashlightStateForWidth:intensity:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299686800,
+          "address": "0x22a4df590"
+        },
+        {
+          "name": "_layoutSensorShadow",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299685540,
+          "address": "0x22a4df0a4"
+        },
+        {
+          "name": "_setupBeamState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299684756,
+          "address": "0x22a4ded94"
+        },
+        {
+          "name": "initWithBeamState:optionsProvider:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299684096,
+          "address": "0x22a4deb00"
+        },
+        {
+          "name": "initWithFrame:beamState:optionsProvider:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299684136,
+          "address": "0x22a4deb28"
+        },
+        {
+          "name": "sensorShadowHidden",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299687048,
+          "address": "0x22a4df688"
+        },
+        {
+          "name": "setBeamState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299686352,
+          "address": "0x22a4df3d0"
+        },
+        {
+          "name": "setExpanded:intensity:width:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299685844,
+          "address": "0x22a4df1d4"
+        },
+        {
+          "name": "setSensorShadowHidden:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299685808,
+          "address": "0x22a4df1b0"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBDynamicFlashlightActivityElementPackageLayerController",
+      "addr": "0x276152588",
+      "ro": "0x26b8d7088",
+      "methods": [
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299691252,
+          "address": "0x22a4e06f4"
+        },
+        {
+          "name": "initWithPackageView:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299687232,
+          "address": "0x22a4df740"
+        },
+        {
+          "name": "sensorShadowPortalLayer",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299688948,
+          "address": "0x22a4dfdf4"
+        },
+        {
+          "name": "setBeamIntensity:width:animated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299690964,
+          "address": "0x22a4e05d4"
+        },
+        {
+          "name": "setTouching:animated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299691052,
+          "address": "0x22a4e062c"
+        },
+        {
+          "name": "updateBeamLayersForIntensity:width:animated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299689912,
+          "address": "0x22a4e01b8"
+        },
+        {
+          "name": "updateIndicatorLayersForIntensity:width:animated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9299689136,
+          "address": "0x22a4dfeb0"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "name": "SBDynamicFlashlightActivityElement",
+      "addr": "0x2761525b0",
+      "ro": "0x26ba66450",
+      "methods": [
+        {
+          "name": "setObstructionEdge:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432336,
+          "address": "0x22aa5a110"
+        },
+        {
+          "name": "isPreviewing",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434392,
+          "address": "0x22aa5a918"
+        },
+        {
+          "name": "platformElementHost",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434336,
+          "address": "0x22aa5a8e0"
+        },
+        {
+          "name": "trailingView",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429728,
+          "address": "0x22aa596e0"
+        },
+        {
+          "name": "settings:changedValueForKeyPath:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433916,
+          "address": "0x22aa5a73c"
+        },
+        {
+          "name": "isProminent",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434416,
+          "address": "0x22aa5a930"
+        },
+        {
+          "name": "_canShowWhileLocked",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429844,
+          "address": "0x22aa59754"
+        },
+        {
+          "name": "setProminent:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432736,
+          "address": "0x22aa5a2a0"
+        },
+        {
+          "name": "notificationBehavior",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433860,
+          "address": "0x22aa5a704"
+        },
+        {
+          "name": "setPreviewing:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432572,
+          "address": "0x22aa5a1fc"
+        },
+        {
+          "name": "setActivityHost:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434180,
+          "address": "0x22aa5a844"
+        },
+        {
+          "name": "setElementHost:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434308,
+          "address": "0x22aa5a8c4"
+        },
+        {
+          "name": "preferredEdgeOutsetsForLayoutMode:suggestedOutsets:maximumOutsets:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430084,
+          "address": "0x22aa59844"
+        },
+        {
+          "name": "isMinimalPresentationPossible",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429828,
+          "address": "0x22aa59744"
+        },
+        {
+          "name": "setLayoutMode:reason:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429852,
+          "address": "0x22aa5975c"
+        },
+        {
+          "name": "systemApertureLayoutCustomizingOptions",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432476,
+          "address": "0x22aa5a19c"
+        },
+        {
+          "name": "shouldSuppressElementWhileOnCoversheet",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429552,
+          "address": "0x22aa59630"
+        },
+        {
+          "name": "shouldSuppressElementWhileOnContinuityDisplay",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429560,
+          "address": "0x22aa59638"
+        },
+        {
+          "name": "viewProvider",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429544,
+          "address": "0x22aa59628"
+        },
+        {
+          "name": "isUrgent",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434400,
+          "address": "0x22aa5a920"
+        },
+        {
+          "name": "restrictedCapabilities",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433876,
+          "address": "0x22aa5a714"
+        },
+        {
+          "name": "keyColor",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432320,
+          "address": "0x22aa5a100"
+        },
+        {
+          "name": "setDelegate:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434524,
+          "address": "0x22aa5a99c"
+        },
+        {
+          "name": "layoutMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434192,
+          "address": "0x22aa5a850"
+        },
+        {
+          "name": "coverSheetIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433800,
+          "address": "0x22aa5a6c8"
+        },
+        {
+          "name": "elementIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429500,
+          "address": "0x22aa595fc"
+        },
+        {
+          "name": "maximumSupportedLayoutMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430076,
+          "address": "0x22aa5983c"
+        },
+        {
+          "name": "overridesConcentricPaddingForView:inLayoutMode:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432548,
+          "address": "0x22aa5a1e4"
+        },
+        {
+          "name": "minimumSupportedLayoutMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430068,
+          "address": "0x22aa59834"
+        },
+        {
+          "name": "clientIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429540,
+          "address": "0x22aa59624"
+        },
+        {
+          "name": "participantState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433840,
+          "address": "0x22aa5a6f0"
+        },
+        {
+          "name": "setPlatformElementHost:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434380,
+          "address": "0x22aa5a90c"
+        },
+        {
+          "name": "delegate",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434480,
+          "address": "0x22aa5a970"
+        },
+        {
+          "name": "activityHost",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434136,
+          "address": "0x22aa5a818"
+        },
+        {
+          "name": "setExpanding:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432708,
+          "address": "0x22aa5a284"
+        },
+        {
+          "name": "idleTimerMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433900,
+          "address": "0x22aa5a72c"
+        },
+        {
+          "name": "element",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429548,
+          "address": "0x22aa5962c"
+        },
+        {
+          "name": "contentProviderWillTransitionToSize:inContainerView:transitionCoordinator:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430960,
+          "address": "0x22aa59bb0"
+        },
+        {
+          "name": "leadingView",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429632,
+          "address": "0x22aa59680"
+        },
+        {
+          "name": "conformsToCSBehaviorProviding",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433792,
+          "address": "0x22aa5a6c0"
+        },
+        {
+          "name": "setGestureHandler:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434468,
+          "address": "0x22aa5a964"
+        },
+        {
+          "name": "pop",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432844,
+          "address": "0x22aa5a30c"
+        },
+        {
+          "name": "layoutHost",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434208,
+          "address": "0x22aa5a860"
+        },
+        {
+          "name": "conformsToCSExternalBehaviorProviding",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433796,
+          "address": "0x22aa5a6c4"
+        },
+        {
+          "name": "setLayoutHost:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434252,
+          "address": "0x22aa5a88c"
+        },
+        {
+          "name": "idleTimerDuration",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433892,
+          "address": "0x22aa5a724"
+        },
+        {
+          "name": "hasActivityBehavior",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429624,
+          "address": "0x22aa59678"
+        },
+        {
+          "name": "elementOrientation",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432416,
+          "address": "0x22aa5a160"
+        },
+        {
+          "name": "idleWarnMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433908,
+          "address": "0x22aa5a734"
+        },
+        {
+          "name": "concentricPaddingOverrideForView:inLayoutMode:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432564,
+          "address": "0x22aa5a1f4"
+        },
+        {
+          "name": "preferredLayoutMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434200,
+          "address": "0x22aa5a858"
+        },
+        {
+          "name": "setDisplayedWithLimitedSize:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434328,
+          "address": "0x22aa5a8d8"
+        },
+        {
+          "name": "minimalView",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429824,
+          "address": "0x22aa59740"
+        },
+        {
+          "name": "systemApertureCustomLayout",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432468,
+          "address": "0x22aa5a194"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434560,
+          "address": "0x22aa5a9c0"
+        },
+        {
+          "name": "elementHost",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434264,
+          "address": "0x22aa5a898"
+        },
+        {
+          "name": "obstructionEdge",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434128,
+          "address": "0x22aa5a810"
+        },
+        {
+          "name": "proximityDetectionMode",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433868,
+          "address": "0x22aa5a70c"
+        },
+        {
+          "name": "dealloc",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305428200,
+          "address": "0x22aa590e8"
+        },
+        {
+          "name": "isProvidedViewConcentric:inLayoutMode:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430876,
+          "address": "0x22aa59b5c"
+        },
+        {
+          "name": "preferredSystemClipPadding",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432328,
+          "address": "0x22aa5a108"
+        },
+        {
+          "name": "scrollingStrategy",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433884,
+          "address": "0x22aa5a71c"
+        },
+        {
+          "name": "gestureHandler",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434424,
+          "address": "0x22aa5a938"
+        },
+        {
+          "name": "customView",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429836,
+          "address": "0x22aa5974c"
+        },
+        {
+          "name": "isDisplayedWithLimitedSize",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434320,
+          "address": "0x22aa5a8d0"
+        },
+        {
+          "name": "isExpanding",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434408,
+          "address": "0x22aa5a928"
+        },
+        {
+          "name": "layoutHostContainerViewDidLayoutSubviews:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430236,
+          "address": "0x22aa598dc"
+        },
+        {
+          "name": "setUrgent:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432680,
+          "address": "0x22aa5a268"
+        },
+        {
+          "name": "preferredContentSizeDidInvalidateForContentViewProvider:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432240,
+          "address": "0x22aa5a0b0"
+        },
+        {
+          "name": "trailingTextProvider",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434552,
+          "address": "0x22aa5a9b8"
+        },
+        {
+          "name": "setFlashlightState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305428912,
+          "address": "0x22aa593b0"
+        },
+        {
+          "name": "flashlightState",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434536,
+          "address": "0x22aa5a9a8"
+        },
+        {
+          "name": "_alertingAssertionDidInvalidate:withReason:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432216,
+          "address": "0x22aa5a098"
+        },
+        {
+          "name": "_frameForContentViewInContainerView:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430668,
+          "address": "0x22aa59a8c"
+        },
+        {
+          "name": "_layoutContentViewInContainerView:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430340,
+          "address": "0x22aa59944"
+        },
+        {
+          "name": "_leadingPackageStateForState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433380,
+          "address": "0x22aa5a524"
+        },
+        {
+          "name": "_setCustomViewExpanded:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305430892,
+          "address": "0x22aa59b6c"
+        },
+        {
+          "name": "_setupContentViewInContainerView:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305431656,
+          "address": "0x22aa59e68"
+        },
+        {
+          "name": "_textColorForState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433648,
+          "address": "0x22aa5a630"
+        },
+        {
+          "name": "_trailingTextForState:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433476,
+          "address": "0x22aa5a584"
+        },
+        {
+          "name": "dynamicFlashlightViewControllerCancelSystemApertureGestureHandlers",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433172,
+          "address": "0x22aa5a454"
+        },
+        {
+          "name": "dynamicFlashlightViewControllerDidChangeIntensity:width:animated:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432884,
+          "address": "0x22aa5a334"
+        },
+        {
+          "name": "dynamicFlashlightViewControllerDidChangePreferredContentRect",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433092,
+          "address": "0x22aa5a404"
+        },
+        {
+          "name": "dynamicFlashlightViewControllerDidToggleFlashlight",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433004,
+          "address": "0x22aa5a3ac"
+        },
+        {
+          "name": "dynamicFlashlightViewControllerShouldDismiss",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433268,
+          "address": "0x22aa5a4b4"
+        },
+        {
+          "name": "dynamicFlashlightViewControllerUpdatePersistedIntensity:width:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305433180,
+          "address": "0x22aa5a45c"
+        },
+        {
+          "name": "inhibitSystemLongPressGesture",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432868,
+          "address": "0x22aa5a324"
+        },
+        {
+          "name": "inhibitSystemPanGesture",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305432852,
+          "address": "0x22aa5a314"
+        },
+        {
+          "name": "initWithState:coverSheetViewController:fixedWidth:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305428320,
+          "address": "0x22aa59160"
+        },
+        {
+          "name": "leadingPackageViewProvider",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305434544,
+          "address": "0x22aa5a9b0"
+        },
+        {
+          "name": "shouldRemainActiveWhileFlashlightIsOff",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305429392,
+          "address": "0x22aa59590"
+        },
+        {
+          "name": "takeAlertingAssertionWithReason:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9305431808,
+          "address": "0x22aa59f00"
+        }
+      ],
+      "class_methods": []
+    },
+    {
+      "symbol": "0000000276a63530 (__AUTH,__objc_data) external _OBJC_CLASS_$_SBFlashlightActivityBannerAuthority",
+      "error": "missing cache mapping 0x801d87e0eb921ed8"
+    },
+    {
+      "name": "SBFlashlightPreviewPresentableViewController",
+      "addr": "0x276a691d8",
+      "ro": "0x26ba06fa8",
+      "methods": [
+        {
+          "name": "viewDidLoad",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304264888,
+          "address": "0x22a93d0b8"
+        },
+        {
+          "name": "shouldAcquireWindowLevelAssertion",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266192,
+          "address": "0x22a93d5d0"
+        },
+        {
+          "name": "requesterIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266140,
+          "address": "0x22a93d59c"
+        },
+        {
+          "name": "requestIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266128,
+          "address": "0x22a93d590"
+        },
+        {
+          "name": ".cxx_destruct",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266280,
+          "address": "0x22a93d628"
+        },
+        {
+          "name": "setFlashlightOn:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266220,
+          "address": "0x22a93d5ec"
+        },
+        {
+          "name": "setCustomTransitioningDelegate:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266260,
+          "address": "0x22a93d614"
+        },
+        {
+          "name": "_pillSubtitleContentItem",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304265772,
+          "address": "0x22a93d42c"
+        },
+        {
+          "name": "_pillTitleContentItem",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304265448,
+          "address": "0x22a93d2e8"
+        },
+        {
+          "name": "customTransitioningDelegate",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266240,
+          "address": "0x22a93d600"
+        },
+        {
+          "name": "initWithFlashlightOn:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304264736,
+          "address": "0x22a93d020"
+        },
+        {
+          "name": "isFlashlightOn",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266200,
+          "address": "0x22a93d5d8"
+        }
+      ],
+      "class_methods": [
+        {
+          "name": "requesterIdentifier",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9304266180,
+          "address": "0x22a93d5c4"
+        }
+      ]
+    },
+    {
+      "name": "SBDynamicFlashlightStateUnavailable",
+      "addr": "0x276a6d238",
+      "ro": "0x26baa35f8",
+      "methods": [
+        {
+          "name": "isOn",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128452,
+          "address": "0x22ab04044"
+        },
+        {
+          "name": "description",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128572,
+          "address": "0x22ab040bc"
+        },
+        {
+          "name": "isEqual:",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128468,
+          "address": "0x22ab04054"
+        },
+        {
+          "name": "isUnavailable",
+          "types": null,
+          "type_encoding_verified": false,
+          "addr": 9306128460,
+          "address": "0x22ab0404c"
+        }
+      ],
+      "class_methods": []
+    }
+  ]
+}

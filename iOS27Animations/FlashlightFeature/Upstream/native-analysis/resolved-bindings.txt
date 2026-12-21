@@ -1,0 +1,55 @@
+0x26b836658 'State 0'
+0x26b836678 'Flashlight-Dynamic'
+0x26b836698 'ca'
+0x26b8366b8 'Off'
+0x26b8366d8 'State 1 - narrowest'
+0x26b8366f8 'State 1'
+0x26b836718 'touching'
+0x26b836738 'normal'
+0x26b836758 'showing_max'
+0x26b836778 'sensor hiding gradient'
+0x26b836798 'SBDynamicFlashlightActivityElementPackageLayerController.m'
+0x26b8367b8 "Couldn't find layer %@"
+0x26b8367d8 'indicator'
+0x26b8367f8 'circle'
+0x26b836818 'arc_crop_left'
+0x26b836838 'arc_crop_right'
+0x26b836858 'tick'
+0x26b836878 'ticksring'
+0x26b836898 'Wrong class: %@'
+0x26b8368b8 'glyph_holder'
+0x26b8368d8 'glyph'
+0x26b8368f8 'contents'
+0x26b836918 'wide rainbow'
+0x26b836938 'rainL'
+0x26b836958 'rainR'
+0x26b836978 'spreadBeamImage'
+0x26b836998 'straightBeamImage'
+0x26b8369b8 'circle flares shifter'
+0x26b8369d8 'spreadBeamDimmer'
+0x26b8369f8 'straightBeamDimmer'
+0x26b836a18 'rainLdimmer'
+0x26b836a38 'rainRdimmer'
+0x26b836a58 'flashlightImage'
+0x26b836a78 'widerainbowdimmer'
+0x26b836a98 'middleglowDimmer'
+0x26b836ab8 'SBExtendedDisplayControllerDisplayConnectNotification'
+0x26b836ad8 'BSEqualObjects(windowScene, _windowScene)'
+0x26b836af8 'SBExtendedDisplayController.m'
+0x26b836b18 'gained'
+0x26b836b38 'lost'
+0x26b836b58 'SBContinuityDisplayAuthenticationCoordinator'
+0x26b836b78 'SBContinuityDisplayAuthenticationCoordinator.m'
+0x26b836b98 'mobileKeyBag'
+0x26b836bb8 'Must be invalidated before -dealloc'
+0x26b836bd8 'observer'
+HELPER 0x23013cc20 
+missing cache mapping 0x23013cc20
+HELPER 0x23013cc10 
+missing cache mapping 0x23013cc10
+HELPER 0x230142550 
+missing cache mapping 0x230142550
+HELPER 0x230130d50 
+missing cache mapping 0x230130d50
+HELPER 0x230131b80 
+missing cache mapping 0x230131b80

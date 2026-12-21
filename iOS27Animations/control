@@ -1,0 +1,12 @@
+Package: com.ning.ios2627anims
+Name: iOS27features
+Version: 1.0.10
+Architecture: iphoneos-arm64e
+Description: 集成液态桌面、液态底栏、27 手电筒、3D 玻璃、弹窗玻璃、玻璃编辑菜单与系统全局玻璃。
+Maintainer: Ning
+Author: Ning
+Homepage: https://github.com/SorenNing/iOS27GlassKit
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader, com.opa334.libsandy, firmware (>= 16.0), roothide (>= 0.0.1)
+Conflicts: com.bazik1337.ios2627anims, com.ning.keyboardglass, com.keyboardshell17.theme, com.ning.liquidflashlight27, com.bazik1337.ios27animsreborn, com.bazik.codexgenie27, com.bazik.genie27, com.ning.liquiddesktop, com.ning.glassswitchdock, com.ning.glassfolder, com.banshengnianhua.theseusmenu, com.ning.theseusmenu, com.ning.liquid3d, com.ning.liquidalert, com.ning.glasssystemui
+Replaces: com.bazik1337.ios2627anims, com.ning.keyboardglass, com.keyboardshell17.theme, com.ning.liquidflashlight27, com.bazik.codexgenie27, com.ning.liquiddesktop, com.ning.glassswitchdock, com.ning.glassfolder, com.ning.glasssystemui

@@ -1,0 +1,9 @@
+Package: com.ning.liquidflashlight27
+Name: Flashlight 27
+Version: 0.1.15
+Architecture: iphoneos-arm64e
+Description: Independent iOS 27.3 Dynamic Flashlight port for iOS 17.
+Maintainer: Ning
+Author: Ning
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 17.0)

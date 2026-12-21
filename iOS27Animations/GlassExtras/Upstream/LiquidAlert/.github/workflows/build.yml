@@ -1,0 +1,51 @@
+name: Build LiquidAlert Dual-Arch
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Target architecture (all, arm64, arm64e)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - arm64
+          - arm64e
+      runner:
+        description: "macOS runner (Intel alternative for ARM runner capacity issues)"
+        required: false
+        default: macos-26-intel
+        type: choice
+        options:
+          - macos-26-intel
+          - macos-latest
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify source & plists
+        run: python3 tools/check_source.py
+
+      - name: Build dual-arch debs (arm64 rootless + arm64e RootHide)
+        run: python3 tools/build.py --arch "${{ inputs.arch || 'all' }}" --out dist
+
+      - name: Verify SHA256SUMS
+        run: |
+          cd dist
+          shasum -a 256 -c SHA256SUMS
+          ls -lh *.deb verify-report.json SHA256SUMS
+
+      - name: Upload dual-arch artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiquidAlert-dual-deb
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+            dist/verify-report.json
+          retention-days: 30

@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<caml xmlns="http://www.apple.com/CoreAnimation/1.0">
+  <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" backgroundColor="0 0 0" bounds="0 0 220 220" contentsFormat="RGBA8" masksToBounds="0" name="Root Layer" position="110 110" shouldRasterize="1">
+    <sublayers>
+      <CATransformLayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" name="scaler" position="110 110" transform="scale(2, 2, 1)">
+	<sublayers>
+	  <CALayer allowsEdgeAntialiasing="1" allowsGroupBlending="0" allowsGroupOpacity="0" backgroundColor="0 0 0" bounds="0 0 110 110" contentsFormat="RGBA8" hidden="0" masksToBounds="1" name="torch" position="55 55">
+	    <sublayers>
+	      <CALayer id="#2" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" hidden="0" name="symbol" opacity="1" position="55 55" transform="">
+		<sublayers>
+		  <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" hidden="0" name="base symbol" position="55 55">
+		    <sublayers>
+		      <CAShapeLayer fillColor="1 1 1" path="0 0 m 22.697754 0 l 22.697754 0.6811523 l 22.697754 3.6914062 21.225586 5.1416015 18.347168 5.1416015 c 4.350586 5.1416015 l 1.4501954 5.1416015 0 3.6914062 0 0.6811523 c 0 0 l h" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 22.697754 5.1416015" contentsFormat="RGBA8" name="lens" opacity="0.5" position="55 77.45214845">
+			<strokeColor opacity="0" value="0 0 0"/>
+		      </CAShapeLayer>
+		      <CAShapeLayer fillColor="1 1 1" path="8.8330079 0 m 13.8647461 0 l 16.7431641 0 18.1933594 1.4501953 18.1933594 4.4604492 c 18.1933594 28.0371094 l 18.1933594 30.4760742 18.7646485 32.1240234 19.6215821 33.4863281 c 20.8959961 35.4418945 l 21.9506836 37.1337891 22.697754 38.5839844 22.697754 40.5395508 c 22.697754 42.2314453 l 0 42.2314453 l 0 40.5395508 l 0 38.5839844 0.7250977 37.1337891 1.8017579 35.4418945 c 3.0541993 33.4863281 l 3.9331055 32.1240234 4.4824219 30.4760742 4.4824219 28.0371094 c 4.4824219 4.4604492 l 4.4824219 1.4501953 5.9545899 0 8.8330079 0 c h" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 22.697754 42.2314453" contentsFormat="RGBA8" name="body" opacity="0.3" position="55 50.97509765">
+			<strokeColor opacity="0" value="0 0 0"/>
+		      </CAShapeLayer>
+		    </sublayers>
+		  </CALayer>
+		</sublayers>
+	      </CALayer>
+	      <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" backgroundColor="0.824 0.58 0.4639" bounds="0 0 110 110" contentsFormat="RGBA8" doubleSided="1" hidden="0" name="atmosphere tint 1" opacity="0.658756" position="55 55" sortsSublayers="0">
+		<compositingFilter type="CAFilter" filter="overlayBlendMode" name="overlayBlendMode"/>
+	      </CALayer>
+	      <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" backgroundColor="0.3683 0.5339 0.8048" bounds="0 0 110 110" contentsFormat="RGBA8" doubleSided="1" hidden="0" name="atmosphere tint 2" opacity="0.805" position="55 55" sortsSublayers="0">
+		<compositingFilter type="CAFilter" filter="overlayBlendMode" name="overlayBlendMode"/>
+	      </CALayer>
+	      <CABackdropLayer id="#3" allowsInPlaceFiltering="1" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" doubleSided="1" hidden="0" name="bloom @ 10px" position="55 55" sortsSublayers="0">
+		<backgroundColor opacity="0" value="0 0 0"/>
+		<compositingFilter type="CAFilter" filter="plusL" name="plusL"/>
+		<filters>
+		  <CAFilter filter="gaussianBlur" name="gaussianBlur" inputRadius="10" inputQuality="default" inputIntermediateBitDepth="default" inputHardEdges="0"/>
+		</filters>
+	      </CABackdropLayer>
+	      <CABackdropLayer id="#4" allowsInPlaceFiltering="1" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" doubleSided="1" hidden="0" name="bloom @ 20px" position="55 55" sortsSublayers="0">
+		<backgroundColor opacity="0" value="0 0 0"/>
+		<compositingFilter type="CAFilter" filter="plusL" name="plusL"/>
+		<filters>
+		  <CAFilter filter="gaussianBlur" name="gaussianBlur" inputRadius="20" inputQuality="default" inputIntermediateBitDepth="default" inputHardEdges="0"/>
+		</filters>
+	      </CABackdropLayer>
+	      <CABackdropLayer id="#5" allowsInPlaceFiltering="1" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" doubleSided="1" hidden="0" name="bloom @ 30px" position="55 55" sortsSublayers="0">
+		<backgroundColor opacity="0" value="0 0 0"/>
+		<compositingFilter type="CAFilter" filter="plusL" name="plusL"/>
+		<filters>
+		  <CAFilter filter="gaussianBlur" name="gaussianBlur" inputRadius="30" inputQuality="default" inputIntermediateBitDepth="default" inputHardEdges="0"/>
+		</filters>
+	      </CABackdropLayer>
+	      <CALayer id="#6" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" hidden="0" name="off" opacity="0" position="55 55" transform="">
+		<sublayers>
+		  <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" name="symbol" position="55 55">
+		    <backgroundColor opacity="0" value="0 0 0"/>
+		    <sublayers>
+		      <CAShapeLayer path="0 0 m 22.697754 0 l 22.697754 0.6811523 l 22.697754 3.6914062 21.225586 5.1416015 18.347168 5.1416015 c 4.350586 5.1416015 l 1.4501954 5.1416015 0 3.6914062 0 0.6811523 c 0 0 l h" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 22.697754 5.1416015" contentsFormat="RGBA8" name="lens" position="55 77.45214845">
+			<fillColor opacity="0.7" value="0.3686 0.3686 0.3686"/>
+			<strokeColor opacity="0" value="0 0 0"/>
+		      </CAShapeLayer>
+		      <CAShapeLayer fillColor="0.3686 0.3686 0.3686" path="8.8330079 0 m 13.8647461 0 l 16.7431641 0 18.1933594 1.4501953 18.1933594 4.4604492 c 18.1933594 28.0371094 l 18.1933594 30.4760742 18.7646485 32.1240234 19.6215821 33.4863281 c 20.8959961 35.4418945 l 21.9506836 37.1337891 22.697754 38.5839844 22.697754 40.5395508 c 22.697754 42.2314453 l 0 42.2314453 l 0 40.5395508 l 0 38.5839844 0.7250977 37.1337891 1.8017579 35.4418945 c 3.0541993 33.4863281 l 3.9331055 32.1240234 4.4824219 30.4760742 4.4824219 28.0371094 c 4.4824219 4.4604492 l 4.4824219 1.4501953 5.9545899 0 8.8330079 0 c h" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 22.697754 42.2314453" contentsFormat="RGBA8" name="body" position="55 50.97509765">
+			<strokeColor opacity="0" value="0 0 0"/>
+		      </CAShapeLayer>
+		    </sublayers>
+		  </CALayer>
+		  <CALayer id="#9" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" anchorPoint="0.5 1" backgroundColor="1 1 1" bounds="0 0 10 10" contentsFormat="RGBA8" cornerCurve="continuous" cornerRadius="5" name="slash punchout" position="31.644100157885 77.272541024342" transform="rotate(45deg)">
+		    <compositingFilter type="CAFilter" filter="destOut" name="destOut"/>
+		  </CALayer>
+		  <CALayer id="#8" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" anchorPoint="0.5 1" backgroundColor="0.3686 0.3686 0.3686" bounds="0 0 4 3" contentsFormat="RGBA8" cornerCurve="continuous" cornerRadius="2" name="slash" opacity="0" position="31.644104003906 77.272537231445" transform="rotate(45deg)"/>
+		</sublayers>
+	      </CALayer>
+	    </sublayers>
+	  </CALayer>
+	  <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" borderWidth="29" bounds="0 0 150 150" contentsFormat="RGBA8" cornerCurve="continuous" cornerRadius="75" hidden="0" maskedCorners="15" name="vignette" position="55 55">
+	    <filters>
+	      <CAFilter filter="gaussianBlur" name="gaussianBlur" inputRadius="4" inputQuality="default" inputIntermediateBitDepth="default" inputHardEdges="0"/>
+	    </filters>
+	  </CALayer>
+	  <CALayer id="#7" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" bounds="0 0 110 110" contentsFormat="RGBA8" hidden="1" magnificationFilter="cubic" minificationFilter="cubic" name="baked" opacity="1" position="55 55">
+	    <contents type="CGImage" src="assets/torch-baked-110px.png"/>
+	  </CALayer>
+	  <CALayer allowsEdgeAntialiasing="1" allowsGroupOpacity="1" backgroundColor="1 0 0" bounds="0 0 102 102" contentsFormat="RGBA8" cornerRadius="51" hidden="1" name="real area guide" opacity="0.5" position="55 55"/>
+	  <CALayer id="#1" allowsEdgeAntialiasing="1" allowsGroupOpacity="1" backgroundColor="0.894 0.894 1.01" bounds="0 0 85 85" contentsFormat="RGBA8" cornerRadius="42.5" name="Layer 1" opacity="0.32" position="55 55" transform="">
+	    <compositingFilter type="CAFilter" filter="plusL" name="plusL"/>
+	  </CALayer>
+	</sublayers>
+      </CATransformLayer>
+    </sublayers>
+    <states>
+      <LKState name="ON">
+	<elements/>
+      </LKState>
+      <LKState name="ON-pressed" basedOn="ON">
+	<elements>
+	  <LKStateSetValue targetId="#1" keyPath="transform.scale.xy">
+	    <value type="real" value="1.1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#2" keyPath="transform.scale.xy">
+	    <value type="real" value="1.1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#1" keyPath="opacity">
+	    <value type="real" value="0.639962"/>
+	  </LKStateSetValue>
+	</elements>
+      </LKState>
+      <LKState name="OFF">
+	<elements>
+	  <LKStateSetValue targetId="#3" keyPath="filters.gaussianBlur.inputRadius">
+	    <value type="integer" value="5"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#4" keyPath="filters.gaussianBlur.inputRadius">
+	    <value type="integer" value="10"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#5" keyPath="filters.gaussianBlur.inputRadius">
+	    <value type="integer" value="15"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#2" keyPath="opacity">
+	    <value type="integer" value="0"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#6" keyPath="opacity">
+	    <value type="integer" value="1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#7" keyPath="opacity">
+	    <value type="integer" value="0"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#1" keyPath="backgroundColor">
+	    <value type="CGColor" value="1 1 1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#1" keyPath="opacity">
+	    <value type="real" value="0.127137"/>
+	  </LKStateSetValue>
+	</elements>
+      </LKState>
+      <LKState name="OFF-pressed" basedOn="OFF">
+	<elements>
+	  <LKStateSetValue targetId="#1" keyPath="transform.scale.xy">
+	    <value type="real" value="1.1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#6" keyPath="transform.scale.xy">
+	    <value type="real" value="1.1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#1" keyPath="opacity">
+	    <value type="real" value="0.25"/>
+	  </LKStateSetValue>
+	</elements>
+      </LKState>
+      <LKState name="unavailable" basedOn="OFF">
+	<elements>
+	  <LKStateSetValue targetId="#8" keyPath="opacity">
+	    <value type="integer" value="1"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#8" keyPath="bounds.size.height">
+	    <value type="real" value="65.4698"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#9" keyPath="bounds.size.height">
+	    <value type="real" value="69.1092"/>
+	  </LKStateSetValue>
+	</elements>
+      </LKState>
+      <LKState name="unavailable-pressed" basedOn="unavailable">
+	<elements>
+	  <LKStateSetValue targetId="#1" keyPath="transform.scale.xy">
+	    <value type="real" value="1.05"/>
+	  </LKStateSetValue>
+	  <LKStateSetValue targetId="#6" keyPath="transform.scale.xy">
+	    <value type="real" value="1.05"/>
+	  </LKStateSetValue>
+	</elements>
+      </LKState>
+    </states>
+    <stateTransitions>
+      <LKStateTransition fromState="*" toState="OFF">
+	<elements>
+	  <LKStateTransitionElement key="filters.gaussianBlur.inputRadius" targetId="#3">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="filters.gaussianBlur.inputRadius" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="filters.gaussianBlur.inputRadius" targetId="#4">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="filters.gaussianBlur.inputRadius" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="filters.gaussianBlur.inputRadius" targetId="#5">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="filters.gaussianBlur.inputRadius" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#2">
+	    <animation type="CASpringAnimation" damping="83.7758" mass="2" stiffness="877.298" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.5" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#6">
+	    <animation type="CASpringAnimation" damping="83.7758" mass="2" stiffness="877.298" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.5" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#7">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="backgroundColor" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="backgroundColor" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="OFF" toState="*">
+	<elements>
+	  <LKStateTransitionElement key="filters.gaussianBlur.inputRadius" targetId="#3">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="filters.gaussianBlur.inputRadius" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="filters.gaussianBlur.inputRadius" targetId="#4">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="filters.gaussianBlur.inputRadius" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="filters.gaussianBlur.inputRadius" targetId="#5">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="filters.gaussianBlur.inputRadius" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#2">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#6">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#7">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="backgroundColor" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="backgroundColor" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="*" toState="unavailable">
+	<elements>
+	  <LKStateTransitionElement key="opacity" targetId="#8">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="bounds.size.height" targetId="#8">
+	    <animation type="CASpringAnimation" damping="17" mass="1" stiffness="130" velocity="0" mica_autorecalculatesDuration="1" keyPath="bounds.size.height" duration="0.900997" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="bounds.size.height" targetId="#9">
+	    <animation type="CASpringAnimation" damping="17" mass="1" stiffness="130" velocity="0" mica_autorecalculatesDuration="1" keyPath="bounds.size.height" duration="0.900997" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="unavailable" toState="*">
+	<elements>
+	  <LKStateTransitionElement key="opacity" targetId="#8">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="bounds.size.height" targetId="#8">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="bounds.size.height" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="bounds.size.height" targetId="#9">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="bounds.size.height" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="*" toState="ON">
+	<elements/>
+      </LKStateTransition>
+      <LKStateTransition fromState="ON" toState="*">
+	<elements/>
+      </LKStateTransition>
+      <LKStateTransition fromState="*" toState="ON-pressed">
+	<elements>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#2">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="ON-pressed" toState="*">
+	<elements>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#2">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="*" toState="OFF-pressed">
+	<elements>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#6">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="OFF-pressed" toState="*">
+	<elements>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#6">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="opacity" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="opacity" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="*" toState="unavailable-pressed">
+	<elements>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#6">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+      <LKStateTransition fromState="unavailable-pressed" toState="*">
+	<elements>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#1">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	  <LKStateTransitionElement key="transform.scale.xy" targetId="#6">
+	    <animation type="CASpringAnimation" damping="50" mass="2" stiffness="300" velocity="0" mica_autorecalculatesDuration="1" keyPath="transform.scale.xy" duration="0.8" fillMode="backwards"/>
+	  </LKStateTransitionElement>
+	</elements>
+      </LKStateTransition>
+    </stateTransitions>
+  </CALayer>
+</caml>

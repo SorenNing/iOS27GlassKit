@@ -1,0 +1,6 @@
++ /usr/bin/g++ -std=c++17 -Wall -Wextra -Werror /var/minis/workspace/LiquidFlashlight27/frontend/tests/math_test.cpp -o /tmp/lf27-frontend-k1b0fws8/math-test
++ /lib/ld-musl-aarch64.so.1 /tmp/lf27-frontend-k1b0fws8/math-test
+PASS: math settings, rubber, mirrored 2D pan, projection, beam/indicator endpoints, state boundaries, stretch, adjustable axes/clamps
+PASS: 26 original firmware hashes; 23 published bindings; 14 image references; all state names; no custom panel/window/portable production animation
+
+EXIT_CODE: 0

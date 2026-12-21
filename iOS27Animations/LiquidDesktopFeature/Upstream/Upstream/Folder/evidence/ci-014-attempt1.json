@@ -1,0 +1,19 @@
+{
+  "run": 47676384323,
+  "attempt": 1,
+  "conclusion": "failure",
+  "failedStage": "test_metal_usage.py real GPU descriptor/texture equality assertion",
+  "packageCompilation": "skipped",
+  "debProduced": false,
+  "passedNativeEvidence": [
+    "17 contracts",
+    "backend lifecycle incl unknown usage and source/command replacement",
+    "frontend 317 assertions incl library self/nested/ambiguity/ownership",
+    "lighting 200001 amplitude samples gain2.88 and 86140 shade samples"
+  ],
+  "failedAssertion": "source.usage == requestedSource && destination.usage == requestedDestination",
+  "fix": "Validate actual normalized texture usages; four compatible cases still require real GPU completion and nonzero pixels; log requested and actual flags. No rerun yet.",
+  "productionCodeUnchangedByTestFix": true,
+  "buildPermissionConsumed": true,
+  "newDispatch": false
+}

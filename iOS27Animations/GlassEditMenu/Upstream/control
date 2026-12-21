@@ -1,0 +1,12 @@
+Package: com.banshengnianhua.theseusmenu
+Name: 编辑菜单
+Version: 1.2
+Architecture: iphoneos-arm64e
+Description: 使用 GlassPlatter 玻璃底托的系统文本编辑菜单
+Depends: mobilesubstrate, firmware (>= 16.0)
+Section: Tweaks
+Maintainer: Ning&半生年华
+Author: Ning&半生年华
+Tag: purpose::extension
+Conflicts: com.ning.theseusmenu
+Replaces: com.ning.theseusmenu

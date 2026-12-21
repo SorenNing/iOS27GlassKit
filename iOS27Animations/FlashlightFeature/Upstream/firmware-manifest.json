@@ -1,0 +1,150 @@
+{
+  "source": "/var/minis/mounts/com~apple~CloudDocs/\u4e0b\u8f7d/iPhone16,2_27.3_24C5058a_Restore.ipsw",
+  "ipsw_size": 12778402775,
+  "firmware": {
+    "ProductVersion": "27.3",
+    "ProductBuildVersion": "24C5058a",
+    "SupportedProductTypes": [
+      "iPhone16,2"
+    ]
+  },
+  "files": [
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/CoreServices/SystemVersion.plist",
+      "bytes": 620,
+      "sha256": "09b6db3b104ba8517652d2d3a95989af4ddb9d3bcc31ade0ede700b2414ac241"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assetManifest.caml",
+      "bytes": 177,
+      "sha256": "0b5d74fe5cf879d832fb8b29c8141954a86eb90e275dd848344c83cd952cf744"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/clarity4b.png",
+      "bytes": 45077,
+      "sha256": "ee55c15f8d3bfc677b6d82f097d99c287988257e89ab79961c1b59ef31d1164a"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/fl1.png",
+      "bytes": 23479,
+      "sha256": "f93a59ec53290cfe1b404a5d4b3f426e7aa162784ac8dfee038fab17606b6f1c"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/glow diffuse 1.png",
+      "bytes": 104634,
+      "sha256": "1cd41b5bb048e7ed846ce9c68f50072678247f26498bd8ce6e5597cd0662f15b"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/keep-out-shadow-6.png",
+      "bytes": 85975,
+      "sha256": "14d09fbc9c3177996af914b7ae914a437b2bbf7e683cec788cad4cd4277e72aa"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/middle glow 2.png",
+      "bytes": 7544,
+      "sha256": "e21a68a27d2d034a2f700fc16c9ad6d84ef61e0422a61110e8b9902f9be3a993"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/newrain-5e.png",
+      "bytes": 51751,
+      "sha256": "c3424be19602ae094560a1175716041781fcae8ed05d4e27984008378a7ae26f"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/newrainR-5e.png",
+      "bytes": 49743,
+      "sha256": "8ff3a563eeeb02d3fb8992df856fef9074b2872737de6386b35b12efb5efd30a"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/orange glow 1.png",
+      "bytes": 13992,
+      "sha256": "dfd7b34032d15255f1d038975d77717548d8eb2e6612b3bd56f62edf9235882c"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/precise narrow cone [v11y].png",
+      "bytes": 40974,
+      "sha256": "725a7e1680ac3ccfb0a6dbed4e143c9ce646e134ddc68b15adebbd6bd3c6d308"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/sensor hiding gradient 1 2.png",
+      "bytes": 47803,
+      "sha256": "6e0f7187545a29d192fed42e7fd3590fbe2dbb69399c5756971c7e91e7a89f00"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/shadow by itself-v3b.png",
+      "bytes": 260641,
+      "sha256": "f7c7e72ae3316dff4315324cf954c9f05eff8590598e136199fbda3d08f5f552"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/spot removal 1.png",
+      "bytes": 130495,
+      "sha256": "47b809ce145c11f695db3d3732c1df73784553b48e05b82e58fb22cfb52a18c8"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/sunthin2.png",
+      "bytes": 828,
+      "sha256": "fbf243f4df2e6bc5d5ebc3effe8096667d185c72e512327217e99fa6f345b1ae"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/tapered 2 SAT GBoost Yboost 1.png",
+      "bytes": 77966,
+      "sha256": "cd0d183cb12bd1c68db688de4e8e8fb04a93708ea4f659a7d1ba1c342ca9fff6"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/assets/unimask1.png",
+      "bytes": 272,
+      "sha256": "aaee1a6bd9305ad4cee13eadfffa68ff23c9d6233e2bd5f20408fdddb18e7f6e"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/index.xml",
+      "bytes": 3952,
+      "sha256": "3dd19a6a7159886ed99a3fd9c9cd7f2696676703b755c41d728c1da791cdc1fa"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Dynamic.ca/main.caml",
+      "bytes": 92576,
+      "sha256": "24a799b78a0d5ea5d8ca01fad8875f45d771dc9e811ecdb3c45da4c0ee3641d7"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-D83.ca/assetManifest.caml",
+      "bytes": 177,
+      "sha256": "0b5d74fe5cf879d832fb8b29c8141954a86eb90e275dd848344c83cd952cf744"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-D83.ca/assets/torch-baked-110px.png",
+      "bytes": 9837,
+      "sha256": "0c29e46d06ada1acd65cde5caf0c4691828f60bccb5fe374c2fcf35450d20901"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-D83.ca/index.xml",
+      "bytes": 1358,
+      "sha256": "d35b2227948a33f5eaf5a998c16ba77cc6d3470f63300e66986fd9e3ac64a7ec"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-D83.ca/main.caml",
+      "bytes": 7888,
+      "sha256": "d84d64b93c02c417f741403e0ff1967993a50869ce024daa82e3b3a399bd0c8e"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-Expanded-D83.ca/assetManifest.caml",
+      "bytes": 177,
+      "sha256": "0b5d74fe5cf879d832fb8b29c8141954a86eb90e275dd848344c83cd952cf744"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-Expanded-D83.ca/assets/torch-baked-110px.png",
+      "bytes": 9837,
+      "sha256": "0c29e46d06ada1acd65cde5caf0c4691828f60bccb5fe374c2fcf35450d20901"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-Expanded-D83.ca/index.xml",
+      "bytes": 1358,
+      "sha256": "57b4b2f39b367dd0358cb3c7b0b8702fdf7d30884cd8069e110d1db46dcbc0a1"
+    },
+    {
+      "path": "24C5058a__iPhone16,2/System/Library/PrivateFrameworks/SpringBoard.framework/Flashlight-Leading-Expanded-D83.ca/main.caml",
+      "bytes": 23917,
+      "sha256": "46f5d1e39a38e5be2848db4431fd379f0ecd69fa0157e6bdc80e81a2f492e8df"
+    }
+  ],
+  "sample_resources_substituted": false,
+  "executed": false
+}

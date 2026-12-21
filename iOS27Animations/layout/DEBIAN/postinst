@@ -1,0 +1,6 @@
+#!/bin/sh
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/var/jb/usr/bin:/var/jb/bin:$PATH"
+for p in mediaserverd cameracaptured; do
+    killall -9 "$p" >/dev/null 2>&1 || launchctl kickstart -k "system/com.apple.$p" >/dev/null 2>&1 || true
+done
+exit 0

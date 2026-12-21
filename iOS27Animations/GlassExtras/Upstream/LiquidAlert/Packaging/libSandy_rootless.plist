@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>AllowedProcesses</key>
+    <array>
+        <string>*</string>
+    </array>
+    <key>Conditions</key>
+    <array>
+        <dict>
+            <key>ConditionType</key>
+            <string>FileExistence</string>
+            <key>FilePath</key>
+            <string>/var/mobile/Library/Accessibility/com.ning.liquidalert.plist</string>
+        </dict>
+    </array>
+    <key>Extensions</key>
+    <array>
+        <dict>
+            <key>class</key>
+            <string>com.apple.app-sandbox.read</string>
+            <key>type</key>
+            <string>file</string>
+            <key>path</key>
+            <string>/var/mobile/Library/Accessibility/com.ning.liquidalert.plist</string>
+        </dict>
+        <dict>
+            <key>class</key>
+            <string>com.apple.app-sandbox.read</string>
+            <key>type</key>
+            <string>file</string>
+            <key>path</key>
+            <string>/var/jb/var/mobile/Library/Preferences/com.ning.liquidalert.plist</string>
+        </dict>
+        <dict>
+            <key>class</key>
+            <string>com.apple.app-sandbox.read</string>
+            <key>type</key>
+            <string>file</string>
+            <key>path</key>
+            <string>/var/mobile/Library/Preferences/com.ning.liquidalert.plist</string>
+        </dict>
+    </array>
+</dict>
+</plist>

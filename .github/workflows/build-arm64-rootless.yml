@@ -1,0 +1,154 @@
+name: iOS27GlassKit 1.0.10 Rootless arm64
+on:
+  workflow_dispatch:
+    inputs:
+      profile_app_library:
+        description: 'Emit App Library Instruments signposts (diagnostic only)'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      profile_app_library:
+        description: 'Emit App Library Instruments signposts (diagnostic only)'
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [build-arm64-once]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge settings groups and prepare rootless arm64 tree
+        run: |
+          python3 tools/merge-settings-groups.py
+          python3 iOS27Animations/TabBarFeature/tools/prepare_sources.py
+          python3 tools/prepare-flashlight.py
+          python3 tools/prepare-arm64-rootless.py "$RUNNER_TEMP/ios27-rootless"
+      - name: Validate complete source and rootless arm64 conversion
+        env:
+          PACKAGE_SCHEME: rootless
+          PACKAGE_ARCH: iphoneos-arm64
+          PACKAGE_VERSION: "1.0.10"
+          EXPECTED_ARCHS: arm64
+        run: |
+          cd "$RUNNER_TEMP/ios27-rootless"
+          python3 tests/check-liquid-desktop-runtime.py
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/check-app-library-cache.cpp -o "$RUNNER_TEMP/app-library-cache"
+          "$RUNNER_TEMP/app-library-cache"
+          python3 tests/check-localization.py
+          python3 tests/check-package-identity.py
+          python3 tests/check-settings-pages.py
+          python3 tests/check-glass-edit-menu.py
+          python3 tests/check-glass-extras.py
+          xcrun swiftc -frontend -parse iOS27Animations/GlassEditMenu/Runtime/*.swift
+          python3 tests/check-settings-appearance.py
+          python3 tests/check-slider-captions.py
+          python3 tools/prepare-flashlight.py --check
+          python3 iOS27Animations/FlashlightFeature/Upstream/frontend/tests/test_frontend.py
+          sh iOS27Animations/FlashlightFeature/Upstream/tests/backend/run_tests.sh
+          python3 iOS27Animations/TabBarFeature/tools/check_source.py
+          python3 iOS27Animations/TabBarFeature/Sources/verify_runtime.py
+          python3 tests/check-tabbar-configuration.py
+          python3 tests/tabbar-mount-regression.py
+          python3 tests/tabbar-lens-backdrop-regression.py
+          cc -std=c11 -O2 -Wall -Wextra -Werror iOS27Animations/TabBarFeature/Upstream/tests/test_native_geometry.c -lm -o "$RUNNER_TEMP/tabbar-geometry"
+          "$RUNNER_TEMP/tabbar-geometry"
+      - name: Cache RootHide Theos and SDK
+        id: theos-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/theos
+          key: theos-roothide-958fea4f-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: Install native toolchain
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! command -v dpkg-deb >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install dpkg
+          fi
+          if [ ! -f "$RUNNER_TEMP/theos/makefiles/common.mk" ] || [ -z "$(ls -A "$RUNNER_TEMP/theos/sdks" 2>/dev/null)" ]; then
+            rm -rf "$RUNNER_TEMP/theos"
+            THEOS_REF=958fea4f779943505b15b93c88bb4db8d97b346d
+            git init -q "$RUNNER_TEMP/theos"
+            cd "$RUNNER_TEMP/theos"
+            git remote add origin https://github.com/roothide/theos.git
+            git fetch --depth=1 --no-tags origin "$THEOS_REF"
+            git checkout --detach FETCH_HEAD
+            test "$(git rev-parse HEAD)" = "$THEOS_REF"
+            git submodule update --init --recursive --depth=1 --jobs 4
+            for attempt in 1 2 3 4; do
+              if THEOS="$RUNNER_TEMP/theos" GITHUB_TOKEN="$GITHUB_TOKEN" "$RUNNER_TEMP/theos/bin/install-sdk" latest; then
+                break
+              fi
+              if [ "$attempt" = 4 ]; then exit 1; fi
+              sleep $((attempt * 20))
+            done
+          fi
+      - name: Compile integrated TabBar shader and flashlight resources
+        run: |
+          cd "$RUNNER_TEMP/ios27-rootless"
+          python3 iOS27Animations/TabBarFeature/tools/prepare_resources.py --output "$RUNNER_TEMP/tabbar-resources/TabBarResources.bundle"
+          python3 tools/prepare-flashlight-resources.py "$RUNNER_TEMP/flashlight-resources" --build-media --arch arm64
+      - name: Build rootless arm64 package
+        env:
+          THEOS: ${{ runner.temp }}/theos
+          PROFILE_APP_LIBRARY: ${{ inputs.profile_app_library && '1' || '0' }}
+        run: |
+          cd "$RUNNER_TEMP/ios27-rootless"
+          chmod 0755 iOS27Animations/layout/DEBIAN/postinst
+          make -C iOS27Animations clean
+          make -C iOS27Animations stage FINALPACKAGE=1 TARGET_CODESIGN=codesign TARGET_CODESIGN_FLAGS='--force --sign -'
+          STAGE=$(find iOS27Animations/.theos -type d -path '*/Library/PreferenceBundles/iOS2627AnimsPrefs.bundle' -print -quit)
+          DYLIB=$(find iOS27Animations/.theos -type f -path '*/Library/MobileSubstrate/DynamicLibraries/iOS2627Anims.dylib' -print -quit)
+          test -n "$STAGE" && test -n "$DYLIB"
+          STAGE_ROOT="${STAGE%/Library/PreferenceBundles/iOS2627AnimsPrefs.bundle}"
+          set --
+          if [ "$PROFILE_APP_LIBRARY" = 1 ]; then set -- --profile-app-library; fi
+          python3 iOS27Animations/LiquidDesktopFeature/build.py --stage "$STAGE_ROOT" --scheme rootless --receipt "$RUNNER_TEMP/desktop-rootless.json" "$@"
+          RESOURCE_ROOT="$STAGE_ROOT/Library/Application Support/iOS27Animations"
+          mkdir -p "$RESOURCE_ROOT" \
+            "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu" \
+            "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27"
+          cp -R "$RUNNER_TEMP/tabbar-resources/TabBarResources.bundle" "$RESOURCE_ROOT/"
+          cp -R "$RUNNER_TEMP/flashlight-resources/LiquidFlashlight27.bundle" "$RESOURCE_ROOT/"
+          cp "$RUNNER_TEMP/flashlight-resources/LiquidFlashlight27Media.dylib" "$STAGE_ROOT/Library/MobileSubstrate/DynamicLibraries/"
+          cp "$RUNNER_TEMP/flashlight-resources/LiquidFlashlight27Media.plist" "$STAGE_ROOT/Library/MobileSubstrate/DynamicLibraries/"
+          cp iOS27Animations/GlassEditMenu/Upstream/licenses/* "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu/"
+          cp iOS27Animations/FlashlightFeature/Upstream/README.md "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27/README.md"
+          cp iOS27Animations/FlashlightFeature/Upstream/NOTICE.md "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27/NOTICE.md"
+          cp iOS27Animations/FlashlightFeature/Upstream/firmware-manifest.json "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27/firmware-manifest.json"
+          PREFS_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$STAGE/Info.plist")
+          PREFS_BIN="$STAGE/$PREFS_EXEC"
+          test -f "$PREFS_BIN"
+          for F in "$STAGE_ROOT"/Library/MobileSubstrate/DynamicLibraries/*.dylib "$PREFS_BIN"; do
+            strip -x "$F"
+            codesign --force --sign - "$F"
+          done
+          codesign --force --deep --sign - "$STAGE"
+          make -C iOS27Animations before-package internal-package after-package PACKAGE_VERSION='1.0.10' TARGET_CODESIGN=codesign TARGET_CODESIGN_FLAGS='--force --sign -'
+      - name: Verify rootless arm64 package and signatures
+        env:
+          PACKAGE_ARCH: arm64
+          MACHO_SUBTYPE: '0x0'
+          EXPECTED_ARCHS: arm64
+        run: |
+          set -e
+          for PACKAGE in "$RUNNER_TEMP"/ios27-rootless/iOS27Animations/packages/*.deb; do
+            python3 tools/normalize-package-ownership.py "$PACKAGE" "$PACKAGE.normalized" > "$PACKAGE.ownership.json"
+            mv "$PACKAGE.normalized" "$PACKAGE"
+          done
+          cp "$RUNNER_TEMP/desktop-rootless.json" "$RUNNER_TEMP/ios27-rootless/iOS27Animations/packages/liquid-desktop-payload.json"
+          python3 "$RUNNER_TEMP/ios27-rootless/tests/verify-arm64-rootless.py" "$RUNNER_TEMP/ios27-rootless/iOS27Animations/packages"
+          EXPECTED_ARCHS=arm64 python3 "$RUNNER_TEMP/ios27-rootless/tests/check-code-pages.py" "$RUNNER_TEMP/ios27-rootless/iOS27Animations/packages"/*.deb
+      - name: Upload arm64 package and verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: iOS27GlassKit-1.0.10-universal-rootless${{ inputs.profile_app_library && '-profile' || '' }}
+          path: |
+            ${{ runner.temp }}/ios27-rootless/iOS27Animations/packages/*.deb
+            ${{ runner.temp }}/ios27-rootless/iOS27Animations/packages/*.json
+          if-no-files-found: error

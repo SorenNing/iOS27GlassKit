@@ -1,0 +1,12 @@
+GlassFolder
+Maintainer: Ning
+Author: Ning
+
+Derived exclusively from GlassSwitchDock 0.1.25 source e51729f.
+No top-level LICENSE was present in that source archive; no blanket relicensing
+or extra upstream permission is asserted by this adaptation.
+Theseus source, shader, LICENSE, NOTICE and UPSTREAM.json remain byte-for-byte
+unchanged under Vendor/Theseus. See Vendor/Theseus/LICENSE (Apache License 2.0)
+and Vendor/Theseus/NOTICE for upstream notices.
+RootHide link interface and its upstream license are retained under packaging/.
+Private headers in docs/ are reference-only; never included in a target.

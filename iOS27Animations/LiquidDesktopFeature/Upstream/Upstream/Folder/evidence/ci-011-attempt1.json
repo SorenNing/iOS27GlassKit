@@ -1,0 +1,32 @@
+{
+  "repo": "SorenNing/LiquidFolder",
+  "sourceCommit": "b2a4ffc56c4c4e9473a729728b769204ef29a50f",
+  "run": 47650398430,
+  "runAttempt": 1,
+  "conclusion": "failure",
+  "matrix": ["rootless", "roothide"],
+  "sourceContracts": {"tests": 17, "passed": true},
+  "backendNativeProductionEntry": {
+    "tests": 4,
+    "passed": true,
+    "transientFailureCases": 13,
+    "completionErrorPassed": true,
+    "independentAndRetiredSlotsPassed": true,
+    "readyWrites": 0,
+    "readyPosts": 0,
+    "realGPU": false
+  },
+  "frontendNativeProductionCore": {
+    "passed": false,
+    "stage": "fixture-link",
+    "error": "Undefined symbol _CGRectIsEmpty: test fixture omitted -framework CoreGraphics",
+    "runtimeExecuted": false,
+    "correction": "Add explicit CoreGraphics linkage to the macOS test fixture, not the production target",
+    "correctionNativeVerified": false
+  },
+  "iOSBuildStep": "skipped",
+  "newPackagesProduced": false,
+  "automaticRetry": false,
+  "installed": false,
+  "deviceTested": false
+}

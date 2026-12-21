@@ -1,0 +1,1858 @@
+
+FUNCTION 0xba94
+0x0000ba94 pacibsp                                                ; 
+0x0000ba98 sub      sp, sp, #0x120                                ; 
+0x0000ba9c stp      x28, x27, [sp, #0xd0]                         ; 
+0x0000baa0 stp      x24, x23, [sp, #0xe0]                         ; 
+0x0000baa4 stp      x22, x21, [sp, #0xf0]                         ; 
+0x0000baa8 stp      x20, x19, [sp, #0x100]                        ; 
+0x0000baac stp      x29, x30, [sp, #0x110]                        ; 
+0x0000bab0 add      x29, sp, #0x110                               ; 
+0x0000bab4 mov      x19, x0                                       ; 
+0x0000bab8 adrp     x8, #0x18000                                  ; 
+0x0000babc ldr      x8, [x8, #0x330]                              ; 
+0x0000bac0 ldr      x8, [x8]                                      ; 
+0x0000bac4 stur     x8, [x29, #-0x48]                             ; 
+0x0000bac8 adrp     x8, #0x1f000                                  ; 
+0x0000bacc ldr      x0, [x8, #0x468]                              ; ��
+0x0000bad0 bl       #0xeda8                                       ; 
+0x0000bad4 cmp      x0, x19                                       ; 
+0x0000bad8 b.eq     #0xbb10                                       ; 
+0x0000badc ldur     x8, [x29, #-0x48]                             ; 
+0x0000bae0 adrp     x9, #0x18000                                  ; 
+0x0000bae4 ldr      x9, [x9, #0x330]                              ; 
+0x0000bae8 ldr      x9, [x9]                                      ; 
+0x0000baec cmp      x9, x8                                        ; 
+0x0000baf0 b.ne     #0xbbcc                                       ; 
+0x0000baf4 ldp      x29, x30, [sp, #0x110]                        ; 
+0x0000baf8 ldp      x20, x19, [sp, #0x100]                        ; 
+0x0000bafc ldp      x22, x21, [sp, #0xf0]                         ; 
+0x0000bb00 ldp      x24, x23, [sp, #0xe0]                         ; 
+0x0000bb04 ldp      x28, x27, [sp, #0xd0]                         ; 
+0x0000bb08 add      sp, sp, #0x120                                ; 
+0x0000bb0c retab                                                  ; 
+0x0000bb10 movi     v0.2d, #0000000000000000                      ; 
+0x0000bb14 stp      q0, q0, [sp, #0x20]                           ; 
+0x0000bb18 stp      q0, q0, [sp]                                  ; 
+0x0000bb1c adrp     x0, #0x19000                                  ; 
+0x0000bb20 add      x0, x0, #0x6b0                                ; 'm'
+0x0000bb24 mov      x2, sp                                        ; 
+0x0000bb28 add      x3, sp, #0x48                                 ; 
+0x0000bb2c mov      w4, #0x10                                     ; 
+0x0000bb30 bl       #0xfcc0                                       ; countByEnumeratingWithState:objects:count:
+0x0000bb34 cbz      x0, #0xbadc                                   ; 
+0x0000bb38 mov      x21, x0                                       ; 
+0x0000bb3c ldr      x8, [sp, #0x10]                               ; 
+0x0000bb40 ldr      x23, [x8]                                     ; 
+0x0000bb44 adrp     x20, #0x19000                                 ; 
+0x0000bb48 add      x20, x20, #0x6b0                              ; 'm'
+0x0000bb4c b        #0xbb6c                                       ; 
+0x0000bb50 mov      x2, sp                                        ; 
+0x0000bb54 add      x3, sp, #0x48                                 ; 
+0x0000bb58 mov      x0, x20                                       ; 
+0x0000bb5c mov      w4, #0x10                                     ; 
+0x0000bb60 bl       #0xfcc0                                       ; countByEnumeratingWithState:objects:count:
+0x0000bb64 mov      x21, x0                                       ; 
+0x0000bb68 cbz      x0, #0xbadc                                   ; 
+0x0000bb6c mov      x24, #0                                       ; 
+0x0000bb70 b        #0xbb84                                       ; 
+0x0000bb74 bl       #0xee38                                       ; 
+0x0000bb78 add      x24, x24, #1                                  ; 
+0x0000bb7c cmp      x21, x24                                      ; 
+0x0000bb80 b.eq     #0xbb50                                       ; 
+0x0000bb84 ldr      x8, [sp, #0x10]                               ; 
+0x0000bb88 ldr      x8, [x8]                                      ; 
+0x0000bb8c cmp      x8, x23                                       ; 
+0x0000bb90 b.eq     #0xbb9c                                       ; 
+0x0000bb94 mov      x0, x20                                       ; 
+0x0000bb98 bl       #0xed18                                       ; 
+0x0000bb9c ldr      x8, [sp, #8]                                  ; 
+0x0000bba0 ldr      x0, [x8, x24, lsl #3]                         ; 
+0x0000bba4 bl       #0xeea8                                       ; 
+0x0000bba8 bl       #0xf060                                       ; UTF8String
+0x0000bbac bl       #0xed48                                       ; 
+0x0000bbb0 bl       #0xece8                                       ; 
+0x0000bbb4 mov      x22, x0                                       ; 
+0x0000bbb8 cbz      x0, #0xbb74                                   ; 
+0x0000bbbc mov      x0, x19                                       ; 
+0x0000bbc0 mov      x1, x22                                       ; 
+0x0000bbc4 bl       #0xeb98                                       ; 
+0x0000bbc8 b        #0xbb74                                       ; 
+0x0000bbcc bl       #0xeb58                                       ; 
+
+FUNCTION 0xc0e0
+0x0000c0e0 ldr      x8, [x0, #0x80]                               ; 
+0x0000c0e4 cmp      x8, #3                                        ; 
+0x0000c0e8 b.ne     #0xc110                                       ; 
+0x0000c0ec pacibsp                                                ; 
+0x0000c0f0 stp      x29, x30, [sp, #-0x10]!                       ; 
+0x0000c0f4 mov      x29, sp                                       ; 
+0x0000c0f8 ldr      x0, [x0, #0x10]                               ; 
+0x0000c0fc bl       #0x115a0                                      ; shouldDismissWhenOff
+0x0000c100 eor      w0, w0, #1                                    ; 
+0x0000c104 ldp      x29, x30, [sp], #0x10                         ; 
+0x0000c108 autibsp                                                ; 
+0x0000c10c ret                                                    ; 
+0x0000c110 mov      w0, #0                                        ; 
+0x0000c114 ret                                                    ; 
+0x0000c118 pacibsp                                                ; 
+0x0000c11c sub      sp, sp, #0x80                                 ; 
+0x0000c120 stp      x20, x19, [sp, #0x60]                         ; 
+0x0000c124 stp      x29, x30, [sp, #0x70]                         ; 
+0x0000c128 add      x29, sp, #0x70                                ; 
+0x0000c12c adrp     x8, #0x18000                                  ; 
+0x0000c130 ldr      x8, [x8, #0x330]                              ; 
+0x0000c134 ldr      x8, [x8]                                      ; 
+0x0000c138 stur     x8, [x29, #-0x18]                             ; 
+0x0000c13c adrp     x8, #0x1f000                                  ; 
+0x0000c140 ldr      x19, [x8, #0x3d8]                             ; _OBJC_CLASS_$_NSString
+0x0000c144 movi     v0.2d, #0000000000000000                      ; 
+0x0000c148 stp      q0, q0, [sp, #0x30]                           ; 
+0x0000c14c stur     wzr, [sp, #0x4f]                              ; 
+0x0000c150 adrp     x8, #0x12000                                  ; 
+0x0000c154 add      x8, x8, #0xcb8                                ; 
+0x0000c158 ldrh     w9, [x8, #0x20]                               ; 
+0x0000c15c ldr      q0, [x8, #0x10]                               ; 
+0x0000c160 ldr      q1, [x8]                                      ; 
+0x0000c164 str      q1, [sp]                                      ; 
+0x0000c168 str      q0, [sp, #0x10]                               ; 
+0x0000c16c strh     w9, [sp, #0x20]                               ; 
+0x0000c170 add      x0, sp, #0x30                                 ; 
+0x0000c174 mov      x1, sp                                        ; 
+0x0000c178 bl       #0xc1c8                                       ; 
+0x0000c17c add      x2, sp, #0x30                                 ; 
+0x0000c180 mov      x0, x19                                       ; 
+0x0000c184 bl       #0x11720                                      ; stringWithUTF8String:
+0x0000c188 bl       #0xece8                                       ; 
+0x0000c18c ldur     x8, [x29, #-0x18]                             ; 
+0x0000c190 adrp     x9, #0x18000                                  ; 
+0x0000c194 ldr      x9, [x9, #0x330]                              ; 
+0x0000c198 ldr      x9, [x9]                                      ; 
+0x0000c19c cmp      x9, x8                                        ; 
+0x0000c1a0 b.ne     #0xc1c4                                       ; 
+0x0000c1a4 ldp      x29, x30, [sp, #0x70]                         ; 
+0x0000c1a8 ldp      x20, x19, [sp, #0x60]                         ; 
+0x0000c1ac add      sp, sp, #0x80                                 ; 
+0x0000c1b0 autibsp                                                ; 
+0x0000c1b4 eor      x16, x30, x30, lsl #1                         ; 
+0x0000c1b8 tbz      x16, #0x3e, #0xc1c0                           ; 
+0x0000c1bc brk      #0xc471                                       ; 
+0x0000c1c0 b        #0xecd8                                       ; 
+0x0000c1c4 bl       #0xeb58                                       ; 
+0x0000c1c8 sub      sp, sp, #0x10                                 ; 
+0x0000c1cc mov      x8, #0                                        ; 
+0x0000c1d0 mov      w9, #0x6e                                     ; 
+0x0000c1d4 strb     w9, [sp, #0xf]                                ; 
+0x0000c1d8 ldrb     w9, [x1, x8]                                  ; 
+0x0000c1dc ldrb     w10, [sp, #0xf]                               ; 
+0x0000c1e0 sub      w10, w10, w8                                  ; 
+0x0000c1e4 add      w10, w10, w8, lsl #5                          ; 
+0x0000c1e8 eor      w9, w10, w9                                   ; 
+0x0000c1ec strb     w9, [x0, x8]                                  ; 
+0x0000c1f0 add      x8, x8, #1                                    ; 
+0x0000c1f4 cmp      x8, #0x22                                     ; 
+0x0000c1f8 b.ne     #0xc1d8                                       ; 
+0x0000c1fc strb     wzr, [x0, #0x22]                              ; 
+0x0000c200 add      sp, sp, #0x10                                 ; 
+0x0000c204 ret                                                    ; 
+0x0000c208 pacibsp                                                ; 
+0x0000c20c stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000c210 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000c214 add      x29, sp, #0x10                                ; 
+0x0000c218 adrp     x8, #0x1f000                                  ; 
+0x0000c21c ldr      x0, [x8, #0x3e8]                              ; _OBJC_CLASS_$_NSBundle
+0x0000c220 bl       #0x106a0                                      ; mainBundle
+0x0000c224 bl       #0xece8                                       ; 
+0x0000c228 mov      x19, x0                                       ; 
+0x0000c22c bl       #0xfb80                                       ; bundleIdentifier
+0x0000c230 bl       #0xece8                                       ; 
+0x0000c234 mov      x20, x0                                       ; 
+0x0000c238 bl       #0xee08                                       ; 
+0x0000c23c mov      x0, x20                                       ; 
+0x0000c240 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000c244 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000c248 autibsp                                                ; 
+0x0000c24c eor      x16, x30, x30, lsl #1                         ; 
+0x0000c250 tbz      x16, #0x3e, #0xc258                           ; 
+0x0000c254 brk      #0xc471                                       ; 
+0x0000c258 b        #0xecd8                                       ; 
+0x0000c25c ret                                                    ; 
+0x0000c260 ret                                                    ; 
+0x0000c264 mov      w0, #0                                        ; 
+0x0000c268 ret                                                    ; 
+0x0000c26c mov      w0, #1                                        ; 
+0x0000c270 ret                                                    ; 
+0x0000c274 pacibsp                                                ; 
+0x0000c278 stp      x22, x21, [sp, #-0x30]!                       ; 
+0x0000c27c stp      x20, x19, [sp, #0x10]                         ; 
+0x0000c280 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000c284 add      x29, sp, #0x20                                ; 
+0x0000c288 mov      x19, x0                                       ; 
+0x0000c28c ldr      x0, [x0, #0x30]                               ; 
+0x0000c290 cbnz     x0, #0xc304                                   ; 
+0x0000c294 ldr      x0, [x19, #0x40]                              ; 
+0x0000c298 bl       #0x109a0                                      ; providedView
+0x0000c29c bl       #0xece8                                       ; 
+0x0000c2a0 mov      x20, x0                                       ; 
+0x0000c2a4 cbz      x0, #0xc2b0                                   ; 
+0x0000c2a8 bl       #0xef08                                       ; 
+0x0000c2ac b        #0xc2d4                                       ; 
+0x0000c2b0 adrp     x8, #0x1f000                                  ; 
+0x0000c2b4 ldr      x0, [x8, #0x3a0]                              ; _OBJC_CLASS_$_UIView
+0x0000c2b8 bl       #0xecc8                                       ; 
+0x0000c2bc adrp     x8, #0x12000                                  ; 
+0x0000c2c0 ldr      d2, [x8, #0xca0]                              ; 
+0x0000c2c4 movi     d0, #0000000000000000                         ; 
+0x0000c2c8 movi     d1, #0000000000000000                         ; 
+0x0000c2cc fmov     d3, d2                                        ; 
+0x0000c2d0 bl       #0x101c0                                      ; initWithFrame:
+0x0000c2d4 mov      x21, x0                                       ; 
+0x0000c2d8 bl       #0xee18                                       ; 
+0x0000c2dc adrp     x8, #0x1f000                                  ; 
+0x0000c2e0 ldr      x0, [x8, #0x490]                              ; ��
+0x0000c2e4 bl       #0xecc8                                       ; 
+0x0000c2e8 mov      x2, x21                                       ; 
+0x0000c2ec bl       #0x101a0                                      ; initWithContent:
+0x0000c2f0 ldr      x8, [x19, #0x30]                              ; 
+0x0000c2f4 str      x0, [x19, #0x30]                              ; 
+0x0000c2f8 bl       #0xee78                                       ; 
+0x0000c2fc bl       #0xee28                                       ; 
+0x0000c300 ldr      x0, [x19, #0x30]                              ; 
+0x0000c304 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000c308 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000c30c ldp      x22, x21, [sp], #0x30                         ; 
+0x0000c310 autibsp                                                ; 
+0x0000c314 eor      x16, x30, x30, lsl #1                         ; 
+0x0000c318 tbz      x16, #0x3e, #0xc320                           ; 
+0x0000c31c brk      #0xc471                                       ; 
+0x0000c320 b        #0xeeb8                                       ; 
+0x0000c324 pacibsp                                                ; 
+0x0000c328 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000c32c stp      x29, x30, [sp, #0x10]                         ; 
+0x0000c330 add      x29, sp, #0x10                                ; 
+0x0000c334 mov      x19, x0                                       ; 
+0x0000c338 ldr      x0, [x0, #0x38]                               ; 
+0x0000c33c cbnz     x0, #0xc35c                                   ; 
+0x0000c340 adrp     x8, #0x1f000                                  ; 
+0x0000c344 ldr      x0, [x8, #0x498]                              ; ��
+0x0000c348 bl       #0xedc8                                       ; 
+0x0000c34c ldr      x8, [x19, #0x38]                              ; 
+0x0000c350 str      x0, [x19, #0x38]                              ; 
+0x0000c354 bl       #0xee78                                       ; 
+0x0000c358 ldr      x0, [x19, #0x38]                              ; 
+0x0000c35c ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000c360 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000c364 autibsp                                                ; 
+0x0000c368 eor      x16, x30, x30, lsl #1                         ; 
+0x0000c36c tbz      x16, #0x3e, #0xc374                           ; 
+0x0000c370 brk      #0xc471                                       ; 
+0x0000c374 b        #0xeeb8                                       ; 
+0x0000c378 b        #0x10620                                      ; leadingView
+0x0000c37c mov      w0, #1                                        ; 
+0x0000c380 ret                                                    ; 
+0x0000c384 ldr      x0, [x0, #0x10]                               ; 
+0x0000c388 b        #0x119c0                                      ; view
+0x0000c38c mov      w0, #1                                        ; 
+0x0000c390 ret                                                    ; 
+
+FUNCTION 0xc394
+0x0000c394 pacibsp                                                ; 
+0x0000c398 sub      sp, sp, #0x40                                 ; 
+0x0000c39c stp      x22, x21, [sp, #0x10]                         ; 
+0x0000c3a0 stp      x20, x19, [sp, #0x20]                         ; 
+0x0000c3a4 stp      x29, x30, [sp, #0x30]                         ; 
+0x0000c3a8 add      x29, sp, #0x30                                ; 
+0x0000c3ac ldr      x22, [x0, #0x80]                              ; 
+0x0000c3b0 cmp      x22, x2                                       ; 
+0x0000c3b4 b.ne     #0xc3cc                                       ; 
+0x0000c3b8 ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000c3bc ldp      x20, x19, [sp, #0x20]                         ; 
+0x0000c3c0 ldp      x22, x21, [sp, #0x10]                         ; 
+0x0000c3c4 add      sp, sp, #0x40                                 ; 
+0x0000c3c8 retab                                                  ; 
+0x0000c3cc mov      x20, x2                                       ; 
+0x0000c3d0 mov      x19, x0                                       ; 
+0x0000c3d4 str      x2, [x0, #0x80]                               ; 
+0x0000c3d8 bl       #0xea18                                       ; 
+0x0000c3dc str      d0, [x19, #0x88]                              ; 
+0x0000c3e0 add      x0, x19, #0x20                                ; 
+0x0000c3e4 bl       #0xed68                                       ; 
+0x0000c3e8 str      x0, [sp, #8]                                  ; 
+0x0000c3ec adrp     x0, #0x19000                                  ; 
+0x0000c3f0 add      x0, x0, #0x2a8                                ; @'externalBehaviorProviderBehaviorChanged:'
+0x0000c3f4 bl       #0xeb18                                       ; 
+0x0000c3f8 mov      x21, x0                                       ; 
+0x0000c3fc cmp      x20, #3                                       ; 
+0x0000c400 b.ne     #0xc430                                       ; 
+0x0000c404 ldr      x0, [sp, #8]                                  ; 
+0x0000c408 mov      x1, x21                                       ; 
+0x0000c40c bl       #0xedd8                                       ; 
+0x0000c410 ldr      x1, [sp, #8]                                  ; 
+0x0000c414 tbz      w0, #0, #0xc4bc                               ; 
+0x0000c418 mov      x0, x1                                        ; 
+0x0000c41c mov      x1, x21                                       ; 
+0x0000c420 mov      x2, x19                                       ; 
+0x0000c424 bl       #0xed78                                       ; 
+0x0000c428 ldr      x1, [sp, #8]                                  ; 
+0x0000c42c b        #0xc4bc                                       ; 
+0x0000c430 cmp      x22, #3                                       ; 
+0x0000c434 b.ne     #0xc4b0                                       ; 
+0x0000c438 mov      x0, x19                                       ; 
+0x0000c43c bl       #0xf560                                       ; _removeTouchCatcher
+0x0000c440 ldr      x0, [x19, #0x18]                              ; 
+0x0000c444 bl       #0x10560                                      ; isValid
+0x0000c448 cbz      w0, #0xc468                                   ; 
+0x0000c44c ldr      x0, [x19, #0x18]                              ; 
+0x0000c450 adrp     x2, #0x19000                                  ; 
+0x0000c454 add      x2, x2, #0x2c8                                ; @'Dynamic flashlight element collapsed layout'
+0x0000c458 bl       #0x103c0                                      ; invalidateWithReason:
+0x0000c45c ldr      x8, [x19, #0x18]                              ; 
+0x0000c460 str      xzr, [x19, #0x18]                             ; 
+0x0000c464 bl       #0xee78                                       ; 
+0x0000c468 ldr      x0, [sp, #8]                                  ; 
+0x0000c46c mov      x1, x21                                       ; 
+0x0000c470 bl       #0xedd8                                       ; 
+0x0000c474 tbz      w0, #0, #0xc488                               ; 
+0x0000c478 ldr      x0, [sp, #8]                                  ; 
+0x0000c47c mov      x1, x21                                       ; 
+0x0000c480 mov      x2, x19                                       ; 
+0x0000c484 bl       #0xed78                                       ; 
+0x0000c488 cmp      x20, #2                                       ; 
+0x0000c48c b.ne     #0xc498                                       ; 
+0x0000c490 mov      x0, x19                                       ; 
+0x0000c494 bl       #0xf1c0                                       ; _beginCollapsePhases
+0x0000c498 mov      x0, x19                                       ; 
+0x0000c49c bl       #0xfd60                                       ; delegate
+0x0000c4a0 bl       #0xece8                                       ; 
+0x0000c4a4 mov      x21, x0                                       ; 
+0x0000c4a8 bl       #0xfe00                                       ; dynamicFlashlightActivityElementDidCollapse
+0x0000c4ac bl       #0xee28                                       ; 
+0x0000c4b0 cmp      x20, #2                                       ; 
+0x0000c4b4 ldr      x1, [sp, #8]                                  ; 
+0x0000c4b8 b.eq     #0xc4c0                                       ; 
+0x0000c4bc str      wzr, [x19, #0x50]                             ; 
+0x0000c4c0 ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000c4c4 ldp      x20, x19, [sp, #0x20]                         ; 
+0x0000c4c8 ldp      x22, x21, [sp, #0x10]                         ; 
+0x0000c4cc add      sp, sp, #0x40                                 ; 
+0x0000c4d0 autibsp                                                ; 
+0x0000c4d4 eor      x16, x30, x30, lsl #1                         ; 
+0x0000c4d8 tbz      x16, #0x3e, #0xc4e0                           ; 
+0x0000c4dc brk      #0xc471                                       ; 
+0x0000c4e0 b        #0xedf8                                       ; 
+
+FUNCTION 0xc6b8
+0x0000c6b8 mov      w0, #1                                        ; 
+0x0000c6bc ret                                                    ; 
+0x0000c6c0 mov      w0, #3                                        ; 
+0x0000c6c4 ret                                                    ; 
+0x0000c6c8 mov      x0, #0                                        ; 
+0x0000c6cc ret                                                    ; 
+0x0000c6d0 cmp      x2, #3                                        ; 
+0x0000c6d4 b.ne     #0xc76c                                       ; 
+0x0000c6d8 pacibsp                                                ; 
+0x0000c6dc stp      d11, d10, [sp, #-0x40]!                       ; 
+0x0000c6e0 stp      d9, d8, [sp, #0x10]                           ; 
+0x0000c6e4 stp      x20, x19, [sp, #0x20]                         ; 
+0x0000c6e8 stp      x29, x30, [sp, #0x30]                         ; 
+0x0000c6ec add      x29, sp, #0x30                                ; 
+0x0000c6f0 ldr      x8, [x0, #0x10]                               ; 
+0x0000c6f4 mov      x19, x0                                       ; 
+0x0000c6f8 mov      x0, x8                                        ; 
+0x0000c6fc bl       #0x10920                                      ; preferredContentRect
+0x0000c700 fmov     d8, d2                                        ; 
+0x0000c704 fmov     d9, d3                                        ; 
+0x0000c708 mov      x0, x19                                       ; 
+0x0000c70c bl       #0x105a0                                      ; layoutHost
+0x0000c710 bl       #0xece8                                       ; 
+0x0000c714 mov      x19, x0                                       ; 
+0x0000c718 adrp     x8, #0x1f000                                  ; 
+0x0000c71c str      d8, [x8, #0xf30]                              ; 
+0x0000c720 adrp     x8, #0x1f000                                  ; 
+0x0000c724 str      d9, [x8, #0xf38]                              ; 
+0x0000c728 fmov     d0, d8                                        ; 
+0x0000c72c fmov     d1, d9                                        ; 
+0x0000c730 bl       #0xff00                                       ; edgeOutsetsForSize:
+0x0000c734 fmov     d8, d0                                        ; 
+0x0000c738 fmov     d9, d1                                        ; 
+0x0000c73c fmov     d10, d2                                       ; 
+0x0000c740 fmov     d11, d3                                       ; 
+0x0000c744 bl       #0xee08                                       ; 
+0x0000c748 fmov     d0, d8                                        ; 
+0x0000c74c fmov     d1, d9                                        ; 
+0x0000c750 fmov     d2, d10                                       ; 
+0x0000c754 fmov     d3, d11                                       ; 
+0x0000c758 ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000c75c ldp      x20, x19, [sp, #0x20]                         ; 
+0x0000c760 ldp      d9, d8, [sp, #0x10]                           ; 
+0x0000c764 ldp      d11, d10, [sp], #0x40                         ; 
+0x0000c768 autibsp                                                ; 
+0x0000c76c ret                                                    ; 
+0x0000c770 pacibsp                                                ; 
+0x0000c774 sub      sp, sp, #0x30                                 ; 
+0x0000c778 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000c77c stp      x29, x30, [sp, #0x20]                         ; 
+0x0000c780 add      x29, sp, #0x20                                ; 
+0x0000c784 mov      x19, x0                                       ; 
+0x0000c788 ldr      x20, [x0, #0x10]                              ; 
+0x0000c78c bl       #0xeef8                                       ; 
+0x0000c790 str      x0, [sp, #8]                                  ; 
+0x0000c794 mov      x0, x19                                       ; 
+0x0000c798 bl       #0xff20                                       ; elementOrientation
+0x0000c79c mov      x2, x0                                        ; 
+0x0000c7a0 mov      x0, x20                                       ; 
+0x0000c7a4 bl       #0x10d40                                      ; setElementOrientation:
+0x0000c7a8 mov      x0, x19                                       ; 
+0x0000c7ac ldr      x2, [sp, #8]                                  ; 
+0x0000c7b0 bl       #0xf420                                       ; _layoutContentViewInContainerView:
+0x0000c7b4 ldr      x0, [sp, #8]                                  ; 
+0x0000c7b8 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000c7bc ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000c7c0 add      sp, sp, #0x30                                 ; 
+0x0000c7c4 autibsp                                                ; 
+0x0000c7c8 eor      x16, x30, x30, lsl #1                         ; 
+0x0000c7cc tbz      x16, #0x3e, #0xc7d4                           ; 
+0x0000c7d0 brk      #0xc471                                       ; 
+0x0000c7d4 b        #0xede8                                       ; 
+
+FUNCTION 0xcbd0
+0x0000cbd0 pacibsp                                                ; 
+0x0000cbd4 sub      sp, sp, #0xe0                                 ; 
+0x0000cbd8 stp      d11, d10, [sp, #0x80]                         ; 
+0x0000cbdc stp      d9, d8, [sp, #0x90]                           ; 
+0x0000cbe0 stp      x24, x23, [sp, #0xa0]                         ; 
+0x0000cbe4 stp      x22, x21, [sp, #0xb0]                         ; 
+0x0000cbe8 stp      x20, x19, [sp, #0xc0]                         ; 
+0x0000cbec stp      x29, x30, [sp, #0xd0]                         ; 
+0x0000cbf0 add      x29, sp, #0xd0                                ; 
+0x0000cbf4 mov      x19, x0                                       ; 
+0x0000cbf8 bl       #0xeef8                                       ; 
+0x0000cbfc mov      x21, x0                                       ; 
+0x0000cc00 mov      x0, x19                                       ; 
+0x0000cc04 mov      x2, x21                                       ; 
+0x0000cc08 bl       #0xf900                                       ; _updateTouchCatcherInContainerView:
+0x0000cc0c mov      x0, x19                                       ; 
+0x0000cc10 bl       #0xfd20                                       ; customView
+0x0000cc14 bl       #0xece8                                       ; 
+0x0000cc18 mov      x20, x0                                       ; 
+0x0000cc1c mov      x0, x19                                       ; 
+0x0000cc20 mov      x2, x21                                       ; 
+0x0000cc24 bl       #0xf300                                       ; _frameForContentViewInContainerView:
+0x0000cc28 fmov     d8, d0                                        ; 
+0x0000cc2c fmov     d9, d1                                        ; 
+0x0000cc30 fmov     d10, d2                                       ; 
+0x0000cc34 fmov     d11, d3                                       ; 
+0x0000cc38 bl       #0xee28                                       ; 
+0x0000cc3c mov      x0, x20                                       ; 
+0x0000cc40 fmov     d0, d8                                        ; 
+0x0000cc44 fmov     d1, d9                                        ; 
+0x0000cc48 fmov     d2, d10                                       ; 
+0x0000cc4c fmov     d3, d11                                       ; 
+0x0000cc50 bl       #0x10e40                                      ; setFrame:
+0x0000cc54 ldr      x8, [x19, #0x80]                              ; 
+0x0000cc58 sub      x8, x8, #1                                    ; 
+0x0000cc5c cmp      x8, #2                                        ; 
+0x0000cc60 movi     d0, #0000000000000000                         ; 
+0x0000cc64 fmov     d1, #1.00000000                               ; 
+0x0000cc68 fcsel    d8, d1, d0, lo                                ; 
+0x0000cc6c ldr      w8, [x19, #0x50]                              ; 
+0x0000cc70 cmp      w8, #1                                        ; 
+0x0000cc74 b.eq     #0xcc84                                       ; 
+0x0000cc78 cbnz     w8, #0xcc94                                   ; 
+0x0000cc7c mov      w2, #1                                        ; 
+0x0000cc80 b        #0xcc88                                       ; 
+0x0000cc84 mov      w2, #0                                        ; 
+0x0000cc88 ldr      x0, [x19, #0x30]                              ; 
+0x0000cc8c mov      w3, #0                                        ; 
+0x0000cc90 bl       #0x11220                                      ; setRevealed:animated:
+0x0000cc94 adrp     x23, #0x1f000                                 ; 
+0x0000cc98 ldr      x0, [x23, #0x3a0]                             ; _OBJC_CLASS_$_UIView
+0x0000cc9c add      x8, sp, #0x50                                 ; 
+0x0000cca0 adrp     x16, #0x18000                                 ; 
+0x0000cca4 ldr      x16, [x16, #0x328]                            ; 
+0x0000cca8 mov      x17, x8                                       ; 
+0x0000ccac movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000ccb0 pacda    x16, x17                                      ; 
+0x0000ccb4 str      x16, [sp, #0x50]                              ; 
+0x0000ccb8 adrp     x9, #0x12000                                  ; 
+0x0000ccbc ldr      d9, [x9, #0xa30]                              ; 
+0x0000ccc0 str      d9, [sp, #0x58]                               ; 
+0x0000ccc4 add      x8, x8, #0x10                                 ; 
+0x0000ccc8 adrp     x9, #0x18000                                  ; 
+0x0000cccc add      x9, x9, #0x6f0                                ; 
+0x0000ccd0 adrp     x16, #0xc000                                  ; 
+0x0000ccd4 add      x16, x16, #0xeb8                              ; 
+0x0000ccd8 pacia    x16, x8                                       ; 
+0x0000ccdc stp      x16, x9, [sp, #0x60]                          ; 
+0x0000cce0 str      x19, [sp, #0x70]                              ; 
+0x0000cce4 str      d8, [sp, #0x78]                               ; 
+0x0000cce8 add      x2, sp, #0x50                                 ; 
+0x0000ccec bl       #0x108e0                                      ; performWithoutAnimation:
+0x0000ccf0 ldr      x0, [x19, #0x38]                              ; 
+0x0000ccf4 fmov     d0, d8                                        ; 
+0x0000ccf8 bl       #0x10b60                                      ; setAlpha:
+0x0000ccfc ldr      x8, [x19, #0x80]                              ; 
+0x0000cd00 cmp      x8, #2                                        ; 
+0x0000cd04 b.gt     #0xcd7c                                       ; 
+0x0000cd08 strb     wzr, [x19, #8]                                ; 
+0x0000cd0c ldr      x0, [x23, #0x3a0]                             ; _OBJC_CLASS_$_UIView
+0x0000cd10 add      x8, sp, #0x28                                 ; 
+0x0000cd14 adrp     x16, #0x18000                                 ; 
+0x0000cd18 ldr      x16, [x16, #0x328]                            ; 
+0x0000cd1c mov      x17, x8                                       ; 
+0x0000cd20 movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000cd24 pacda    x16, x17                                      ; 
+0x0000cd28 str      x16, [sp, #0x28]                              ; 
+0x0000cd2c str      d9, [sp, #0x30]                               ; 
+0x0000cd30 add      x8, x8, #0x10                                 ; 
+0x0000cd34 adrp     x16, #0xc000                                  ; 
+0x0000cd38 add      x16, x16, #0xec8                              ; 
+0x0000cd3c pacia    x16, x8                                       ; 
+0x0000cd40 adrp     x8, #0x18000                                  ; 
+0x0000cd44 add      x8, x8, #0x5d0                                ; 
+0x0000cd48 stp      x16, x8, [sp, #0x38]                          ; 
+0x0000cd4c str      x19, [sp, #0x48]                              ; 
+0x0000cd50 add      x2, sp, #0x28                                 ; 
+0x0000cd54 bl       #0x108e0                                      ; performWithoutAnimation:
+0x0000cd58 mov      x0, x19                                       ; 
+0x0000cd5c bl       #0xfd20                                       ; customView
+0x0000cd60 bl       #0xece8                                       ; 
+0x0000cd64 mov      x21, x0                                       ; 
+0x0000cd68 adrp     x8, #0x12000                                  ; 
+0x0000cd6c ldr      d0, [x8, #0xc88]                              ; 
+0x0000cd70 mov      w1, #0                                        ; 
+0x0000cd74 bl       #0xb4d4                                       ; 
+0x0000cd78 b        #0xce4c                                       ; 
+0x0000cd7c ldrb     w8, [x19, #8]                                 ; 
+0x0000cd80 tbnz     w8, #0, #0xce50                               ; 
+0x0000cd84 mov      w8, #1                                        ; 
+0x0000cd88 strb     w8, [x19, #8]                                 ; 
+0x0000cd8c mov      x0, x19                                       ; 
+0x0000cd90 bl       #0xfd20                                       ; customView
+0x0000cd94 bl       #0xece8                                       ; 
+0x0000cd98 mov      x21, x0                                       ; 
+0x0000cd9c movi     d0, #0000000000000000                         ; 
+0x0000cda0 mov      w1, #1                                        ; 
+0x0000cda4 bl       #0xb4d4                                       ; 
+0x0000cda8 mov      x8, sp                                        ; 
+0x0000cdac adrp     x16, #0x18000                                 ; 
+0x0000cdb0 ldr      x16, [x16, #0x328]                            ; 
+0x0000cdb4 mov      x17, x8                                       ; 
+0x0000cdb8 movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000cdbc pacda    x16, x17                                      ; 
+0x0000cdc0 str      x16, [sp]                                     ; 
+0x0000cdc4 str      d9, [sp, #8]                                  ; 
+0x0000cdc8 add      x8, x8, #0x10                                 ; 
+0x0000cdcc adrp     x16, #0xc000                                  ; 
+0x0000cdd0 add      x16, x16, #0xf10                              ; 
+0x0000cdd4 pacia    x16, x8                                       ; 
+0x0000cdd8 adrp     x8, #0x18000                                  ; 
+0x0000cddc add      x8, x8, #0x5d0                                ; 
+0x0000cde0 stp      x16, x8, [sp, #0x10]                          ; 
+0x0000cde4 str      x21, [sp, #0x20]                              ; 
+0x0000cde8 bl       #0xef18                                       ; 
+0x0000cdec mov      x21, x0                                       ; 
+0x0000cdf0 adrp     x0, #0x18000                                  ; 
+0x0000cdf4 add      x0, x0, #0xb68                                ; @'SBFFluidBehaviorSettings'
+0x0000cdf8 bl       #0xeb08                                       ; 
+0x0000cdfc bl       #0xedc8                                       ; 
+0x0000ce00 mov      x22, x0                                       ; 
+0x0000ce04 bl       #0x10cc0                                      ; setDefaultValues
+0x0000ce08 adrp     x8, #0x12000                                  ; 
+0x0000ce0c ldr      d0, [x8, #0xc90]                              ; 
+0x0000ce10 mov      x0, x22                                       ; 
+0x0000ce14 bl       #0x10ca0                                      ; setDampingRatio:
+0x0000ce18 adrp     x8, #0x12000                                  ; 
+0x0000ce1c ldr      d0, [x8, #0xc98]                              ; 
+0x0000ce20 mov      x0, x22                                       ; 
+0x0000ce24 bl       #0x111c0                                      ; setResponse:
+0x0000ce28 ldr      x0, [x23, #0x3a0]                             ; _OBJC_CLASS_$_UIView
+0x0000ce2c mov      x4, sp                                        ; 
+0x0000ce30 mov      x2, x22                                       ; 
+0x0000ce34 mov      w3, #0                                        ; 
+0x0000ce38 mov      x5, #0                                        ; 
+0x0000ce3c bl       #0xf120                                       ; _animateUsingSpringBehavior:tracking:animations:completion:
+0x0000ce40 bl       #0xee38                                       ; 
+0x0000ce44 ldr      x8, [sp, #0x20]                               ; 
+0x0000ce48 bl       #0xee78                                       ; 
+0x0000ce4c bl       #0xee28                                       ; 
+0x0000ce50 ldr      x0, [x19, #0x10]                              ; 
+0x0000ce54 bl       #0x104a0                                      ; isExpanded
+0x0000ce58 tbnz     w0, #0, #0xce70                               ; 
+0x0000ce5c ldr      x8, [x19, #0x80]                              ; 
+0x0000ce60 cmp      x8, #3                                        ; 
+0x0000ce64 b.ne     #0xce70                                       ; 
+0x0000ce68 mov      w2, #1                                        ; 
+0x0000ce6c b        #0xce8c                                       ; 
+0x0000ce70 ldr      x0, [x19, #0x10]                              ; 
+0x0000ce74 bl       #0x104a0                                      ; isExpanded
+0x0000ce78 cbz      w0, #0xce94                                   ; 
+0x0000ce7c ldr      x8, [x19, #0x80]                              ; 
+0x0000ce80 cmp      x8, #3                                        ; 
+0x0000ce84 b.eq     #0xce94                                       ; 
+0x0000ce88 mov      w2, #0                                        ; 
+0x0000ce8c mov      x0, x19                                       ; 
+0x0000ce90 bl       #0xf600                                       ; _setCustomViewExpanded:
+0x0000ce94 bl       #0xee18                                       ; 
+0x0000ce98 ldp      x29, x30, [sp, #0xd0]                         ; 
+0x0000ce9c ldp      x20, x19, [sp, #0xc0]                         ; 
+0x0000cea0 ldp      x22, x21, [sp, #0xb0]                         ; 
+0x0000cea4 ldp      x24, x23, [sp, #0xa0]                         ; 
+0x0000cea8 ldp      d9, d8, [sp, #0x90]                           ; 
+0x0000ceac ldp      d11, d10, [sp, #0x80]                         ; 
+0x0000ceb0 add      sp, sp, #0xe0                                 ; 
+0x0000ceb4 retab                                                  ; 
+0x0000ceb8 ldr      d0, [x0, #0x28]                               ; 
+0x0000cebc ldr      x8, [x0, #0x20]                               ; 
+0x0000cec0 ldr      x0, [x8, #0x30]                               ; 
+0x0000cec4 b        #0x10b60                                      ; setAlpha:
+0x0000cec8 pacibsp                                                ; 
+0x0000cecc sub      sp, sp, #0x20                                 ; 
+0x0000ced0 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000ced4 add      x29, sp, #0x10                                ; 
+0x0000ced8 ldr      x0, [x0, #0x20]                               ; 
+0x0000cedc bl       #0xfd20                                       ; customView
+0x0000cee0 bl       #0xece8                                       ; 
+0x0000cee4 str      x0, [sp, #8]                                  ; 
+0x0000cee8 movi     d0, #0000000000000000                         ; 
+0x0000ceec bl       #0x10b60                                      ; setAlpha:
+0x0000cef0 ldr      x0, [sp, #8]                                  ; 
+0x0000cef4 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000cef8 add      sp, sp, #0x20                                 ; 
+0x0000cefc autibsp                                                ; 
+0x0000cf00 eor      x16, x30, x30, lsl #1                         ; 
+0x0000cf04 tbz      x16, #0x3e, #0xcf0c                           ; 
+0x0000cf08 brk      #0xc471                                       ; 
+0x0000cf0c b        #0xede8                                       ; 
+0x0000cf10 ldr      x0, [x0, #0x20]                               ; 
+0x0000cf14 fmov     d0, #1.00000000                               ; 
+0x0000cf18 b        #0x10b60                                      ; setAlpha:
+0x0000cf1c pacibsp                                                ; 
+0x0000cf20 sub      sp, sp, #0xa0                                 ; 
+0x0000cf24 stp      d11, d10, [sp, #0x50]                         ; 
+0x0000cf28 stp      d9, d8, [sp, #0x60]                           ; 
+0x0000cf2c stp      x22, x21, [sp, #0x70]                         ; 
+0x0000cf30 stp      x20, x19, [sp, #0x80]                         ; 
+0x0000cf34 stp      x29, x30, [sp, #0x90]                         ; 
+0x0000cf38 add      x29, sp, #0x90                                ; 
+0x0000cf3c mov      x20, x0                                       ; 
+0x0000cf40 bl       #0xeef8                                       ; 
+0x0000cf44 mov      x19, x0                                       ; 
+0x0000cf48 mov      x0, x20                                       ; 
+0x0000cf4c bl       #0xfd20                                       ; customView
+0x0000cf50 bl       #0xece8                                       ; 
+0x0000cf54 mov      x20, x0                                       ; 
+0x0000cf58 adrp     x8, #0x18000                                  ; 
+0x0000cf5c ldr      x8, [x8, #0x358]                              ; 
+0x0000cf60 ldp      d0, d1, [x8]                                  ; 
+0x0000cf64 bl       #0x11600                                      ; sizeThatFits:
+0x0000cf68 stp      q0, q1, [sp, #0x30]                           ; 
+0x0000cf6c bl       #0xee18                                       ; 
+0x0000cf70 cbz      x19, #0xcfd8                                  ; 
+0x0000cf74 mov      x0, x19                                       ; 
+0x0000cf78 bl       #0xfb60                                       ; bounds
+0x0000cf7c fmov     d8, d0                                        ; 
+0x0000cf80 fmov     d9, d1                                        ; 
+0x0000cf84 fmov     d10, d2                                       ; 
+0x0000cf88 fmov     d11, d3                                       ; 
+0x0000cf8c mov      x0, x19                                       ; 
+0x0000cf90 bl       #0x11a20                                      ; window
+0x0000cf94 bl       #0xece8                                       ; 
+0x0000cf98 mov      x20, x0                                       ; 
+0x0000cf9c bl       #0x10b00                                      ; screen
+0x0000cfa0 bl       #0xece8                                       ; 
+0x0000cfa4 mov      x21, x0                                       ; 
+0x0000cfa8 bl       #0x10ac0                                      ; scale
+0x0000cfac fcmp     d0, #0.0                                      ; 
+0x0000cfb0 b.ne     #0xcfe8                                       ; 
+0x0000cfb4 adrp     x8, #0x1f000                                  ; 
+0x0000cfb8 ldr      x0, [x8, #0x458]                              ; _OBJC_CLASS_$_UIScreen
+0x0000cfbc bl       #0x106c0                                      ; mainScreen
+0x0000cfc0 bl       #0xece8                                       ; 
+0x0000cfc4 mov      x22, x0                                       ; 
+0x0000cfc8 bl       #0x10ac0                                      ; scale
+0x0000cfcc str      q0, [sp, #0x20]                               ; 
+0x0000cfd0 bl       #0xee38                                       ; 
+0x0000cfd4 b        #0xcfec                                       ; 
+0x0000cfd8 movi     d0, #0000000000000000                         ; 
+0x0000cfdc str      q0, [sp, #0x20]                               ; 
+0x0000cfe0 movi     d8, #0000000000000000                         ; 
+0x0000cfe4 b        #0xd05c                                       ; 
+0x0000cfe8 str      q0, [sp, #0x20]                               ; 
+0x0000cfec bl       #0xee28                                       ; 
+0x0000cff0 bl       #0xee18                                       ; 
+0x0000cff4 fmov     d0, d8                                        ; 
+0x0000cff8 fmov     d1, d9                                        ; 
+0x0000cffc fmov     d2, d10                                       ; 
+0x0000d000 fmov     d3, d11                                       ; 
+0x0000d004 bl       #0xeaa8                                       ; 
+0x0000d008 str      q0, [sp, #0x10]                               ; 
+0x0000d00c ldp      q0, q1, [sp, #0x30]                           ; 
+0x0000d010 mov      v0.d[1], v1.d[0]                              ; 
+0x0000d014 fmov     v1.2d, #-0.50000000                           ; 
+0x0000d018 fmul     v0.2d, v0.2d, v1.2d                           ; 
+0x0000d01c str      q0, [sp]                                      ; 
+0x0000d020 fmov     d0, d8                                        ; 
+0x0000d024 fmov     d1, d9                                        ; 
+0x0000d028 fmov     d2, d10                                       ; 
+0x0000d02c fmov     d3, d11                                       ; 
+0x0000d030 bl       #0xeab8                                       ; 
+0x0000d034 ldp      q1, q2, [sp, #0x10]                           ; 
+0x0000d038 mov      v1.d[1], v0.d[0]                              ; 
+0x0000d03c ldr      q0, [sp]                                      ; 
+0x0000d040 fadd     v0.2d, v1.2d, v0.2d                           ; 
+0x0000d044 dup      v1.2d, v2.d[0]                                ; 
+0x0000d048 fmul     v0.2d, v0.2d, v2.d[0]                         ; 
+0x0000d04c frinta   v0.2d, v0.2d                                  ; 
+0x0000d050 fdiv     v0.2d, v0.2d, v1.2d                           ; 
+0x0000d054 str      q0, [sp, #0x20]                               ; 
+0x0000d058 mov      d8, v0.d[1]                                   ; 
+0x0000d05c bl       #0xee08                                       ; 
+0x0000d060 ldp      q0, q2, [sp, #0x20]                           ; 
+0x0000d064 fmov     d1, d8                                        ; 
+0x0000d068 ldr      q3, [sp, #0x40]                               ; 
+0x0000d06c ldp      x29, x30, [sp, #0x90]                         ; 
+0x0000d070 ldp      x20, x19, [sp, #0x80]                         ; 
+0x0000d074 ldp      x22, x21, [sp, #0x70]                         ; 
+0x0000d078 ldp      d9, d8, [sp, #0x60]                           ; 
+0x0000d07c ldp      d11, d10, [sp, #0x50]                         ; 
+0x0000d080 add      sp, sp, #0xa0                                 ; 
+0x0000d084 retab                                                  ; 
+0x0000d088 ldr      x8, [x0, #0x30]                               ; 
+0x0000d08c cmp      x8, x2                                        ; 
+0x0000d090 cset     w0, eq                                        ; 
+0x0000d094 ret                                                    ; 
+0x0000d098 pacibsp                                                ; 
+0x0000d09c stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d0a0 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d0a4 add      x29, sp, #0x10                                ; 
+0x0000d0a8 mov      x19, x2                                       ; 
+0x0000d0ac mov      x20, x0                                       ; 
+0x0000d0b0 ldr      x0, [x0, #0x10]                               ; 
+0x0000d0b4 bl       #0x10d80                                      ; setExpanded:
+0x0000d0b8 ldr      x0, [x20, #0x10]                              ; 
+0x0000d0bc mov      x2, x19                                       ; 
+0x0000d0c0 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d0c4 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d0c8 autibsp                                                ; 
+0x0000d0cc eor      x16, x30, x30, lsl #1                         ; 
+0x0000d0d0 tbz      x16, #0x3e, #0xd0d8                           ; 
+0x0000d0d4 brk      #0xc471                                       ; 
+0x0000d0d8 b        #0x11160                                      ; setPanEnabled:
+0x0000d0dc pacibsp                                                ; 
+0x0000d0e0 sub      sp, sp, #0x40                                 ; 
+0x0000d0e4 stp      x22, x21, [sp, #0x10]                         ; 
+0x0000d0e8 stp      x20, x19, [sp, #0x20]                         ; 
+0x0000d0ec stp      x29, x30, [sp, #0x30]                         ; 
+0x0000d0f0 add      x29, sp, #0x30                                ; 
+0x0000d0f4 mov      x19, x0                                       ; 
+0x0000d0f8 bl       #0xeef8                                       ; 
+0x0000d0fc str      x0, [sp, #8]                                  ; 
+0x0000d100 cbz      x0, #0xd14c                                   ; 
+0x0000d104 mov      x0, x19                                       ; 
+0x0000d108 bl       #0xfd20                                       ; customView
+0x0000d10c bl       #0xece8                                       ; 
+0x0000d110 mov      x20, x0                                       ; 
+0x0000d114 ldr      x2, [sp, #8]                                  ; 
+0x0000d118 bl       #0x10440                                      ; isDescendantOfView:
+0x0000d11c mov      x21, x0                                       ; 
+0x0000d120 bl       #0xee18                                       ; 
+0x0000d124 tbnz     w21, #0, #0xd14c                              ; 
+0x0000d128 mov      x0, x19                                       ; 
+0x0000d12c bl       #0xfd20                                       ; customView
+0x0000d130 bl       #0xece8                                       ; 
+0x0000d134 mov      x19, x0                                       ; 
+0x0000d138 ldr      x0, [sp, #8]                                  ; 
+0x0000d13c mov      x2, x19                                       ; 
+0x0000d140 mov      x3, #0                                        ; 
+0x0000d144 bl       #0x10300                                      ; insertSubview:atIndex:
+0x0000d148 bl       #0xee08                                       ; 
+0x0000d14c ldr      x0, [sp, #8]                                  ; 
+0x0000d150 ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000d154 ldp      x20, x19, [sp, #0x20]                         ; 
+0x0000d158 ldp      x22, x21, [sp, #0x10]                         ; 
+0x0000d15c add      sp, sp, #0x40                                 ; 
+0x0000d160 autibsp                                                ; 
+0x0000d164 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d168 tbz      x16, #0x3e, #0xd170                           ; 
+0x0000d16c brk      #0xc471                                       ; 
+0x0000d170 b        #0xede8                                       ; 
+0x0000d174 pacibsp                                                ; 
+0x0000d178 sub      sp, sp, #0xc0                                 ; 
+0x0000d17c stp      d9, d8, [sp, #0x70]                           ; 
+0x0000d180 stp      x24, x23, [sp, #0x80]                         ; 
+0x0000d184 stp      x22, x21, [sp, #0x90]                         ; 
+0x0000d188 stp      x20, x19, [sp, #0xa0]                         ; 
+0x0000d18c stp      x29, x30, [sp, #0xb0]                         ; 
+0x0000d190 add      x29, sp, #0xb0                                ; 
+0x0000d194 mov      x19, x3                                       ; 
+0x0000d198 mov      x21, x0                                       ; 
+0x0000d19c bl       #0xeef8                                       ; 
+0x0000d1a0 mov      x20, x0                                       ; 
+0x0000d1a4 bl       #0xeee8                                       ; 
+0x0000d1a8 mov      x19, x0                                       ; 
+0x0000d1ac ldr      x22, [x21, #0x10]                             ; 
+0x0000d1b0 mov      x0, x21                                       ; 
+0x0000d1b4 bl       #0xff20                                       ; elementOrientation
+0x0000d1b8 mov      x2, x0                                        ; 
+0x0000d1bc mov      x0, x22                                       ; 
+0x0000d1c0 bl       #0x10d40                                      ; setElementOrientation:
+0x0000d1c4 add      x8, sp, #0x40                                 ; 
+0x0000d1c8 adrp     x16, #0x18000                                 ; 
+0x0000d1cc ldr      x16, [x16, #0x328]                            ; 
+0x0000d1d0 mov      x17, x8                                       ; 
+0x0000d1d4 movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000d1d8 pacda    x16, x17                                      ; 
+0x0000d1dc str      x16, [sp, #0x40]                              ; 
+0x0000d1e0 adrp     x9, #0x12000                                  ; 
+0x0000d1e4 ldr      d8, [x9, #0xa30]                              ; 
+0x0000d1e8 str      d8, [sp, #0x48]                               ; 
+0x0000d1ec add      x8, x8, #0x10                                 ; 
+0x0000d1f0 adrp     x16, #0xd000                                  ; 
+0x0000d1f4 add      x16, x16, #0x330                              ; 
+0x0000d1f8 pacia    x16, x8                                       ; 
+0x0000d1fc adrp     x8, #0x18000                                  ; 
+0x0000d200 add      x8, x8, #0x720                                ; 
+0x0000d204 stp      x16, x8, [sp, #0x50]                          ; 
+0x0000d208 str      x21, [sp, #0x60]                              ; 
+0x0000d20c bl       #0xef08                                       ; 
+0x0000d210 mov      x22, x0                                       ; 
+0x0000d214 str      x0, [sp, #0x68]                               ; 
+0x0000d218 add      x0, sp, #0x40                                 ; 
+0x0000d21c bl       #0xeec8                                       ; 
+0x0000d220 mov      x20, x0                                       ; 
+0x0000d224 adrp     x23, #0x1f000                                 ; 
+0x0000d228 ldr      x0, [x23, #0x3a0]                             ; _OBJC_CLASS_$_UIView
+0x0000d22c adrp     x8, #0x1e000                                  ; 
+0x0000d230 ldr      x1, [x8, #0x790]                              ; _performWithoutRetargetingAnimations:
+0x0000d234 bl       #0xedd8                                       ; 
+0x0000d238 tbz      w0, #0, #0xd24c                               ; 
+0x0000d23c ldr      x0, [x23, #0x3a0]                             ; _OBJC_CLASS_$_UIView
+0x0000d240 mov      x2, x20                                       ; 
+0x0000d244 bl       #0xf500                                       ; _performWithoutRetargetingAnimations:
+0x0000d248 b        #0xd25c                                       ; 
+0x0000d24c mov      x8, x20                                       ; 
+0x0000d250 ldr      x9, [x8, #0x10]!                              ; 
+0x0000d254 mov      x0, x20                                       ; 
+0x0000d258 blraa    x9, x8                                        ; 
+0x0000d25c add      x0, sp, #0x38                                 ; 
+0x0000d260 mov      x1, x21                                       ; 
+0x0000d264 bl       #0xed58                                       ; 
+0x0000d268 add      x23, sp, #8                                   ; 
+0x0000d26c adrp     x16, #0x18000                                 ; 
+0x0000d270 ldr      x16, [x16, #0x328]                            ; 
+0x0000d274 mov      x17, x23                                      ; 
+0x0000d278 movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000d27c pacda    x16, x17                                      ; 
+0x0000d280 str      x16, [sp, #8]                                 ; 
+0x0000d284 str      d8, [sp, #0x10]                               ; 
+0x0000d288 add      x8, x23, #0x10                                ; stringWithFormat:
+0x0000d28c adrp     x16, #0xd000                                  ; 
+0x0000d290 add      x16, x16, #0x3b4                              ; 
+0x0000d294 pacia    x16, x8                                       ; 
+0x0000d298 adrp     x8, #0x18000                                  ; 
+0x0000d29c add      x8, x8, #0x750                                ; 
+0x0000d2a0 stp      x16, x8, [sp, #0x18]                          ; 
+0x0000d2a4 add      x0, x23, #0x28                                ; superview
+0x0000d2a8 add      x1, sp, #0x38                                 ; 
+0x0000d2ac bl       #0xecf8                                       ; 
+0x0000d2b0 bl       #0xef28                                       ; 
+0x0000d2b4 mov      x21, x0                                       ; 
+0x0000d2b8 str      x0, [sp, #0x28]                               ; 
+0x0000d2bc add      x2, sp, #8                                    ; 
+0x0000d2c0 mov      x0, x19                                       ; 
+0x0000d2c4 mov      x3, #0                                        ; 
+0x0000d2c8 bl       #0xfa60                                       ; animateAlongsideTransition:completion:
+0x0000d2cc ldr      x8, [sp, #0x28]                               ; 
+0x0000d2d0 bl       #0xee78                                       ; 
+0x0000d2d4 add      x0, x23, #0x28                                ; superview
+0x0000d2d8 bl       #0xed08                                       ; 
+0x0000d2dc add      x0, sp, #0x38                                 ; 
+0x0000d2e0 bl       #0xed08                                       ; 
+0x0000d2e4 bl       #0xee18                                       ; 
+0x0000d2e8 ldr      x8, [sp, #0x68]                               ; 
+0x0000d2ec bl       #0xee78                                       ; 
+0x0000d2f0 bl       #0xee08                                       ; 
+0x0000d2f4 bl       #0xee28                                       ; 
+0x0000d2f8 ldp      x29, x30, [sp, #0xb0]                         ; 
+0x0000d2fc ldp      x20, x19, [sp, #0xa0]                         ; 
+0x0000d300 ldp      x22, x21, [sp, #0x90]                         ; 
+0x0000d304 ldp      x24, x23, [sp, #0x80]                         ; 
+0x0000d308 ldp      d9, d8, [sp, #0x70]                           ; 
+0x0000d30c add      sp, sp, #0xc0                                 ; 
+0x0000d310 retab                                                  ; 
+0x0000d314 mov      x19, x0                                       ; 
+0x0000d318 add      x0, x23, #0x28                                ; superview
+0x0000d31c bl       #0xed08                                       ; 
+0x0000d320 add      x0, sp, #0x38                                 ; 
+0x0000d324 bl       #0xed08                                       ; 
+0x0000d328 mov      x0, x19                                       ; 
+0x0000d32c bl       #0xeb48                                       ; 
+0x0000d330 ldp      x8, x2, [x0, #0x20]                           ; 
+0x0000d334 mov      x0, x8                                        ; 
+0x0000d338 b        #0xf6c0                                       ; _setupContentViewInContainerView:
+0x0000d33c pacibsp                                                ; 
+0x0000d340 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d344 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d348 add      x29, sp, #0x10                                ; 
+0x0000d34c mov      x19, x1                                       ; 
+0x0000d350 ldr      x8, [x1, #0x20]                               ; 
+0x0000d354 bl       #0xef48                                       ; 
+0x0000d358 ldr      x0, [x19, #0x28]                              ; 
+0x0000d35c ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d360 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d364 autibsp                                                ; 
+0x0000d368 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d36c tbz      x16, #0x3e, #0xd374                           ; 
+0x0000d370 brk      #0xc471                                       ; 
+0x0000d374 b        #0xee98                                       ; 
+0x0000d378 pacibsp                                                ; 
+0x0000d37c stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d380 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d384 add      x29, sp, #0x10                                ; 
+0x0000d388 mov      x19, x0                                       ; 
+0x0000d38c ldr      x8, [x0, #0x28]                               ; 
+0x0000d390 bl       #0xee78                                       ; 
+0x0000d394 ldr      x0, [x19, #0x20]                              ; 
+0x0000d398 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d39c ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d3a0 autibsp                                                ; 
+0x0000d3a4 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d3a8 tbz      x16, #0x3e, #0xd3b0                           ; 
+0x0000d3ac brk      #0xc471                                       ; 
+0x0000d3b0 b        #0xede8                                       ; 
+0x0000d3b4 pacibsp                                                ; 
+0x0000d3b8 sub      sp, sp, #0x30                                 ; 
+0x0000d3bc stp      x20, x19, [sp, #0x10]                         ; 
+0x0000d3c0 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000d3c4 add      x29, sp, #0x20                                ; 
+0x0000d3c8 mov      x19, x0                                       ; 
+0x0000d3cc add      x0, x0, #0x28                                 ; 
+0x0000d3d0 bl       #0xed68                                       ; 
+0x0000d3d4 cbz      x0, #0xd418                                   ; 
+0x0000d3d8 ldr      x2, [x19, #0x20]                              ; 
+0x0000d3dc str      x0, [sp, #8]                                  ; 
+0x0000d3e0 bl       #0xf420                                       ; _layoutContentViewInContainerView:
+0x0000d3e4 ldr      x0, [sp, #8]                                  ; 
+0x0000d3e8 bl       #0xfd20                                       ; customView
+0x0000d3ec bl       #0xece8                                       ; 
+0x0000d3f0 mov      x19, x0                                       ; 
+0x0000d3f4 bl       #0x11100                                      ; setNeedsLayout
+0x0000d3f8 bl       #0xee08                                       ; 
+0x0000d3fc ldr      x0, [sp, #8]                                  ; 
+0x0000d400 bl       #0xfd20                                       ; customView
+0x0000d404 bl       #0xece8                                       ; 
+0x0000d408 mov      x19, x0                                       ; 
+0x0000d40c bl       #0x105e0                                      ; layoutIfNeeded
+0x0000d410 bl       #0xee08                                       ; 
+0x0000d414 ldr      x0, [sp, #8]                                  ; 
+0x0000d418 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000d41c ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000d420 add      sp, sp, #0x30                                 ; 
+0x0000d424 autibsp                                                ; 
+0x0000d428 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d42c tbz      x16, #0x3e, #0xd434                           ; 
+0x0000d430 brk      #0xc471                                       ; 
+0x0000d434 b        #0xede8                                       ; 
+
+FUNCTION 0xd438
+0x0000d438 pacibsp                                                ; 
+0x0000d43c sub      sp, sp, #0x60                                 ; 
+0x0000d440 stp      x22, x21, [sp, #0x30]                         ; 
+0x0000d444 stp      x20, x19, [sp, #0x40]                         ; 
+0x0000d448 stp      x29, x30, [sp, #0x50]                         ; 
+0x0000d44c add      x29, sp, #0x50                                ; 
+0x0000d450 mov      x21, x0                                       ; 
+0x0000d454 bl       #0xeef8                                       ; 
+0x0000d458 mov      x19, x0                                       ; 
+0x0000d45c mov      x0, x21                                       ; 
+0x0000d460 bl       #0xf940                                       ; activityHost
+0x0000d464 bl       #0xece8                                       ; 
+0x0000d468 mov      x20, x0                                       ; 
+0x0000d46c adrp     x8, #0x1e000                                  ; 
+0x0000d470 ldr      x22, [x8, #0x650]                             ; alertWithReason:implicitlyDismissable:
+0x0000d474 mov      x1, x22                                       ; 
+0x0000d478 bl       #0xedd8                                       ; 
+0x0000d47c tbz      w0, #0, #0xd49c                               ; 
+0x0000d480 mov      x0, x20                                       ; 
+0x0000d484 mov      x1, x22                                       ; 
+0x0000d488 mov      x2, x19                                       ; 
+0x0000d48c mov      w3, #1                                        ; 
+0x0000d490 bl       #0xed78                                       ; 
+0x0000d494 bl       #0xece8                                       ; 
+0x0000d498 b        #0xd4c0                                       ; 
+0x0000d49c adrp     x8, #0x1e000                                  ; 
+0x0000d4a0 ldr      x1, [x8, #0x8e0]                              ; alertWithReason:
+0x0000d4a4 mov      x0, x20                                       ; 
+0x0000d4a8 bl       #0xedd8                                       ; 
+0x0000d4ac tbz      w0, #0, #0xd4c8                               ; 
+0x0000d4b0 mov      x0, x20                                       ; 
+0x0000d4b4 mov      x2, x19                                       ; 
+0x0000d4b8 bl       #0xfa40                                       ; alertWithReason:
+0x0000d4bc bl       #0xece8                                       ; 
+0x0000d4c0 mov      x22, x0                                       ; 
+0x0000d4c4 b        #0xd4cc                                       ; 
+0x0000d4c8 mov      x22, #0                                       ; 
+0x0000d4cc mov      x0, x21                                       ; 
+0x0000d4d0 ldr      x8, [x0, #0x18]!                              ; 
+0x0000d4d4 cmp      x22, x8                                       ; 
+0x0000d4d8 b.eq     #0xd55c                                       ; 
+0x0000d4dc mov      x1, x22                                       ; 
+0x0000d4e0 bl       #0xef78                                       ; 
+0x0000d4e4 add      x0, sp, #0x28                                 ; 
+0x0000d4e8 mov      x1, x21                                       ; 
+0x0000d4ec bl       #0xed58                                       ; 
+0x0000d4f0 mov      x21, sp                                       ; 
+0x0000d4f4 adrp     x16, #0x18000                                 ; 
+0x0000d4f8 ldr      x16, [x16, #0x328]                            ; 
+0x0000d4fc mov      x17, x21                                      ; 
+0x0000d500 movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000d504 pacda    x16, x17                                      ; 
+0x0000d508 str      x16, [sp]                                     ; 
+0x0000d50c adrp     x8, #0x12000                                  ; 
+0x0000d510 ldr      d0, [x8, #0xa30]                              ; 
+0x0000d514 str      d0, [sp, #8]                                  ; 
+0x0000d518 add      x8, x21, #0x10                                ; 
+0x0000d51c adrp     x16, #0xd000                                  ; 
+0x0000d520 add      x16, x16, #0x598                              ; 
+0x0000d524 pacia    x16, x8                                       ; 
+0x0000d528 adrp     x8, #0x18000                                  ; 
+0x0000d52c add      x8, x8, #0x780                                ; 
+0x0000d530 stp      x16, x8, [sp, #0x10]                          ; 
+0x0000d534 add      x0, x21, #0x20                                ; 
+0x0000d538 add      x1, sp, #0x28                                 ; 
+0x0000d53c bl       #0xecf8                                       ; 
+0x0000d540 mov      x2, sp                                        ; 
+0x0000d544 mov      x0, x22                                       ; 
+0x0000d548 bl       #0xf9a0                                       ; addInvalidationBlock:
+0x0000d54c add      x0, x21, #0x20                                ; 
+0x0000d550 bl       #0xed08                                       ; 
+0x0000d554 add      x0, sp, #0x28                                 ; 
+0x0000d558 bl       #0xed08                                       ; 
+0x0000d55c bl       #0xee38                                       ; 
+0x0000d560 bl       #0xee18                                       ; 
+0x0000d564 bl       #0xee08                                       ; 
+0x0000d568 ldp      x29, x30, [sp, #0x50]                         ; 
+0x0000d56c ldp      x20, x19, [sp, #0x40]                         ; 
+0x0000d570 ldp      x22, x21, [sp, #0x30]                         ; 
+0x0000d574 add      sp, sp, #0x60                                 ; 
+0x0000d578 retab                                                  ; 
+0x0000d57c mov      x19, x0                                       ; 
+0x0000d580 add      x0, x21, #0x20                                ; 
+0x0000d584 bl       #0xed08                                       ; 
+0x0000d588 add      x0, sp, #0x28                                 ; 
+0x0000d58c bl       #0xed08                                       ; 
+0x0000d590 mov      x0, x19                                       ; 
+0x0000d594 bl       #0xeb48                                       ; 
+0x0000d598 pacibsp                                                ; 
+0x0000d59c sub      sp, sp, #0x40                                 ; 
+0x0000d5a0 stp      x22, x21, [sp, #0x10]                         ; 
+0x0000d5a4 stp      x20, x19, [sp, #0x20]                         ; 
+0x0000d5a8 stp      x29, x30, [sp, #0x30]                         ; 
+0x0000d5ac add      x29, sp, #0x30                                ; 
+0x0000d5b0 mov      x19, x1                                       ; 
+0x0000d5b4 mov      x20, x0                                       ; 
+0x0000d5b8 bl       #0xeef8                                       ; 
+0x0000d5bc mov      x21, x0                                       ; 
+0x0000d5c0 bl       #0xeee8                                       ; 
+0x0000d5c4 mov      x19, x0                                       ; 
+0x0000d5c8 add      x0, x20, #0x20                                ; 
+0x0000d5cc bl       #0xed68                                       ; 
+0x0000d5d0 str      x0, [sp, #8]                                  ; 
+0x0000d5d4 mov      x2, x19                                       ; 
+0x0000d5d8 mov      x3, x21                                       ; 
+0x0000d5dc bl       #0xf0c0                                       ; _alertingAssertionDidInvalidate:withReason:
+0x0000d5e0 bl       #0xee28                                       ; 
+0x0000d5e4 bl       #0xee08                                       ; 
+0x0000d5e8 ldr      x0, [sp, #8]                                  ; 
+0x0000d5ec ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000d5f0 ldp      x20, x19, [sp, #0x20]                         ; 
+0x0000d5f4 ldp      x22, x21, [sp, #0x10]                         ; 
+0x0000d5f8 add      sp, sp, #0x40                                 ; 
+0x0000d5fc autibsp                                                ; 
+0x0000d600 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d604 tbz      x16, #0x3e, #0xd60c                           ; 
+0x0000d608 brk      #0xc471                                       ; 
+0x0000d60c b        #0xede8                                       ; 
+0x0000d610 ldr      x1, [x0, #0x18]                               ; 
+0x0000d614 cmp      x1, x2                                        ; 
+0x0000d618 b.eq     #0xd620                                       ; 
+0x0000d61c ret                                                    ; 
+0x0000d620 str      xzr, [x0, #0x18]                              ; 
+0x0000d624 b        #0xedf8                                       ; 
+0x0000d628 pacibsp                                                ; 
+0x0000d62c stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d630 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d634 add      x29, sp, #0x10                                ; 
+0x0000d638 mov      x20, x0                                       ; 
+0x0000d63c bl       #0xeef8                                       ; 
+0x0000d640 mov      x19, x0                                       ; 
+0x0000d644 ldr      x8, [x20, #0x80]                              ; 
+0x0000d648 cmp      x8, #3                                        ; 
+0x0000d64c b.ne     #0xd67c                                       ; 
+0x0000d650 ldr      x0, [x20, #0x18]                              ; 
+0x0000d654 bl       #0x10560                                      ; isValid
+0x0000d658 cbz      w0, #0xd67c                                   ; 
+0x0000d65c ldr      x0, [x20, #0x18]                              ; 
+0x0000d660 mov      x2, x19                                       ; 
+0x0000d664 bl       #0x103c0                                      ; invalidateWithReason:
+0x0000d668 ldr      x8, [x20, #0x18]                              ; 
+0x0000d66c str      xzr, [x20, #0x18]                             ; 
+0x0000d670 bl       #0xee78                                       ; 
+0x0000d674 mov      w20, #1                                       ; 
+0x0000d678 b        #0xd680                                       ; 
+0x0000d67c mov      w20, #0                                       ; 
+0x0000d680 bl       #0xee08                                       ; 
+0x0000d684 mov      x0, x20                                       ; 
+0x0000d688 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d68c ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d690 retab                                                  ; 
+0x0000d694 pacibsp                                                ; 
+0x0000d698 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d69c stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d6a0 add      x29, sp, #0x10                                ; 
+0x0000d6a4 mov      x19, x0                                       ; 
+0x0000d6a8 ldr      x0, [x0, #0x18]                               ; 
+0x0000d6ac adrp     x8, #0x1e000                                  ; 
+0x0000d6b0 ldr      x1, [x8, #0xce8]                              ; resetAutomaticInvalidationTimer
+0x0000d6b4 bl       #0xedd8                                       ; 
+0x0000d6b8 tbz      w0, #0, #0xd6dc                               ; 
+0x0000d6bc ldr      x0, [x19, #0x18]                              ; 
+0x0000d6c0 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d6c4 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d6c8 autibsp                                                ; 
+0x0000d6cc eor      x16, x30, x30, lsl #1                         ; 
+0x0000d6d0 tbz      x16, #0x3e, #0xd6d8                           ; 
+0x0000d6d4 brk      #0xc471                                       ; 
+0x0000d6d8 b        #0x10a60                                      ; resetAutomaticInvalidationTimer
+0x0000d6dc ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d6e0 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d6e4 retab                                                  ; 
+0x0000d6e8 pacibsp                                                ; 
+0x0000d6ec stp      d9, d8, [sp, #-0x30]!                         ; 
+0x0000d6f0 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000d6f4 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000d6f8 add      x29, sp, #0x20                                ; 
+0x0000d6fc adrp     x0, #0x19000                                  ; 
+0x0000d700 add      x0, x0, #0x88                                 ; @'SBUISystemApertureLayoutMetrics'
+0x0000d704 bl       #0xeb08                                       ; 
+0x0000d708 bl       #0x11560                                      ; sharedInstanceForEmbeddedDisplay
+0x0000d70c bl       #0xece8                                       ; 
+0x0000d710 mov      x19, x0                                       ; 
+0x0000d714 bl       #0x106e0                                      ; maximumLeadingTrailingViewSize
+0x0000d718 fmov     d8, d0                                        ; 
+0x0000d71c fmov     d9, d1                                        ; 
+0x0000d720 bl       #0xee08                                       ; 
+0x0000d724 fmov     d0, d8                                        ; 
+0x0000d728 fmov     d1, d9                                        ; 
+0x0000d72c ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000d730 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000d734 ldp      d9, d8, [sp], #0x30                           ; 
+0x0000d738 retab                                                  ; 
+0x0000d73c ldr      x2, [x0, #0x60]                               ; 
+0x0000d740 b        #0xf7a0                                       ; _textColorForState:
+0x0000d744 ldr      x8, [x0, #0x98]                               ; 
+0x0000d748 cmp      x8, x2                                        ; 
+0x0000d74c b.ne     #0xd754                                       ; 
+0x0000d750 ret                                                    ; 
+0x0000d754 pacibsp                                                ; 
+0x0000d758 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d75c stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d760 add      x29, sp, #0x10                                ; 
+0x0000d764 str      x2, [x0, #0x98]                               ; 
+0x0000d768 ldr      x19, [x0, #0x10]                              ; 
+0x0000d76c bl       #0xff20                                       ; elementOrientation
+0x0000d770 mov      x2, x0                                        ; 
+0x0000d774 mov      x0, x19                                       ; 
+0x0000d778 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000d77c ldp      x20, x19, [sp], #0x20                         ; 
+0x0000d780 autibsp                                                ; 
+0x0000d784 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d788 tbz      x16, #0x3e, #0xd790                           ; 
+0x0000d78c brk      #0xc471                                       ; 
+0x0000d790 b        #0x10d40                                      ; setElementOrientation:
+0x0000d794 pacibsp                                                ; 
+0x0000d798 stp      x29, x30, [sp, #-0x10]!                       ; 
+0x0000d79c mov      x29, sp                                       ; 
+0x0000d7a0 bl       #0x10840                                      ; obstructionEdge
+0x0000d7a4 cmp      x0, #3                                        ; 
+0x0000d7a8 b.ls     #0xd7b8                                       ; 
+0x0000d7ac mov      w0, #1                                        ; 
+0x0000d7b0 ldp      x29, x30, [sp], #0x10                         ; 
+0x0000d7b4 retab                                                  ; 
+0x0000d7b8 adrp     x8, #0x12000                                  ; 
+0x0000d7bc add      x8, x8, #0xcf0                                ; 
+0x0000d7c0 ldr      x0, [x8, x0, lsl #3]                          ; 
+0x0000d7c4 ldp      x29, x30, [sp], #0x10                         ; 
+0x0000d7c8 retab                                                  ; 
+0x0000d7cc mov      x0, #0                                        ; 
+0x0000d7d0 ret                                                    ; 
+0x0000d7d4 mov      w0, #2                                        ; 
+0x0000d7d8 ret                                                    ; 
+0x0000d7dc ldr      x8, [x0, #0x30]                               ; 
+0x0000d7e0 cmp      x8, x2                                        ; 
+0x0000d7e4 cset     w0, eq                                        ; 
+0x0000d7e8 ret                                                    ; 
+0x0000d7ec movi     d0, #0000000000000000                         ; 
+0x0000d7f0 ret                                                    ; 
+
+FUNCTION 0xd814
+0x0000d814 pacibsp                                                ; 
+0x0000d818 sub      sp, sp, #0x40                                 ; 
+0x0000d81c stp      d9, d8, [sp, #0x10]                           ; 
+0x0000d820 stp      x20, x19, [sp, #0x20]                         ; 
+0x0000d824 stp      x29, x30, [sp, #0x30]                         ; 
+0x0000d828 add      x29, sp, #0x30                                ; 
+0x0000d82c mov      x19, x2                                       ; 
+0x0000d830 fmov     d8, d1                                        ; 
+0x0000d834 fmov     d9, d0                                        ; 
+0x0000d838 mov      x20, x0                                       ; 
+0x0000d83c bl       #0xf580                                       ; _resetAlertTimer
+0x0000d840 mov      x0, x20                                       ; 
+0x0000d844 bl       #0xfd60                                       ; delegate
+0x0000d848 bl       #0xece8                                       ; 
+0x0000d84c str      x0, [sp, #8]                                  ; 
+0x0000d850 fmov     d0, d9                                        ; 
+0x0000d854 fmov     d1, d8                                        ; 
+0x0000d858 mov      x2, x19                                       ; 
+0x0000d85c bl       #0xfde0                                       ; dynamicFlashlightActivityElementDidChangeIntensity:width:animated:
+0x0000d860 ldr      x0, [sp, #8]                                  ; 
+0x0000d864 ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000d868 ldp      x20, x19, [sp, #0x20]                         ; 
+0x0000d86c ldp      d9, d8, [sp, #0x10]                           ; 
+0x0000d870 add      sp, sp, #0x40                                 ; 
+0x0000d874 autibsp                                                ; 
+0x0000d878 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d87c tbz      x16, #0x3e, #0xd884                           ; 
+0x0000d880 brk      #0xc471                                       ; 
+0x0000d884 b        #0xede8                                       ; 
+0x0000d888 pacibsp                                                ; 
+0x0000d88c sub      sp, sp, #0x30                                 ; 
+0x0000d890 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000d894 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000d898 add      x29, sp, #0x20                                ; 
+0x0000d89c mov      x19, x0                                       ; 
+0x0000d8a0 bl       #0xf580                                       ; _resetAlertTimer
+0x0000d8a4 mov      x0, x19                                       ; 
+0x0000d8a8 bl       #0xfd60                                       ; delegate
+0x0000d8ac bl       #0xece8                                       ; 
+0x0000d8b0 str      x0, [sp, #8]                                  ; 
+0x0000d8b4 bl       #0xfe40                                       ; dynamicFlashlightActivityElementRequestsTogglingFlashlight
+0x0000d8b8 ldr      x0, [sp, #8]                                  ; 
+0x0000d8bc ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000d8c0 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000d8c4 add      sp, sp, #0x30                                 ; 
+0x0000d8c8 autibsp                                                ; 
+0x0000d8cc eor      x16, x30, x30, lsl #1                         ; 
+0x0000d8d0 tbz      x16, #0x3e, #0xd8d8                           ; 
+0x0000d8d4 brk      #0xc471                                       ; 
+0x0000d8d8 b        #0xede8                                       ; 
+0x0000d8dc pacibsp                                                ; 
+0x0000d8e0 sub      sp, sp, #0x30                                 ; 
+0x0000d8e4 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000d8e8 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000d8ec add      x29, sp, #0x20                                ; 
+0x0000d8f0 mov      x19, x0                                       ; 
+0x0000d8f4 bl       #0x105a0                                      ; layoutHost
+0x0000d8f8 bl       #0xece8                                       ; 
+0x0000d8fc str      x0, [sp, #8]                                  ; 
+0x0000d900 mov      x2, x19                                       ; 
+0x0000d904 bl       #0x10940                                      ; preferredEdgeOutsetsDidInvalidateForLayoutSpecifier:
+0x0000d908 ldr      x0, [sp, #8]                                  ; 
+0x0000d90c ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000d910 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000d914 add      sp, sp, #0x30                                 ; 
+0x0000d918 autibsp                                                ; 
+0x0000d91c eor      x16, x30, x30, lsl #1                         ; 
+0x0000d920 tbz      x16, #0x3e, #0xd928                           ; 
+0x0000d924 brk      #0xc471                                       ; 
+0x0000d928 b        #0xede8                                       ; 
+0x0000d92c b        #0xf580                                       ; _resetAlertTimer
+0x0000d930 pacibsp                                                ; 
+0x0000d934 sub      sp, sp, #0x30                                 ; 
+0x0000d938 stp      d9, d8, [sp, #0x10]                           ; 
+0x0000d93c stp      x29, x30, [sp, #0x20]                         ; 
+0x0000d940 add      x29, sp, #0x20                                ; 
+0x0000d944 fmov     d8, d1                                        ; 
+0x0000d948 fmov     d9, d0                                        ; 
+0x0000d94c bl       #0xfd60                                       ; delegate
+0x0000d950 bl       #0xece8                                       ; 
+0x0000d954 str      x0, [sp, #8]                                  ; 
+0x0000d958 fmov     d0, d9                                        ; 
+0x0000d95c fmov     d1, d8                                        ; 
+0x0000d960 bl       #0xfe20                                       ; dynamicFlashlightActivityElementDidUpdatePersistedIntensity:width:
+0x0000d964 ldr      x0, [sp, #8]                                  ; 
+0x0000d968 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000d96c ldp      d9, d8, [sp, #0x10]                           ; 
+0x0000d970 add      sp, sp, #0x30                                 ; 
+0x0000d974 autibsp                                                ; 
+0x0000d978 eor      x16, x30, x30, lsl #1                         ; 
+0x0000d97c tbz      x16, #0x3e, #0xd984                           ; 
+0x0000d980 brk      #0xc471                                       ; 
+0x0000d984 b        #0xede8                                       ; 
+0x0000d988 pacibsp                                                ; 
+0x0000d98c sub      sp, sp, #0x30                                 ; 
+0x0000d990 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000d994 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000d998 add      x29, sp, #0x20                                ; 
+0x0000d99c mov      x19, x0                                       ; 
+0x0000d9a0 ldr      x0, [x0, #0x18]                               ; 
+0x0000d9a4 adrp     x2, #0x19000                                  ; 
+0x0000d9a8 add      x2, x2, #0x348                                ; @'VC requested dismissal'
+0x0000d9ac bl       #0x103c0                                      ; invalidateWithReason:
+0x0000d9b0 mov      x0, x19                                       ; 
+0x0000d9b4 bl       #0x105a0                                      ; layoutHost
+0x0000d9b8 bl       #0xece8                                       ; 
+0x0000d9bc str      x0, [sp, #8]                                  ; 
+0x0000d9c0 mov      x2, x19                                       ; 
+0x0000d9c4 bl       #0x10960                                      ; preferredLayoutModeDidInvalidateForLayoutSpecifier:
+0x0000d9c8 ldr      x0, [sp, #8]                                  ; 
+0x0000d9cc ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000d9d0 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000d9d4 add      sp, sp, #0x30                                 ; 
+0x0000d9d8 autibsp                                                ; 
+0x0000d9dc eor      x16, x30, x30, lsl #1                         ; 
+0x0000d9e0 tbz      x16, #0x3e, #0xd9e8                           ; 
+0x0000d9e4 brk      #0xc471                                       ; 
+0x0000d9e8 b        #0xede8                                       ; 
+
+FUNCTION 0xd9ec
+0x0000d9ec pacibsp                                                ; 
+0x0000d9f0 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000d9f4 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000d9f8 add      x29, sp, #0x10                                ; 
+0x0000d9fc bl       #0xeef8                                       ; 
+0x0000da00 mov      x19, x0                                       ; 
+0x0000da04 bl       #0x10540                                      ; isUnavailable
+0x0000da08 tbz      w0, #0, #0xda18                               ; 
+0x0000da0c adrp     x20, #0x19000                                 ; 
+0x0000da10 add      x20, x20, #0x368                              ; @'unavailable'
+0x0000da14 b        #0xda40                                       ; 
+0x0000da18 mov      x0, x19                                       ; 
+0x0000da1c bl       #0x10500                                      ; isOn
+0x0000da20 adrp     x8, #0x19000                                  ; 
+0x0000da24 add      x8, x8, #0x3a8                                ; @'OFF'
+0x0000da28 adrp     x9, #0x19000                                  ; 
+0x0000da2c add      x9, x9, #0x388                                ; @'ON'
+0x0000da30 cmp      w0, #0                                        ; 
+0x0000da34 csel     x8, x9, x8, ne                                ; 
+0x0000da38 bl       #0xef48                                       ; 
+0x0000da3c mov      x20, x0                                       ; 
+0x0000da40 bl       #0xee08                                       ; 
+0x0000da44 mov      x0, x20                                       ; 
+0x0000da48 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000da4c ldp      x20, x19, [sp], #0x20                         ; 
+0x0000da50 autibsp                                                ; 
+0x0000da54 eor      x16, x30, x30, lsl #1                         ; 
+0x0000da58 tbz      x16, #0x3e, #0xda60                           ; 
+0x0000da5c brk      #0xc471                                       ; 
+0x0000da60 b        #0xecd8                                       ; 
+0x0000da64 pacibsp                                                ; 
+0x0000da68 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000da6c stp      x29, x30, [sp, #0x10]                         ; 
+0x0000da70 add      x29, sp, #0x10                                ; 
+0x0000da74 bl       #0xeef8                                       ; 
+0x0000da78 mov      x19, x0                                       ; 
+0x0000da7c bl       #0x10540                                      ; isUnavailable
+0x0000da80 tbnz     w0, #0, #0xdabc                               ; 
+0x0000da84 mov      x0, x19                                       ; 
+0x0000da88 bl       #0x10500                                      ; isOn
+0x0000da8c tbz      w0, #0, #0xdabc                               ; 
+0x0000da90 adrp     x8, #0x1f000                                  ; 
+0x0000da94 ldr      x0, [x8, #0x420]                              ; _OBJC_CLASS_$_UIColor
+0x0000da98 adrp     x8, #0x12000                                  ; 
+0x0000da9c ldr      d0, [x8, #0xca8]                              ; 
+0x0000daa0 adrp     x8, #0x12000                                  ; 
+0x0000daa4 ldr      d1, [x8, #0xcb0]                              ; 
+0x0000daa8 fmov     d2, #1.00000000                               ; 
+0x0000daac fmov     d3, #1.00000000                               ; 
+0x0000dab0 bl       #0xfbe0                                       ; colorWithRed:green:blue:alpha:
+0x0000dab4 bl       #0xece8                                       ; 
+0x0000dab8 b        #0xdaf0                                       ; 
+0x0000dabc adrp     x20, #0x1f000                                 ; 
+0x0000dac0 ldr      x0, [x20, #0x420]                             ; _OBJC_CLASS_$_UIColor
+0x0000dac4 adrp     x8, #0x1e000                                  ; 
+0x0000dac8 ldr      x1, [x8, #0xcf8]                              ; sbui_inactiveColor
+0x0000dacc bl       #0xedd8                                       ; 
+0x0000dad0 mov      x8, x0                                        ; 
+0x0000dad4 ldr      x0, [x20, #0x420]                             ; _OBJC_CLASS_$_UIColor
+0x0000dad8 tbz      w8, #0, #0xdae8                               ; 
+0x0000dadc bl       #0x10aa0                                      ; sbui_inactiveColor
+0x0000dae0 bl       #0xece8                                       ; 
+0x0000dae4 b        #0xdaf0                                       ; 
+0x0000dae8 bl       #0x117c0                                      ; systemGrayColor
+0x0000daec bl       #0xece8                                       ; 
+0x0000daf0 mov      x20, x0                                       ; 
+0x0000daf4 bl       #0xee08                                       ; 
+0x0000daf8 mov      x0, x20                                       ; 
+0x0000dafc ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000db00 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000db04 autibsp                                                ; 
+0x0000db08 eor      x16, x30, x30, lsl #1                         ; 
+0x0000db0c tbz      x16, #0x3e, #0xdb14                           ; 
+0x0000db10 brk      #0xc471                                       ; 
+0x0000db14 b        #0xecd8                                       ; 
+
+FUNCTION 0xdd88
+0x0000dd88 pacibsp                                                ; 
+0x0000dd8c sub      sp, sp, #0x40                                 ; 
+0x0000dd90 stp      x29, x30, [sp, #0x30]                         ; 
+0x0000dd94 add      x29, sp, #0x30                                ; 
+0x0000dd98 add      x8, sp, #8                                    ; 
+0x0000dd9c adrp     x16, #0x18000                                 ; 
+0x0000dda0 ldr      x16, [x16, #0x328]                            ; 
+0x0000dda4 mov      x17, x8                                       ; 
+0x0000dda8 movk     x17, #0x6ae1, lsl #48                         ; 
+0x0000ddac pacda    x16, x17                                      ; 
+0x0000ddb0 str      x16, [sp, #8]                                 ; 
+0x0000ddb4 adrp     x9, #0x12000                                  ; 
+0x0000ddb8 ldr      d0, [x9, #0xa28]                              ; 
+0x0000ddbc str      d0, [sp, #0x10]                               ; 
+0x0000ddc0 add      x8, x8, #0x10                                 ; 
+0x0000ddc4 adrp     x16, #0xd000                                  ; 
+0x0000ddc8 add      x16, x16, #0xe28                              ; 
+0x0000ddcc pacia    x16, x8                                       ; 
+0x0000ddd0 adrp     x8, #0x18000                                  ; 
+0x0000ddd4 add      x8, x8, #0x520                                ; 
+0x0000ddd8 stp      x16, x8, [sp, #0x18]                          ; 
+0x0000dddc str      x0, [sp, #0x28]                               ; 
+0x0000dde0 adrp     x8, #0x1f000                                  ; 
+0x0000dde4 ldr      x8, [x8, #0xf48]                              ; 
+0x0000dde8 cmn      x8, #1                                        ; 
+0x0000ddec b.ne     #0xde14                                       ; 
+0x0000ddf0 adrp     x8, #0x1f000                                  ; 
+0x0000ddf4 ldr      x0, [x8, #0xf40]                              ; 
+0x0000ddf8 ldp      x29, x30, [sp, #0x30]                         ; 
+0x0000ddfc add      sp, sp, #0x40                                 ; 
+0x0000de00 autibsp                                                ; 
+0x0000de04 eor      x16, x30, x30, lsl #1                         ; 
+0x0000de08 tbz      x16, #0x3e, #0xde10                           ; 
+0x0000de0c brk      #0xc471                                       ; 
+0x0000de10 b        #0xeeb8                                       ; 
+0x0000de14 adrp     x0, #0x1f000                                  ; 
+0x0000de18 add      x0, x0, #0xf48                                ; 
+0x0000de1c add      x1, sp, #8                                    ; 
+0x0000de20 bl       #0xec18                                       ; 
+0x0000de24 b        #0xddf0                                       ; 
+0x0000de28 pacibsp                                                ; 
+0x0000de2c stp      x29, x30, [sp, #-0x10]!                       ; 
+0x0000de30 mov      x29, sp                                       ; 
+0x0000de34 ldr      x0, [x0, #0x20]                               ; 
+0x0000de38 bl       #0xedc8                                       ; 
+0x0000de3c adrp     x8, #0x1f000                                  ; 
+0x0000de40 ldr      x1, [x8, #0xf40]                              ; 
+0x0000de44 str      x0, [x8, #0xf40]                              ; 
+0x0000de48 ldp      x29, x30, [sp], #0x10                         ; 
+0x0000de4c autibsp                                                ; 
+0x0000de50 eor      x16, x30, x30, lsl #1                         ; 
+0x0000de54 tbz      x16, #0x3e, #0xde5c                           ; 
+0x0000de58 brk      #0xc471                                       ; 
+0x0000de5c b        #0xedf8                                       ; 
+0x0000de60 ldr      x8, [x0, #0x20]                               ; 
+0x0000de64 cbz      x8, #0xde6c                                   ; 
+0x0000de68 ret                                                    ; 
+0x0000de6c pacibsp                                                ; 
+0x0000de70 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000de74 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000de78 add      x29, sp, #0x10                                ; 
+0x0000de7c adrp     x8, #0x18000                                  ; 
+0x0000de80 add      x8, x8, #0xb48                                ; @'SBUIFlashlightController'
+0x0000de84 mov      x19, x0                                       ; 
+0x0000de88 mov      x0, x8                                        ; 
+0x0000de8c bl       #0xeb08                                       ; 
+0x0000de90 bl       #0x11540                                      ; sharedInstance
+0x0000de94 bl       #0xece8                                       ; 
+0x0000de98 ldr      x8, [x19, #0x20]                              ; 
+0x0000de9c str      x0, [x19, #0x20]                              ; 
+0x0000dea0 bl       #0xee78                                       ; 
+0x0000dea4 mov      w8, #1                                        ; 
+0x0000dea8 strb     w8, [x19, #0x19]                              ; 
+0x0000deac ldr      x0, [x19, #0x20]                              ; 
+0x0000deb0 bl       #0xfd80                                       ; deviceSupportsDynamicFlashlightInterface
+0x0000deb4 strb     w0, [x19, #0x1a]                              ; 
+0x0000deb8 ldr      x0, [x19, #0x20]                              ; 
+0x0000debc mov      x2, x19                                       ; 
+0x0000dec0 bl       #0xf9e0                                       ; addObserver:
+0x0000dec4 adrp     x2, #0x19000                                  ; 
+0x0000dec8 add      x2, x2, #0x3c8                                ; @'start'
+0x0000decc mov      x0, x19                                       ; 
+0x0000ded0 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000ded4 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000ded8 autibsp                                                ; 
+0x0000dedc eor      x16, x30, x30, lsl #1                         ; 
+0x0000dee0 tbz      x16, #0x3e, #0xdee8                           ; 
+0x0000dee4 brk      #0xc471                                       ; 
+0x0000dee8 b        #0xf880                                       ; _updateFlashlightElementsForReason:
+0x0000deec pacibsp                                                ; 
+0x0000def0 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000def4 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000def8 add      x29, sp, #0x10                                ; 
+0x0000defc mov      x19, x0                                       ; 
+0x0000df00 ldr      x0, [x0, #0x10]                               ; 
+0x0000df04 bl       #0x10560                                      ; isValid
+0x0000df08 cbz      w0, #0xdf18                                   ; 
+0x0000df0c add      x0, x19, #8                                   ; 
+0x0000df10 bl       #0xed68                                       ; 
+0x0000df14 b        #0xdf1c                                       ; 
+0x0000df18 mov      x0, #0                                        ; 
+0x0000df1c ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000df20 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000df24 autibsp                                                ; 
+0x0000df28 eor      x16, x30, x30, lsl #1                         ; 
+0x0000df2c tbz      x16, #0x3e, #0xdf34                           ; 
+0x0000df30 brk      #0xc471                                       ; 
+0x0000df34 b        #0xecd8                                       ; 
+0x0000df38 pacibsp                                                ; 
+0x0000df3c stp      x22, x21, [sp, #-0x30]!                       ; 
+0x0000df40 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000df44 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000df48 add      x29, sp, #0x20                                ; 
+0x0000df4c cbz      x2, #0xdf7c                                   ; 
+0x0000df50 mov      x19, x0                                       ; 
+0x0000df54 bl       #0xeef8                                       ; 
+0x0000df58 mov      x20, x0                                       ; 
+0x0000df5c add      x0, x19, #8                                   ; 
+0x0000df60 bl       #0xed68                                       ; 
+0x0000df64 mov      x21, x0                                       ; 
+0x0000df68 cmp      x0, x20                                       ; 
+0x0000df6c cset     w19, eq                                       ; 
+0x0000df70 bl       #0xee18                                       ; 
+0x0000df74 bl       #0xee28                                       ; 
+0x0000df78 b        #0xdf80                                       ; 
+0x0000df7c mov      w19, #0                                       ; 
+0x0000df80 mov      x0, x19                                       ; 
+0x0000df84 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000df88 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000df8c ldp      x22, x21, [sp], #0x30                         ; 
+0x0000df90 retab                                                  ; 
+0x0000df94 pacibsp                                                ; 
+0x0000df98 sub      sp, sp, #0x130                                ; 
+0x0000df9c stp      x28, x27, [sp, #0xd0]                         ; 
+0x0000dfa0 stp      x26, x25, [sp, #0xe0]                         ; 
+0x0000dfa4 stp      x24, x23, [sp, #0xf0]                         ; 
+0x0000dfa8 stp      x22, x21, [sp, #0x100]                        ; 
+0x0000dfac stp      x20, x19, [sp, #0x110]                        ; 
+0x0000dfb0 stp      x29, x30, [sp, #0x120]                        ; 
+0x0000dfb4 add      x29, sp, #0x120                               ; 
+0x0000dfb8 adrp     x8, #0x18000                                  ; 
+0x0000dfbc ldr      x8, [x8, #0x330]                              ; 
+0x0000dfc0 ldr      x8, [x8]                                      ; 
+0x0000dfc4 stur     x8, [x29, #-0x58]                             ; 
+0x0000dfc8 adrp     x8, #0x1f000                                  ; 
+0x0000dfcc ldr      x0, [x8, #0x460]                              ; _OBJC_CLASS_$_UIApplication
+0x0000dfd0 bl       #0x11520                                      ; sharedApplication
+0x0000dfd4 bl       #0xece8                                       ; 
+0x0000dfd8 mov      x19, x0                                       ; 
+0x0000dfdc adrp     x8, #0x1f000                                  ; 
+0x0000dfe0 ldr      x1, [x8, #0x38]                               ; systemApertureControllerForMainDisplay
+0x0000dfe4 bl       #0xedd8                                       ; 
+0x0000dfe8 tbz      w0, #0, #0xe000                               ; 
+0x0000dfec mov      x0, x19                                       ; 
+0x0000dff0 bl       #0x117a0                                      ; systemApertureControllerForMainDisplay
+0x0000dff4 bl       #0xece8                                       ; 
+0x0000dff8 mov      x21, x0                                       ; 
+0x0000dffc cbnz     x0, #0xe0c0                                   ; 
+0x0000e000 movi     v0.2d, #0000000000000000                      ; 
+0x0000e004 stp      q0, q0, [sp, #0x20]                           ; 
+0x0000e008 stp      q0, q0, [sp]                                  ; 
+0x0000e00c mov      x0, x19                                       ; 
+0x0000e010 bl       #0xfc40                                       ; connectedScenes
+0x0000e014 bl       #0xece8                                       ; 
+0x0000e018 mov      x20, x0                                       ; 
+0x0000e01c mov      x2, sp                                        ; 
+0x0000e020 add      x3, sp, #0x48                                 ; 
+0x0000e024 mov      w4, #0x10                                     ; 
+0x0000e028 bl       #0xfcc0                                       ; countByEnumeratingWithState:objects:count:
+0x0000e02c mov      x21, x0                                       ; 
+0x0000e030 cbz      x0, #0xe0bc                                   ; 
+0x0000e034 ldr      x8, [sp, #0x10]                               ; 
+0x0000e038 ldr      x24, [x8]                                     ; 
+0x0000e03c adrp     x25, #0x1f000                                 ; 
+0x0000e040 b        #0xe060                                       ; 
+0x0000e044 mov      x2, sp                                        ; 
+0x0000e048 add      x3, sp, #0x48                                 ; 
+0x0000e04c mov      x0, x20                                       ; 
+0x0000e050 mov      w4, #0x10                                     ; 
+0x0000e054 bl       #0xfcc0                                       ; countByEnumeratingWithState:objects:count:
+0x0000e058 mov      x21, x0                                       ; 
+0x0000e05c cbz      x0, #0xe0bc                                   ; 
+0x0000e060 mov      x26, #0                                       ; 
+0x0000e064 ldr      x22, [x25, #0x30]                             ; systemApertureController
+0x0000e068 b        #0xe078                                       ; 
+0x0000e06c add      x26, x26, #1                                  ; 
+0x0000e070 cmp      x21, x26                                      ; 
+0x0000e074 b.eq     #0xe044                                       ; 
+0x0000e078 ldr      x8, [sp, #0x10]                               ; 
+0x0000e07c ldr      x8, [x8]                                      ; 
+0x0000e080 cmp      x8, x24                                       ; 
+0x0000e084 b.eq     #0xe090                                       ; 
+0x0000e088 mov      x0, x20                                       ; 
+0x0000e08c bl       #0xed18                                       ; 
+0x0000e090 ldr      x8, [sp, #8]                                  ; 
+0x0000e094 ldr      x23, [x8, x26, lsl #3]                        ; 
+0x0000e098 mov      x0, x23                                       ; 
+0x0000e09c mov      x1, x22                                       ; 
+0x0000e0a0 bl       #0xedd8                                       ; 
+0x0000e0a4 tbz      w0, #0, #0xe06c                               ; 
+0x0000e0a8 mov      x0, x23                                       ; 
+0x0000e0ac bl       #0x11780                                      ; systemApertureController
+0x0000e0b0 bl       #0xece8                                       ; 
+0x0000e0b4 cbz      x0, #0xe06c                                   ; 
+0x0000e0b8 mov      x21, x0                                       ; 
+0x0000e0bc bl       #0xee18                                       ; 
+0x0000e0c0 bl       #0xee08                                       ; 
+0x0000e0c4 ldur     x8, [x29, #-0x58]                             ; 
+0x0000e0c8 adrp     x9, #0x18000                                  ; 
+0x0000e0cc ldr      x9, [x9, #0x330]                              ; 
+0x0000e0d0 ldr      x9, [x9]                                      ; 
+0x0000e0d4 cmp      x9, x8                                        ; 
+0x0000e0d8 b.ne     #0xe110                                       ; 
+0x0000e0dc mov      x0, x21                                       ; 
+0x0000e0e0 ldp      x29, x30, [sp, #0x120]                        ; 
+0x0000e0e4 ldp      x20, x19, [sp, #0x110]                        ; 
+0x0000e0e8 ldp      x22, x21, [sp, #0x100]                        ; 
+0x0000e0ec ldp      x24, x23, [sp, #0xf0]                         ; 
+0x0000e0f0 ldp      x26, x25, [sp, #0xe0]                         ; 
+0x0000e0f4 ldp      x28, x27, [sp, #0xd0]                         ; 
+0x0000e0f8 add      sp, sp, #0x130                                ; 
+0x0000e0fc autibsp                                                ; 
+0x0000e100 eor      x16, x30, x30, lsl #1                         ; 
+0x0000e104 tbz      x16, #0x3e, #0xe10c                           ; 
+0x0000e108 brk      #0xc471                                       ; 
+0x0000e10c b        #0xecd8                                       ; 
+0x0000e110 bl       #0xeb58                                       ; 
+0x0000e114 pacibsp                                                ; 
+0x0000e118 stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000e11c stp      x29, x30, [sp, #0x10]                         ; 
+0x0000e120 add      x29, sp, #0x10                                ; 
+0x0000e124 adrp     x0, #0x19000                                  ; 
+0x0000e128 add      x0, x0, #0x3e8                                ; @'SBCoverSheetPresentationManager'
+0x0000e12c bl       #0xeb08                                       ; 
+0x0000e130 adrp     x2, #0x19000                                  ; 
+0x0000e134 add      x2, x2, #0x408                                ; @'sharedInstance'
+0x0000e138 bl       #0x11960                                      ; valueForKey:
+0x0000e13c bl       #0xece8                                       ; 
+0x0000e140 mov      x19, x0                                       ; 
+0x0000e144 adrp     x8, #0x1e000                                  ; 
+0x0000e148 ldr      x1, [x8, #0x658]                              ; coverSheetViewController
+0x0000e14c bl       #0xedd8                                       ; 
+0x0000e150 tbz      w0, #0, #0xe170                               ; 
+0x0000e154 adrp     x2, #0x19000                                  ; 
+0x0000e158 add      x2, x2, #0x428                                ; @'coverSheetViewController'
+0x0000e15c mov      x0, x19                                       ; 
+0x0000e160 bl       #0x11960                                      ; valueForKey:
+0x0000e164 bl       #0xece8                                       ; 
+0x0000e168 mov      x20, x0                                       ; 
+0x0000e16c b        #0xe174                                       ; 
+0x0000e170 mov      x20, #0                                       ; 
+0x0000e174 bl       #0xee08                                       ; 
+0x0000e178 mov      x0, x20                                       ; 
+0x0000e17c ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000e180 ldp      x20, x19, [sp], #0x20                         ; 
+0x0000e184 autibsp                                                ; 
+0x0000e188 eor      x16, x30, x30, lsl #1                         ; 
+0x0000e18c tbz      x16, #0x3e, #0xe194                           ; 
+0x0000e190 brk      #0xc471                                       ; 
+0x0000e194 b        #0xecd8                                       ; 
+0x0000e198 pacibsp                                                ; 
+0x0000e19c stp      x20, x19, [sp, #-0x20]!                       ; 
+0x0000e1a0 stp      x29, x30, [sp, #0x10]                         ; 
+0x0000e1a4 add      x29, sp, #0x10                                ; 
+0x0000e1a8 mov      x19, x0                                       ; 
+0x0000e1ac ldr      x0, [x0, #0x20]                               ; 
+0x0000e1b0 cbz      x0, #0xe1c8                                   ; 
+0x0000e1b4 bl       #0x103e0                                      ; isAvailable
+0x0000e1b8 cbz      w0, #0xe1c8                                   ; 
+0x0000e1bc ldr      x0, [x19, #0x20]                              ; 
+0x0000e1c0 bl       #0x10520                                      ; isOverheated
+0x0000e1c4 eor      w0, w0, #1                                    ; 
+0x0000e1c8 ldp      x29, x30, [sp, #0x10]                         ; 
+0x0000e1cc ldp      x20, x19, [sp], #0x20                         ; 
+0x0000e1d0 retab                                                  ; 
+0x0000e1d4 pacibsp                                                ; 
+0x0000e1d8 stp      d9, d8, [sp, #-0x30]!                         ; 
+0x0000e1dc stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e1e0 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e1e4 add      x29, sp, #0x20                                ; 
+0x0000e1e8 mov      x20, x0                                       ; 
+0x0000e1ec ldr      x0, [x0, #0x20]                               ; 
+0x0000e1f0 bl       #0x10340                                      ; intensity
+0x0000e1f4 fabs     s1, s0                                        ; 
+0x0000e1f8 adrp     x8, #0x1f000                                  ; 
+0x0000e1fc ldr      x19, [x8, #0x488]                             ; ��
+0x0000e200 movi     v2.2s, #0x34, lsl #24                         ; 
+0x0000e204 fcmp     s1, s2                                        ; 
+0x0000e208 b.pl     #0xe21c                                       ; 
+0x0000e20c mov      x0, x19                                       ; 
+0x0000e210 bl       #0x10860                                      ; offState
+0x0000e214 bl       #0xece8                                       ; 
+0x0000e218 b        #0xe23c                                       ; 
+0x0000e21c fcvt     d8, s0                                        ; 
+0x0000e220 ldr      x0, [x20, #0x20]                              ; 
+0x0000e224 bl       #0x119e0                                      ; width
+0x0000e228 fcvt     d1, s0                                        ; 
+0x0000e22c mov      x0, x19                                       ; 
+0x0000e230 fmov     d0, d8                                        ; 
+0x0000e234 bl       #0x10880                                      ; onStateWithInitialIntensity:width:
+0x0000e238 bl       #0xece8                                       ; 
+0x0000e23c ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e240 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e244 ldp      d9, d8, [sp], #0x30                           ; 
+0x0000e248 autibsp                                                ; 
+0x0000e24c eor      x16, x30, x30, lsl #1                         ; 
+0x0000e250 tbz      x16, #0x3e, #0xe258                           ; 
+0x0000e254 brk      #0xc471                                       ; 
+0x0000e258 b        #0xecd8                                       ; 
+
+FUNCTION 0xe540
+0x0000e540 pacibsp                                                ; 
+0x0000e544 sub      sp, sp, #0x30                                 ; 
+0x0000e548 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e54c stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e550 add      x29, sp, #0x20                                ; 
+0x0000e554 mov      x19, x0                                       ; 
+0x0000e558 bl       #0xeef8                                       ; 
+0x0000e55c str      x0, [sp, #8]                                  ; 
+0x0000e560 mov      x0, x19                                       ; 
+0x0000e564 bl       #0xf200                                       ; _canTurnFlashlightOn
+0x0000e568 cbz      w0, #0xe5a8                                   ; 
+0x0000e56c ldr      x0, [x19, #0x20]                              ; 
+0x0000e570 bl       #0x10660                                      ; level
+0x0000e574 cbz      x0, #0xe59c                                   ; 
+0x0000e578 adrp     x0, #0x19000                                  ; 
+0x0000e57c add      x0, x0, #0x468                                ; @'turnFlashlightOffForReason:withCoolDown:'
+0x0000e580 bl       #0xeb18                                       ; 
+0x0000e584 mov      x1, x0                                        ; 
+0x0000e588 ldr      x0, [x19, #0x20]                              ; 
+0x0000e58c ldr      x2, [sp, #8]                                  ; 
+0x0000e590 mov      w3, #1                                        ; 
+0x0000e594 bl       #0xed78                                       ; 
+0x0000e598 b        #0xe5a8                                       ; 
+0x0000e59c ldr      x0, [x19, #0x20]                              ; 
+0x0000e5a0 ldr      x2, [sp, #8]                                  ; 
+0x0000e5a4 bl       #0x118e0                                      ; turnFlashlightOnForReason:
+0x0000e5a8 ldr      x0, [sp, #8]                                  ; 
+0x0000e5ac ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e5b0 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e5b4 add      sp, sp, #0x30                                 ; 
+0x0000e5b8 autibsp                                                ; 
+0x0000e5bc eor      x16, x30, x30, lsl #1                         ; 
+0x0000e5c0 tbz      x16, #0x3e, #0xe5c8                           ; 
+0x0000e5c4 brk      #0xc471                                       ; 
+0x0000e5c8 b        #0xede8                                       ; 
+0x0000e5cc pacibsp                                                ; 
+0x0000e5d0 sub      sp, sp, #0x30                                 ; 
+0x0000e5d4 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e5d8 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e5dc add      x29, sp, #0x20                                ; 
+0x0000e5e0 mov      x19, x0                                       ; 
+0x0000e5e4 mov      x0, x1                                        ; 
+0x0000e5e8 bl       #0xeb38                                       ; 
+0x0000e5ec bl       #0xece8                                       ; 
+0x0000e5f0 mov      x2, x0                                        ; 
+0x0000e5f4 str      x0, [sp, #8]                                  ; 
+0x0000e5f8 mov      x0, x19                                       ; 
+0x0000e5fc bl       #0xf880                                       ; _updateFlashlightElementsForReason:
+0x0000e600 ldr      x0, [sp, #8]                                  ; 
+0x0000e604 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e608 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e60c add      sp, sp, #0x30                                 ; 
+0x0000e610 autibsp                                                ; 
+0x0000e614 eor      x16, x30, x30, lsl #1                         ; 
+0x0000e618 tbz      x16, #0x3e, #0xe620                           ; 
+0x0000e61c brk      #0xc471                                       ; 
+0x0000e620 b        #0xede8                                       ; 
+0x0000e624 pacibsp                                                ; 
+0x0000e628 sub      sp, sp, #0x30                                 ; 
+0x0000e62c stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e630 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e634 add      x29, sp, #0x20                                ; 
+0x0000e638 mov      x19, x0                                       ; 
+0x0000e63c mov      x0, x1                                        ; 
+0x0000e640 bl       #0xeb38                                       ; 
+0x0000e644 bl       #0xece8                                       ; 
+0x0000e648 mov      x2, x0                                        ; 
+0x0000e64c str      x0, [sp, #8]                                  ; 
+0x0000e650 mov      x0, x19                                       ; 
+0x0000e654 bl       #0xf880                                       ; _updateFlashlightElementsForReason:
+0x0000e658 ldr      x0, [sp, #8]                                  ; 
+0x0000e65c ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e660 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e664 add      sp, sp, #0x30                                 ; 
+0x0000e668 autibsp                                                ; 
+0x0000e66c eor      x16, x30, x30, lsl #1                         ; 
+0x0000e670 tbz      x16, #0x3e, #0xe678                           ; 
+0x0000e674 brk      #0xc471                                       ; 
+0x0000e678 b        #0xede8                                       ; 
+0x0000e67c pacibsp                                                ; 
+0x0000e680 sub      sp, sp, #0x30                                 ; 
+0x0000e684 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e688 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e68c add      x29, sp, #0x20                                ; 
+0x0000e690 mov      x19, x0                                       ; 
+0x0000e694 mov      x0, x1                                        ; 
+0x0000e698 bl       #0xeb38                                       ; 
+0x0000e69c bl       #0xece8                                       ; 
+0x0000e6a0 mov      x2, x0                                        ; 
+0x0000e6a4 str      x0, [sp, #8]                                  ; 
+0x0000e6a8 mov      x0, x19                                       ; 
+0x0000e6ac bl       #0xf880                                       ; _updateFlashlightElementsForReason:
+0x0000e6b0 ldr      x0, [sp, #8]                                  ; 
+0x0000e6b4 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e6b8 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e6bc add      sp, sp, #0x30                                 ; 
+0x0000e6c0 autibsp                                                ; 
+0x0000e6c4 eor      x16, x30, x30, lsl #1                         ; 
+0x0000e6c8 tbz      x16, #0x3e, #0xe6d0                           ; 
+0x0000e6cc brk      #0xc471                                       ; 
+0x0000e6d0 b        #0xede8                                       ; 
+0x0000e6d4 ldr      x0, [x0, #0x20]                               ; 
+0x0000e6d8 b        #0x11020                                      ; setIntensity:width:animated:
+0x0000e6dc pacibsp                                                ; 
+0x0000e6e0 sub      sp, sp, #0x30                                 ; 
+0x0000e6e4 stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e6e8 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e6ec add      x29, sp, #0x20                                ; 
+0x0000e6f0 mov      x19, x0                                       ; 
+0x0000e6f4 mov      x0, x1                                        ; 
+0x0000e6f8 bl       #0xeb38                                       ; 
+0x0000e6fc bl       #0xece8                                       ; 
+0x0000e700 mov      x2, x0                                        ; 
+0x0000e704 str      x0, [sp, #8]                                  ; 
+0x0000e708 mov      x0, x19                                       ; 
+0x0000e70c bl       #0xf880                                       ; _updateFlashlightElementsForReason:
+0x0000e710 ldr      x0, [sp, #8]                                  ; 
+0x0000e714 ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e718 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e71c add      sp, sp, #0x30                                 ; 
+0x0000e720 autibsp                                                ; 
+0x0000e724 eor      x16, x30, x30, lsl #1                         ; 
+0x0000e728 tbz      x16, #0x3e, #0xe730                           ; 
+0x0000e72c brk      #0xc471                                       ; 
+0x0000e730 b        #0xede8                                       ; 
+0x0000e734 ldr      x0, [x0, #0x20]                               ; 
+0x0000e738 fcvt     s0, d0                                        ; 
+0x0000e73c fcvt     s1, d1                                        ; 
+0x0000e740 b        #0x116a0                                      ; storeFlashlightIntensity:width:
+0x0000e744 pacibsp                                                ; 
+0x0000e748 sub      sp, sp, #0x30                                 ; 
+0x0000e74c stp      x20, x19, [sp, #0x10]                         ; 
+0x0000e750 stp      x29, x30, [sp, #0x20]                         ; 
+0x0000e754 add      x29, sp, #0x20                                ; 
+0x0000e758 mov      x19, x0                                       ; 
+0x0000e75c mov      x0, x1                                        ; 
+0x0000e760 bl       #0xeb38                                       ; 
+0x0000e764 bl       #0xece8                                       ; 
+0x0000e768 mov      x2, x0                                        ; 
+0x0000e76c str      x0, [sp, #8]                                  ; 
+0x0000e770 mov      x0, x19                                       ; 
+0x0000e774 bl       #0x11860                                      ; toggleFlashlightForReason:
+0x0000e778 ldr      x0, [sp, #8]                                  ; 
+0x0000e77c ldp      x29, x30, [sp, #0x20]                         ; 
+0x0000e780 ldp      x20, x19, [sp, #0x10]                         ; 
+0x0000e784 add      sp, sp, #0x30                                 ; 
+0x0000e788 autibsp                                                ; 
+0x0000e78c eor      x16, x30, x30, lsl #1                         ; 
+0x0000e790 tbz      x16, #0x3e, #0xe798                           ; 
+0x0000e794 brk      #0xc471                                       ; 
+0x0000e798 b        #0xede8                                       ; 

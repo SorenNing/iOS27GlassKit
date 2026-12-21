@@ -1,0 +1,58 @@
+name: Liquid Desktop native packages
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact verified main commit SHA
+        required: true
+        type: string
+      authorization:
+        description: Explicit one-time build authorization
+        required: true
+        type: choice
+        options: [ONE_AUTHORIZED_DUAL_BUILD]
+permissions:
+  contents: read
+concurrency:
+  group: liquid-desktop-native-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Verify dispatch and commit
+        env:
+          AUTH: ${{ inputs.authorization }}
+          EXPECTED: ${{ inputs.commit }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/main
+          test "$AUTH" = ONE_AUTHORIZED_DUAL_BUILD
+          test "$EXPECTED" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 -B tools/build.py --check
+      - name: Verify Xcode and prepare native Metal tools
+        run: |
+          xcodebuild -version
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun --sdk iphoneos metal --version
+          xcrun --sdk iphoneos --find metallib
+      - name: Build and verify both packages
+        env:
+          SOURCE_DATE_EPOCH: '0'
+        run: |
+          for scheme in rootless roothide; do
+            python3 -B tools/build.py --scheme "$scheme" --authorization I_HAVE_NEW_EXPLICIT_BUILD_PERMISSION
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Liquid-Desktop-dual
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

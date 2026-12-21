@@ -1,0 +1,65 @@
+name: Manual authorized dual architecture build
+run-name: One authorized dual build at ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact source commit already synchronized and blob-verified
+        required: true
+        type: string
+      authorization:
+        description: Consume the single explicitly granted dual-architecture permission
+        required: true
+        type: choice
+        options:
+          - ONE_AUTHORIZED_DUAL_BUILD
+permissions:
+  contents: read
+concurrency:
+  group: liquid3d-manual-build
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Reject reruns and mismatched permission
+        env:
+          AUTH: ${{ inputs.authorization }}
+          EXPECTED: ${{ inputs.commit }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$AUTH" = ONE_AUTHORIZED_DUAL_BUILD
+          test "$EXPECTED" = "$GITHUB_SHA"
+          test ${#EXPECTED} = 40
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify untouched GlassPlatter and native menu contract
+        run: |
+          python3 tests/test_contracts.py
+      - name: Native Apple clang build and strict package validation (rootless + roothide)
+        env:
+          SOURCE_DATE_EPOCH: '0'
+        run: |
+          for scheme in rootless roothide; do
+            python3 tools/build-manual.py --scheme "$scheme" --authorization I_HAVE_NEW_EXPLICIT_BUILD_PERMISSION
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liquid-3d-rootless
+          path: |
+            build/manual-rootless/*.deb
+            build/manual-rootless/*-verification.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liquid-3d-roothide
+          path: |
+            build/manual-roothide/*.deb
+            build/manual-roothide/*-verification.json
+          if-no-files-found: error
+          retention-days: 30

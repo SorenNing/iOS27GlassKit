@@ -1,0 +1,13 @@
+build/
+dist/
+__pycache__/
+*.pyc
+*.o
+.DS_Store
+extraction.log
+native-analysis/*disassembly*.json
+native-analysis/*disassembly*.txt
+native-analysis/ElementView.txt
+native-analysis/ElementViewController.txt
+native-analysis/Settings.txt
+native-analysis/PackageLayerController.txt

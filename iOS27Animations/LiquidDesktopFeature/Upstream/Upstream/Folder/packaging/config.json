@@ -1,0 +1,26 @@
+{
+  "name": "GlassFolder",
+  "displayName": "Folder 27",
+  "repository": "SorenNing/LiquidFolder",
+  "repositoryStatus": "user-confirmed-ASCII-name",
+  "buildAuthorization": "one authorized dual-architecture workflow_dispatch; no automatic rerun",
+  "package": "com.ning.glassfolder",
+  "version": "0.1.18",
+  "deployment": "15.0",
+  "baseline": "GlassSwitchDock 0.1.25 e51729f",
+  "author": "Ning",
+  "maintainer": "Ning",
+  "buildPolicy": "workflow_dispatch only; source sync plus per-blob verification first; one authorized dual run; no automatic retries",
+  "variants": {
+    "rootless": {
+      "arch": "arm64",
+      "architecture": "iphoneos-arm64",
+      "prefix": "var/jb"
+    },
+    "roothide": {
+      "arch": "arm64e",
+      "architecture": "iphoneos-arm64e",
+      "prefix": ""
+    }
+  }
+}

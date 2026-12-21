@@ -1,0 +1,141 @@
+{
+  "passed": true,
+  "host": "aarch64",
+  "results": [
+    {
+      "label": "source regression contracts",
+      "command": [
+        "/usr/bin/python3",
+        "tests/test_contracts.py"
+      ],
+      "exit": 0,
+      "output": "test_backend_failure_keeps_replacement (__main__.Contracts.test_backend_failure_keeps_replacement) ... ok\ntest_default_does_not_build (__main__.Contracts.test_default_does_not_build) ... ok\ntest_direct_unambiguous_material (__main__.Contracts.test_direct_unambiguous_material) ... ok\ntest_exact_folder_and_library_target_classes (__main__.Contracts.test_exact_folder_and_library_target_classes) ... ok\ntest_geometry_dirty_and_notify_check (__main__.Contracts.test_geometry_dirty_and_notify_check) ... ok\ntest_half_resolution_native_final (__main__.Contracts.test_half_resolution_native_final) ... ok\ntest_injection_filters_exact (__main__.Contracts.test_injection_filters_exact) ... ok\ntest_manual_workflow_only_and_no_retry (__main__.Contracts.test_manual_workflow_only_and_no_retry) ... ok\ntest_names_authorship_and_no_extra_features (__main__.Contracts.test_names_authorship_and_no_extra_features) ... ok\ntest_no_new_capture_or_resident_poll (__main__.Contracts.test_no_new_capture_or_resident_poll) ... ok\ntest_no_parent_imp_mutation (__main__.Contracts.test_no_parent_imp_mutation) ... ok\ntest_original_geometry_and_animation_untouched (__main__.Contracts.test_original_geometry_and_animation_untouched) ... ok\ntest_package_parser_rejects_fake_unsigned_macho (__main__.Contracts.test_package_parser_rejects_fake_unsigned_macho) ... ok\ntest_python_parse_without_execution (__main__.Contracts.test_python_parse_without_execution) ... ok\ntest_radius_is_standard_confirmed_or_fallback (__main__.Contracts.test_radius_is_standard_confirmed_or_fallback) ... ok\ntest_slot_lifetime_is_reclaimed (__main__.Contracts.test_slot_lifetime_is_reclaimed) ... ok\ntest_vendor_and_optics_proof_is_current (__main__.Contracts.test_vendor_and_optics_proof_is_current) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 0.522s\n\nOK\n"
+    },
+    {
+      "label": "folder lighting +60% gain proof",
+      "command": [
+        "/usr/bin/python3",
+        "tests/test_lighting_gain.py"
+      ],
+      "exit": 0,
+      "output": "test_active_native_branch_preserves_original_side_band_and_glow (__main__.LightingGain.test_active_native_branch_preserves_original_side_band_and_glow) ... ok\ntest_exact_patch_scope_and_inverse (__main__.LightingGain.test_exact_patch_scope_and_inverse) ... ok\ntest_performance_update_keeps_017_shader_byte_identical (__main__.LightingGain.test_performance_update_keeps_017_shader_byte_identical) ... ok\ntest_real_helper_host_execution (__main__.LightingGain.test_real_helper_host_execution) ... LIGHTING_GAIN_OK samples=200001 gain=1.3 zero_preserved=1 original_side_band=1\n\nok\n\n----------------------------------------------------------------------\nRan 4 tests in 3.660s\n\nOK\n"
+    },
+    {
+      "label": "folder lighting 4-direction contour balance proof",
+      "command": [
+        "/usr/bin/python3",
+        "tests/test_shade_distribution.py"
+      ],
+      "exit": 0,
+      "output": "test_original_theseus_side_band_preserved_and_verified (__main__.ShadeDistribution.test_original_theseus_side_band_preserved_and_verified) ... ORIGINAL_THESEUS_BAND_OK checks=30327 angular_normals=720 rimAngle=1.30900\n\nok\n\n----------------------------------------------------------------------\nRan 1 test in 4.435s\n\nOK\n"
+    },
+    {
+      "label": "backend production-entry regression (native skipped off macOS)",
+      "command": [
+        "/usr/bin/python3",
+        "tests/test_backend_lifecycle.py"
+      ],
+      "exit": 0,
+      "output": "test_cpu_extracted_production_mapping_and_uniforms (__main__.BackendLifecycle.test_cpu_extracted_production_mapping_and_uniforms) ... PASS CPU production surface: full status=2 crop=0 full=1\nPASS CPU production surface: steady_194x194 status=2 crop=0 full=1\nPASS CPU production surface: steady_245x247 status=2 crop=0 full=1\nPASS CPU production surface: steady_library_510x510 status=2 crop=0 full=1\nPASS CPU production surface: steady_expanded_992x1088 status=2 crop=0 full=1\nPASS CPU production surface: padded_dst_16px status=2 crop=0 full=1\nPASS CPU production surface: device_small_padded_194_to_245x247 status=2 crop=0 full=1\nPASS CPU production surface: device_library_padded_488_to_510 status=2 crop=0 full=1\nPASS CPU production surface: device_small_crop_245x247_to_194x194 status=2 crop=1 full=1\nPASS CPU production surface: device_small_crop_146x192_to_128x192 status=2 crop=1 full=1\nPASS CPU production surface: device_expanded_crop_983x1077_to_887x970 status=2 crop=1 full=1\nPASS CPU production surface: device_close_shrink_284x284 status=2 crop=0 full=1\nPASS CPU production surface: device_close_shrink_270x270 status=2 crop=0 full=1\nPASS CPU production surface: device_close_oversized_245x245 status=2 crop=0 full=1\nPASS CPU production surface: device_close_mixed_245x245_to_244x251 status=2 crop=1 full=1\nPASS CPU production surface: device_close_mixed_245x247_to_243x250 status=2 crop=1 full=1\nPASS CPU production surface: device_zoom_mixed_171x172_to_172x171 status=2 crop=1 full=1\nPASS CPU production surface: device_zoom_mixed_172x171_to_171x172 status=2 crop=1 full=1\nPASS CPU production surface: closing_zoom_scale status=2 crop=0 full=1\nPASS CPU production surface: deep_closing_zoom status=2 crop=0 full=1\nPASS CPU production surface: device_open_206x208_small status=2 crop=0 full=1\nPASS CPU production surface: device_close_settle_201x198_small status=2 crop=0 full=1\nPASS CPU production surface: device_close_settle_198x195_small status=2 crop=0 full=1\nPASS CPU production surface: device_open_209x211_large status=2 crop=0 full=1\nPASS CPU production surface: device_open_zoom_679x737_small status=2 crop=0 full=1\nPASS CPU production surface: device_open_zoom_959x1051_small status=2 crop=0 full=1\nPASS CPU production surface: device_library_scroll_387x510 status=2 crop=0 full=1\nPASS CPU production surface: device_library_scroll_285x423 status=2 crop=0 full=1\nPASS CPU production surface: device_library_scroll_510x66 status=2 crop=0 full=1\nPASS CPU production surface: device_library_scroll_512x64 status=2 crop=0 full=1\nPASS CPU production surface: local_1px status=2 crop=0 full=1\nPASS CPU production surface: local_4px status=2 crop=0 full=1\nPASS CPU production surface: reject_pooled_245x247_to_64x224 status=1 crop=0 full=0\nPASS CPU production surface: reject_pooled_158x1464_to_245x247 status=1 crop=0 full=0\nPASS CPU production surface: reject_pooled_387x423_to_245x247 status=1 crop=0 full=0\nPASS CPU production surface: reject_pooled_1250x705_to_1095x769 status=1 crop=0 full=0\nPASS CPU production surface: reject_fullscreen_expanded_mismatch status=1 crop=0 full=0\nPASS CPU production surface: reject_fullscreen_expanded_same status=1 crop=0 full=0\nPASS CPU production surface: reject_fullscreen_library status=1 crop=0 full=0\nPASS CPU production surface: reject_library_thin_sliver_510x10 status=1 crop=0 full=0\nPASS CPU production surface: reject_device_1px_sliver status=1 crop=0 full=0\nPASS CPU production surface: reject_device_4px_sliver status=1 crop=0 full=0\nPASS CPU production surface: reject_oversized_fullscreen_small status=1 crop=0 full=0\nPASS CPU production surface: reject_oversized_1024_dst status=1 crop=0 full=0\nPASS CPU production surface: reject_unknown_uniform_downscale status=1 crop=0 full=0\nPASS CPU production surface: zero_source status=0 crop=0 full=0\nPASS CPU production surface: zero_destination status=0 crop=0 full=0\nPASS CPU production surface: overflow status=0 crop=0 full=0\nPASS CPU extracted production mapping/uniforms: positive/negative numeric cases\nok\ntest_fixture_generation_and_coverage (__main__.BackendLifecycle.test_fixture_generation_and_coverage) ... ok\ntest_frame_failures_cannot_disable_backend_or_publish_ready (__main__.BackendLifecycle.test_frame_failures_cannot_disable_backend_or_publish_ready) ... ok\ntest_native_execute_render_recovery (__main__.BackendLifecycle.test_native_execute_render_recovery) ... skipped 'SKIP: native Objective-C++ execution requires Darwin/macOS Foundation, Metal and the Apple SDK; Linux cannot execute MacFoundation. Static contracts and fixture generation still run.'\ntest_retired_geometry_is_stock_only_before_metal_validation (__main__.BackendLifecycle.test_retired_geometry_is_stock_only_before_metal_validation) ... ok\ntest_unknown_usage_and_bounded_scalar_diagnostics (__main__.BackendLifecycle.test_unknown_usage_and_bounded_scalar_diagnostics) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 5.979s\n\nOK (skipped=1)\n"
+    },
+    {
+      "label": "frontend direct-native-layer regression (native skipped off macOS)",
+      "command": [
+        "/usr/bin/python3",
+        "tests/test_frontend_lifecycle.py"
+      ],
+      "exit": 0,
+      "output": "test_direct_layer_contract (__main__.Frontend.test_direct_layer_contract) ... ok\ntest_native_core_on_macos (__main__.Frontend.test_native_core_on_macos) ... skipped 'macOS Foundation/QuartzCore execution unavailable on Linux'\n\n----------------------------------------------------------------------\nRan 2 tests in 0.005s\n\nOK (skipped=1)\n"
+    },
+    {
+      "label": "HOST portable test executable (NOT iOS codegen)",
+      "command": [
+        "g++",
+        "-std=c++17",
+        "-O0",
+        "-Isrc",
+        "tests/portable.cpp",
+        "-o",
+        "/tmp/gf-host-only-tajt0tm7/portable-test"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "HOST portable lifecycle and geometry execution",
+      "command": [
+        "/tmp/gf-host-only-tajt0tm7/portable-test"
+      ],
+      "exit": 0,
+      "output": "PASS: 5000 geometry roundtrips; invalid values; 512 simultaneous isolated slots; capacity fail-closed; 100000 reclaimed lifetimes\n"
+    },
+    {
+      "label": "C headers syntax and declaration order",
+      "command": [
+        "clang",
+        "-x",
+        "c",
+        "-std=c11",
+        "-fsyntax-only",
+        "-Werror=implicit-function-declaration",
+        "-Isrc",
+        "-"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "label": "iOS ARM64 and ARM64E syntax only (changed files)",
+      "command": [
+        "/usr/bin/python3",
+        "tools/check-syntax.py",
+        "--changed-only"
+      ],
+      "exit": 0,
+      "output": "CHECK arm64 src/GFFolder.mm\nCHECK arm64 backboard/GFBackboardRender.mm\nCHECK arm64 backboard/GFTheseusClearRenderer.mm\nCHECK arm64e src/GFFolder.mm\nCHECK arm64e backboard/GFBackboardRender.mm\nCHECK arm64e backboard/GFTheseusClearRenderer.mm\narm64 src/GFFolder.mm 0\n\narm64 backboard/GFBackboardRender.mm 0\n\narm64 backboard/GFTheseusClearRenderer.mm 0\n\narm64e src/GFFolder.mm 0\n\narm64e backboard/GFBackboardRender.mm 0\n\narm64e backboard/GFTheseusClearRenderer.mm 0\n\n"
+    }
+  ],
+  "sourceSHA256": {
+    "src/Filter.plist": "e7dc57a8e03d8bfbdcc532669806e91849452e5974645aad9dffde2d6e2a90d5",
+    "src/GFFolder.mm": "c71f22650ce0894d8b0b72be7657accce2b81461929e9dd435c29fa24da5ca17",
+    "src/GFFolderIPC.h": "b5a5717c81245964dcffb8294330b99cb8bd1700bdfaa6a042c5b618d5a21af4",
+    "src/GFFolderSlots.h": "7ea8bb13a87f03080dc9d5c6ed9429407798308acd812eb32a4e51765ca7deef",
+    "backboard/Filter.plist": "1480f0ce823af1e91d86e5c574bcdeef8142490774ce5873497df822d49ff644",
+    "backboard/GFBackboardRegister.mm": "085a4948e8daa87b4fbf2b88a067b3215387cb8a75add8a4a697758484d8203b",
+    "backboard/GFBackboardRender.h": "45374a86579aea056f26ee7c74e83cd669992d8a87ce7e741ce061df19f38946",
+    "backboard/GFBackboardRender.mm": "77522002f910539d31a1e980d82c1665a0ace03fb32fc7c010a9055c8c7e7e03",
+    "backboard/GFBackboardResolver.h": "ce603f6a86c75e9efda245367d77dee6fcfbd20b0337b16d1f7fcc127c81c6c6",
+    "backboard/GFBackboardResolver.mm": "c4fb53345931f8eafedc355357a776f9732d2424f28b55b4f39b1f1b825b3565",
+    "backboard/GFBackboardRouteTable.h": "052a2dc5bc5b6bf981707d57614978bb19643d69ff53b7ce77796513a724fe11",
+    "backboard/GFExactCache.h": "d1222645e6fa8e2e60ac7ab2e4e22c54aa0da34ca802a4ebe58101d043d86dd0",
+    "backboard/GFTheseusClearRenderer.h": "193fc79d90018dad6eb5233361365daffcb5f96806fe1565c6a24e4f76971e84",
+    "backboard/GFTheseusClearRenderer.mm": "5c5539e29f0956727872cd161564d7dc42805a8d11002b856ac23e1d86599e4c",
+    "tools/audit-baseline.py": "3ccd567926828416bb7ffd1509c002a16e3b1618b5ccb7baf52877f4d35889b1",
+    "tools/build-manual.py": "468c7c87ba9f092c0c545846b9c7607df47044880fbabf5ad6ebdeda1ff5bdf7",
+    "tools/check-local.py": "b0d5ddf5ec39643e63666d87566eda017fb21d8da29801db8ffdb04bcd1525d1",
+    "tools/check-syntax.py": "4bf42df6073788906e6bb42d5aca133a9c5e8c7517b98073e9dcc71d85821cba",
+    "tools/folder-lighting.py": "3ce3e6b1c543e7c3bdd886c51cd5059c9d8c0a8b1077f79d550351dd0a9b2db9",
+    "tools/mkdeb.py": "e77a5dc9bc1a29c0e5185f2d1def727f9acb1b49f720fe9f323e8c21ecb6cce4",
+    "tools/verify-package.py": "5b4f9e2bbb22b9d43bc77decdc7f41e96929897d03be7b2a98026fa085b27473",
+    "tests/portable.cpp": "cd87838f86245a0a8402fdc02ea5f9ef63818c7dbff83e8bc4b386503a900e92",
+    "tests/test_backend_lifecycle.py": "37b8b940f4621b61d59c4c1b75ef9ffba99fbf3184acf7d64870325127fb50db",
+    "tests/test_contracts.py": "c57add3fed9c023344924e55c6e2fa3027456c392e4f6861a1a6def3fa1180b4",
+    "tests/test_frontend_lifecycle.py": "d35e7dbd36f0a76359a784a9d4ad7d8eda20364385b3a2e42daf65a2f2ca3db4",
+    "tests/test_lighting_gain.py": "4ea0bad087e4ac41d2e85de63257572d651c00d8d3ff771b7927e40490446552",
+    "tests/test_metal_usage.py": "3675aadf9da7217510f3bf58f0924495dbe2d2ed7ff9a382b36357698820dda5",
+    "tests/test_shade_distribution.py": "a11c2caab7ce2313b878094bb6c55cb362b666306744a85d2a727de0753c17cd",
+    ".github/workflows/build-manual.yml": "edf2fbe7365eea9d82faf54e58cd8204817f67bbd50d435207bf410b7e88bafa",
+    "packaging/config.json": "0ce08c37e453c896f19578cdccfe5fb29035e5a0fa2f355b5d9daf24f05bdc5a",
+    "packaging/include/roothide/LICENSE": "6fcda17dfab9672260e928a0c0917f055b9ee458d5fbf652abc58f61d0267d3c",
+    "packaging/include/roothide/roothide.h": "086e3d87f45c43e705d50b5b095380d5d307fcf667e0b0259698e9b4f0dd833f",
+    "packaging/stubs/PROVENANCE.md": "dd70576db09764522baa77ed9c9e36db7662e6bc488189c3dcd128108c96ee17",
+    "packaging/stubs/libroothide.tbd": "8ccabcadbc130df69c40a89a482751845d332e479be340e0e3776c92b289181a"
+  },
+  "iosObjectCompilation": false,
+  "iosLinking": false,
+  "metalCompilation": false,
+  "debBuilt": false,
+  "hostPortableExecutableOnly": true,
+  "workflowDispatched": false,
+  "deviceTested": false
+}

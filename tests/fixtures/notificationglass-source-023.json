@@ -1,0 +1,15 @@
+{
+  "repository": "ning682/NotificationPlatterGlass",
+  "version": "0.2.3",
+  "commit": "4ce3b2e288456b3af8c9e23757aa8e2bbb65c12e",
+  "tree": "43c08c43bdaeb70337cb99aa171329db2c2df204",
+  "scope": "Full source import; original standalone repository and released packages unchanged",
+  "files": {
+    "Tweak.xm": "ed5cdace941f7388591de2dd93780e440fa6e9d2932780503d95916bcaa3de8c",
+    "NPGActionGlass.h": "5baa0f7dc155255e471283cb2ea719bbc091192ec3e48d1fadbb37bbd0f17fc1",
+    "NPGGlassPlatterView.m": "f51c9571f824a53bb7c1e1cf33e604dbdffd6bba22f0ba312a7e7cd643de0233",
+    "NPGActionGlass.m": "5fa13bf49d2bdb52a1c4b1a85088bec1e13b2363d265372d3d2ab5cd3ecd3ef5",
+    "NPGGlassPlatterView.h": "ba6354924a74a9e605666b738b864586bb1bef89706720cefef20f904be72c54",
+    "NPGStackGeometry.h": "235602db52609e641c1717e54bd0b8c1cf821f497ad9fcf4276c4a303663d8d8"
+  }
+}

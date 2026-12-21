@@ -1,0 +1,847 @@
+{
+  "baseline": "GlassSwitchDock 0.1.25 e51729f",
+  "opticalAndLRUFunctions": [
+    {
+      "function": "void GFTheseusComputeBlurSpec(",
+      "start": "void GFTheseusComputeBlurSpec(",
+      "end": "void GFTheseusComputeGaussianWeights(",
+      "normalizedSHA256": "24e61c7aa713900e14a83d3959607a0b659dec25bbf860da1bd0ff37f77b2fec",
+      "equal": true
+    },
+    {
+      "function": "void GFTheseusComputeGaussianWeights(",
+      "start": "void GFTheseusComputeGaussianWeights(",
+      "end": "void GFTheseusBuildClearParams(",
+      "normalizedSHA256": "b46c0d7ebcf483f8224351426e96f3c059574612f29c560e249f71551cc8f180",
+      "equal": true
+    },
+    {
+      "function": "void GFTheseusBuildClearParams(",
+      "start": "void GFTheseusBuildClearParams(",
+      "end": "BOOL GFTheseusRenderToDestination(",
+      "normalizedSHA256": "379efd553c8ad13cc56b9108a4dc8019f1668536392ecee29aba41a76739e611",
+      "equal": true
+    },
+    {
+      "function": "static id<MTLBuffer> WeightsBufferLocked(",
+      "start": "static id<MTLBuffer> WeightsBufferLocked(",
+      "end": "static id<MTLTexture> CheckoutScratchLocked(",
+      "normalizedSHA256": "dd0b623f425db3ec27e9cf444e1860ec1ee659671fe981ff34c1f9bbf4f00e03",
+      "equal": true
+    },
+    {
+      "function": "static id<MTLTexture> CheckoutScratchLocked(",
+      "start": "static id<MTLTexture> CheckoutScratchLocked(",
+      "end": "static void CheckinScratchTriple(",
+      "normalizedSHA256": "0132748d8eddd7af91559292e77e38052a5e29b55fa6aa4085cf0e6f71f9a97a",
+      "equal": true
+    }
+  ],
+  "originalPackerByteEqual": true,
+  "zipSHA256": "d4ca417ec3bae45e734583d49f38db8f67d60adde1234257bddd0ed9b335472b",
+  "zipMembers": [
+    {
+      "path": ".github/workflows/build.yml",
+      "sha256": "cfa67b00c7bffaad3cc27505bf6e7316cb0da8845ee0a3a80236bceb33daa6f8",
+      "equal": true
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "0d9858a7931aef53122d5bbf31a20b587589f0d0b09a1ffb6f450e4b895e05c9",
+      "equal": true
+    },
+    {
+      "path": "CONTRACT.md",
+      "sha256": "1a8a95be9cdda7811f48ab9e1c8c83f9279cfbf94cefc0802cd27846087cb0fc",
+      "equal": true
+    },
+    {
+      "path": "Makefile",
+      "sha256": "97f4cd35027d7f012fd29e588df2a18081ce3b57bb0441d77659bcf029d1fd3c",
+      "equal": true
+    },
+    {
+      "path": "README.md",
+      "sha256": "f7339615466d63f18296f14fe39dc6c9688b04960ca08f891d255865563a12ff",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/LICENSE",
+      "sha256": "8fc0715d615ed988ca4bf59edf6d539c0707297f82591dc2fae0171f625065ee",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/NOTICE",
+      "sha256": "1e6cf37ca9a42725299753571fc6cf0de79afe11e4a1c30c613994243c59a39a",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Package.swift",
+      "sha256": "1d21335522851e20770e39b45fd3e449bd85e8d872f25a30d51aad38045182a0",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Animation/TheseusGestureDeformer.swift",
+      "sha256": "a16d8479c307e32e2efbcd70807509371a92d416c3010b2486c002643ae36b09",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Animation/TheseusStretchAnimator.swift",
+      "sha256": "203f4f8371b5d60b73350f472ec11d294e8b1cb56b75c43c195a2f370d8d6fb5",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Components/TheseusLensMaterial.swift",
+      "sha256": "b4eb6a23336e02a51b87d63559e81c33d5eee6d192b5d03788218ed61a5c1d6c",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Components/TheseusSlider.swift",
+      "sha256": "7496c9c5ea03a681e0b6b3eda8b36a53c1832a14a2823cf2beaa5939656bab5d",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Components/TheseusTabBar.swift",
+      "sha256": "20e29ef46313b5a96daea9b1146ce7726a392a91795c1d574b998fe22509d921",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusCapability.swift",
+      "sha256": "c90c0f9364d2de1d97ded5716160675ae7837e0b985037922798a0ad8aa6bf68",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusConfiguration.swift",
+      "sha256": "62b89b0b63f441c4d0f0424e00941483b2e0ec6f76ca90a60cda37414abe47fc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusMaterialModel.swift",
+      "sha256": "4d752fb410eb5635bc62872938dc39ef8bd5eac95c906c6586297e38fb736b96",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusSettings.swift",
+      "sha256": "b85bf9601ba564a2e796b3cac32595f1174753affecf59fa29cc4260841e75b4",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusView.swift",
+      "sha256": "569124416f8adbc03375062573d27d3d11335868d675f8222234efd47129ac24",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/CapsuleEnds.swift",
+      "sha256": "0e7845ef0623adaac9564ac80d82fa6ca2210900c634659329ae87cfeef7d669",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/DisplayLinkDriver.swift",
+      "sha256": "7709eef8fbf779729c30d03f55d8e5a62af3ea92e15ecbb2b0c957ae829a7ac0",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/FlexGlow.swift",
+      "sha256": "99eafad9e524459b30c2a403b5090cf9e085087da1f53ce0f1768cbe460d9fbc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/GlassKnobShadowView.swift",
+      "sha256": "a0d3c60553a37948e627397ed27718a25c2d81872d0795a44cbe15acd5f66847",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/HapticManager.swift",
+      "sha256": "e6561a60ea1444f16a0b17817dc84d5485405f93c23a8a9cd6c4b84b05b70619",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/KnobGlassMorph.swift",
+      "sha256": "253cfe704ffb474944ef8204ca8e63cc1c4d8fb162bd30091cfe64bf9e37dfde",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/KnobGlassMotion.swift",
+      "sha256": "17c6de06e8ee73545ebb94124a09105c1fc3e22261d0130c7ade962bb547ae7d",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/LayoutTransition.swift",
+      "sha256": "08f1263fd2c7953a0594774e516623e827881b725b611885873e6c44e6182663",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/LensMorph.swift",
+      "sha256": "6ca480798ac1ead683b86f554fcd4700dbff917fb246d1a6da1121e6202dc243",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/NativeLens26.swift",
+      "sha256": "0334808ec427bac9ad443c178630adf8b36f8ea42d3fe40ea6cc4b90410462d9",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/PixelAlignment.swift",
+      "sha256": "d2c40495f33ad0ba3b0092142c6a66274bf8a931a25eca0502a834b9686478d9",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/SimpleLayer.swift",
+      "sha256": "4541cdb03ff41f8ff42c6c91d4a8547a22e33a1add9bc6dea3c5f12e69cb81fc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/BackgroundCaptureDraw.swift",
+      "sha256": "adc48d72a6dd63fca5285e19b6d575a540254c3a756e1d9735b885b8f3614465",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/BlurKernelCalculator.swift",
+      "sha256": "c27721d6daa4aae7b16188405d99e2c7e197b335fdf69cde97213ded29a05ff4",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/CaptureCompensation.swift",
+      "sha256": "d6b79de21e7ef1dce05401ba0417de00f174242c909759b03781e0d07c874eff",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/CaptureEdges.swift",
+      "sha256": "16161b5857834e4502b61c2a598ffd0c93cef157bff658f414985386687a1754",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/MetalContext.swift",
+      "sha256": "7fb249905c5317ca14caf8c9bf734f73d03ab81a7634c47731f06cc0b391c2e3",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/ShaderTypes.swift",
+      "sha256": "f2d7f4514839afbf54c7f72bfb4dbcb867046d614311be1b547a090e83a6ed23",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/TheseusRenderer.swift",
+      "sha256": "cba7c8ff8ef15c2db1b2230980f0bd07a7e9eda45cf482765cd7eb23a7a505fa",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/TheseusTextureCache.swift",
+      "sha256": "ade49a6cdf128b9999e9fc484feb9eb8d4907c4f7dac85fc56c23dec5edb86d5",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/ViewLayerCapture.swift",
+      "sha256": "137489e6e8bc6a12779e797a39b70d89f8efc11b6b78b8f7c890ee16c3e4ec38",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/VisualEffectFallback.swift",
+      "sha256": "e3d562950a99eea6070687dbf5bff6a4ec8a30f383f7f8d9bfa29ad95f4e57e0",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Shaders/TheseusShaders.metal",
+      "sha256": "608b0a6dd118a035c72c84009b56233d69e42b3020e95e9b184e72bf250db3fd",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/UPSTREAM.json",
+      "sha256": "a14f71c0375dfb0de40c153064556adea719c3ccc03945ac000c9fd7399587cc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/manifest.json",
+      "sha256": "95ec639a635dfb010bda7ec0a605931b722b94629266865147e7ea75c96839d4",
+      "equal": true
+    },
+    {
+      "path": "assets/pkgicon.png",
+      "sha256": "896a6a98d0d50c60f754b0a37a397cd7bb2877f59d906ccfe1fe4e89f1b77416",
+      "equal": true
+    },
+    {
+      "path": "backboard/Filter.plist",
+      "sha256": "1480f0ce823af1e91d86e5c574bcdeef8142490774ce5873497df822d49ff644",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGBackboardRegister.mm",
+      "sha256": "4509b71b439e874d92d5bf078c88e42e036c7d978941f88ee938d293f54ecfa8",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGBackboardRender.h",
+      "sha256": "e564c8c15ba0b24e6f291f119342220f6a434bbb5b682b01014b787a6ef688a5",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGBackboardRender.mm",
+      "sha256": "599ae3c94d6e99c787b5a85b5b35138e2937d46b9f009127290ec072803c2a2a",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGBackboardResolver.h",
+      "sha256": "95bd1d8a03d5fba47c78491dad963d008306cdce9c4605de989d6718ba18b1cb",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGBackboardResolver.mm",
+      "sha256": "39d55f3ccdbaa77ef1465bf22ad7bc3b939fa0c8afe5c88da93eed9b6316ae74",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGTheseusClearRenderer.h",
+      "sha256": "809d9c8ff7ca91f36a56ccc0334c78045cdf4e65d598fb2818603411b976d9a0",
+      "equal": true
+    },
+    {
+      "path": "backboard/NGTheseusClearRenderer.mm",
+      "sha256": "42645edbd9d649fa849858dea355491e1b5f9563a4d6a341ad7d5d0eba28d641",
+      "equal": true
+    },
+    {
+      "path": "control",
+      "sha256": "b8b7d2b4f9d4cc885e975bfa16aebf3cd96351555a9ab46b63ddc9acde2f7404",
+      "equal": true
+    },
+    {
+      "path": "packaging/config.json",
+      "sha256": "9b0da9cc8ebff27344d575aede85be53cb6764c03dbe879b9b3810ad4afb0d34",
+      "equal": true
+    },
+    {
+      "path": "packaging/include/Preferences/PSListController.h",
+      "sha256": "0546ddf1d806c23ef67553d1ed5b8ea991aca310fc05f0be6f7cbb4a4e9631d4",
+      "equal": true
+    },
+    {
+      "path": "packaging/include/Preferences/PSSpecifier.h",
+      "sha256": "bc4a4ee3057df69872c7d961fd9d31b9b191dcc9ec5e43da79439740edb0c453",
+      "equal": true
+    },
+    {
+      "path": "packaging/include/roothide/LICENSE",
+      "sha256": "6fcda17dfab9672260e928a0c0917f055b9ee458d5fbf652abc58f61d0267d3c",
+      "equal": true
+    },
+    {
+      "path": "packaging/include/roothide/roothide.h",
+      "sha256": "086e3d87f45c43e705d50b5b095380d5d307fcf667e0b0259698e9b4f0dd833f",
+      "equal": true
+    },
+    {
+      "path": "packaging/postinst",
+      "sha256": "d267dbcd23a04d4d3c2ed7724dea60e4c35b04fd0450f5d07cd91f2281d91feb",
+      "equal": true
+    },
+    {
+      "path": "packaging/stubs/PROVENANCE.md",
+      "sha256": "dd70576db09764522baa77ed9c9e36db7662e6bc488189c3dcd128108c96ee17",
+      "equal": true
+    },
+    {
+      "path": "packaging/stubs/Preferences.framework/Preferences.tbd",
+      "sha256": "7d3ec8a0b5c2f15ed52e7b735aa9cb1a81b197a039b7649cddb3a690481bd2b4",
+      "equal": true
+    },
+    {
+      "path": "packaging/stubs/libroothide.tbd",
+      "sha256": "8ccabcadbc130df69c40a89a482751845d332e479be340e0e3776c92b289181a",
+      "equal": true
+    },
+    {
+      "path": "prefs/NGRootListController.m",
+      "sha256": "1d706fb3cf649c6d94f17f980f19d4c3577c67e37f03e69e8446e2ae0c21cd1b",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/Info.plist",
+      "sha256": "2886c84e10f595515c44835d404eb15750b7fe2a4d4e3e5d16cfe75dadb6a15d",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/Root.plist",
+      "sha256": "5aee909d246108a2e50a02e92e0c0d412324c2f5701e9e129518c8e1cfa9d4df",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/entry.plist",
+      "sha256": "9f6469323c906404fc5817c2dce0f905bce262e6b4d3018b322850e7d05a8b65",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icon.png",
+      "sha256": "43cb6c89412743537a03d9480426d07f61cd4b008f39a2758234f5245ceeaad1",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icon@2x.png",
+      "sha256": "1d9cbb36f4039110505b8897d56d690cde7834959b8afb7a83bc9a236c6e6cfb",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icon@3x.png",
+      "sha256": "f5c054ec21fb720aa49f1bdfcf09f7cbd7aae3ff54c01e50d3c8df096de588a0",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icons/ic_enable.png",
+      "sha256": "8bf18293a5986591ed7d455eafe68f3290f39bc7f74b227e19845d0bc924e74a",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icons/ic_enable@2x.png",
+      "sha256": "7daefbb53fa17d231b4b08715c549055237d748e9686d74837b5e4e156078be2",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icons/ic_enable@3x.png",
+      "sha256": "9ce740cd80cc0be4d198d8fb8259adda419f654f55cfa25c89e46d296db9e6f6",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icons/ic_global.png",
+      "sha256": "bdf43c1b96e891fad91132e0a908332c16cbbf401bbd3aad474131a4c2403cb0",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icons/ic_global@2x.png",
+      "sha256": "0451bd19f36403bc249ca4381b6abcbbf1b14b2bfb4436ac3af081c5230aa096",
+      "equal": true
+    },
+    {
+      "path": "prefs/Resources/icons/ic_global@3x.png",
+      "sha256": "a49d812d0baebd75992c67d5461797287cc37e31d10a6e7653be08f07db34b38",
+      "equal": true
+    },
+    {
+      "path": "src/Bridge.h",
+      "sha256": "1f97bb18d058688c31a96b202d5bf063d5a7ea0dfb2d0f80533f5e646395ed40",
+      "equal": true
+    },
+    {
+      "path": "src/Filter.plist",
+      "sha256": "e7dc57a8e03d8bfbdcc532669806e91849452e5974645aad9dffde2d6e2a90d5",
+      "equal": true
+    },
+    {
+      "path": "src/NGDock.mm",
+      "sha256": "e2cbd64c660371cced2a8c2f2c0dd84d023a58d8a0a7000664f412e52e288b26",
+      "equal": true
+    },
+    {
+      "path": "src/NGDockIPC.h",
+      "sha256": "557561b88adc671fc49036eadade069c2458957327e1971866886a96ec34f6e5",
+      "equal": true
+    },
+    {
+      "path": "src/NGPreferences.m",
+      "sha256": "b9f2280a6844f6b845e96e972b89054e23e2fe366cc10b9a9842bf5cf08f72d8",
+      "equal": true
+    },
+    {
+      "path": "src/NGResources.m",
+      "sha256": "f216e2b994aa93f95df234b1623295c99780e2148757078071af290de07fa92d",
+      "equal": true
+    },
+    {
+      "path": "src/TheseusBridge.swift",
+      "sha256": "2ccfc05c9f33b79771edddc154dcd9f2101494971725ab61793fa469c73ee86a",
+      "equal": true
+    },
+    {
+      "path": "src/TheseusBundle.swift",
+      "sha256": "bd5bf18ad4500a58f7d0fc95ece9d01db1d4340ceca73d4df216457bd57fd063",
+      "equal": true
+    },
+    {
+      "path": "src/Tweak.m",
+      "sha256": "b45578ee52a454d54707d975090d54966f60f030cfb622e637df6d31104f3f5b",
+      "equal": true
+    },
+    {
+      "path": "src/resource_bundle_accessor.h",
+      "sha256": "46569e65febd8d985ffd5a829f99755cfd7a92ad79252f4fcfac7441197baa3f",
+      "equal": true
+    },
+    {
+      "path": "tests/CONTRACT.md",
+      "sha256": "07964cc8bccebb9c33e7c51f0871a60e4bcf5f297dfdd05fd979d710d9236e14",
+      "equal": true
+    },
+    {
+      "path": "tests/Harness/NGDockTests.mm",
+      "sha256": "9e1b90bd5f0f201e5bfefaeb429133fe1dfd181809e98191e945ae9ec8d3d3d9",
+      "equal": true
+    },
+    {
+      "path": "tests/Harness/NGHarness.h",
+      "sha256": "da37780f14ecca4a1295ba87bd58c6fb7fb35a5d40b4ddc417f507d7c34c2666",
+      "equal": true
+    },
+    {
+      "path": "tests/Harness/NGHarness.m",
+      "sha256": "70f28456acce6099feb8fb8aceb47ff10cf198b43963984e00246e805c1b49d0",
+      "equal": true
+    },
+    {
+      "path": "tests/Harness/NGResourceTests.m",
+      "sha256": "b66cfda5d532bc66db8e0829fb73311a1a2e1b25b1234bb2263f6573440f089b",
+      "equal": true
+    },
+    {
+      "path": "tests/Harness/NGTheseusProbe.swift",
+      "sha256": "ffe61f18f8c404ac5216b87ee5183537fb95adc49aa98beacd432ab0d9421ed7",
+      "equal": true
+    },
+    {
+      "path": "tests/Harness/main.m",
+      "sha256": "10ed7b2ea4a8c48ab4ed9f07ac1a2f98b936faa54d185878b8b46422cc2ec116",
+      "equal": true
+    },
+    {
+      "path": "tests/README.md",
+      "sha256": "c8738364568ea72f36dcbc388d379c0dab32800e4319a86672eb3a668fd4078f",
+      "equal": true
+    },
+    {
+      "path": "tests/run-simulator.py",
+      "sha256": "f7fa198d461ab9f8e9027e55ad7c7b2dab69b8baedb92c72da9677a2d362215c",
+      "equal": true
+    },
+    {
+      "path": "tests/run-simulator.sh",
+      "sha256": "d4a7e3cd9261b32e1b28ab50b293f81602ecec074fb6f041f196a9cfcfc97dc8",
+      "equal": true
+    },
+    {
+      "path": "tests/test_backboard_contracts.py",
+      "sha256": "d44df2f9692af4dd4f587f597b0c99daff2dfb521b8bed3911f2c0d9d439c973",
+      "equal": true
+    },
+    {
+      "path": "tests/test_report_validation.py",
+      "sha256": "75199eb76aad9f2070b14ccb1233efb824d5575a511653e132f9f7b443f22cfe",
+      "equal": true
+    },
+    {
+      "path": "tests/test_structure.py",
+      "sha256": "6c931f35041025cafb66422918703e4aeded56733bcf9ffe8893960e272fe0b8",
+      "equal": true
+    },
+    {
+      "path": "tests/validate-report.py",
+      "sha256": "e8fb090490f349fe33352fc51a256d9a7631b713dd2c5fa9fae179abea5bb22f",
+      "equal": true
+    },
+    {
+      "path": "tools/build.py",
+      "sha256": "f32cea1039651ba7f0fbfc3437fd8fa3b585596e4bfcf6ea8cdfc25f4cb13255",
+      "equal": true
+    },
+    {
+      "path": "tools/check-infrastructure.py",
+      "sha256": "24ef505c9bbcb5054f730fe40fe6403f7ef5369d16c0ef61fcf014b289bd225c",
+      "equal": true
+    },
+    {
+      "path": "tools/ci-result.py",
+      "sha256": "4fb80479deb470b21eb58f081fa2c462799fda842eb0f5e3b9421619c9a59624",
+      "equal": true
+    },
+    {
+      "path": "tools/fetch-sdk-interface.py",
+      "sha256": "fd981a09ab5701cb536e48d903a255108db193f3a150a22ed906ee7a3d311511",
+      "equal": true
+    },
+    {
+      "path": "tools/mkdeb.py",
+      "sha256": "e77a5dc9bc1a29c0e5185f2d1def727f9acb1b49f720fe9f323e8c21ecb6cce4",
+      "equal": true
+    },
+    {
+      "path": "tools/project.py",
+      "sha256": "273691216db868456125a1114dc41f7a9e8b6d9e540818ae4bf67ce20a779116",
+      "equal": true
+    },
+    {
+      "path": "tools/run-ci-simulator.sh",
+      "sha256": "e5d19718b812d9ef8fa3ea953626dcf21978205a5933934525da1456d6b496b5",
+      "equal": true
+    },
+    {
+      "path": "tools/setup-macos.sh",
+      "sha256": "952cdabfeca229df77baceeb92187a810c092f05fc4fb902fd6725e84c7cfa52",
+      "equal": true
+    },
+    {
+      "path": "tools/test-local.py",
+      "sha256": "9ccf095682376693d8b5922e7a299d29dcc82daa5147b7bbeaf0d80597f2be31",
+      "equal": true
+    },
+    {
+      "path": "tools/verify-dist.py",
+      "sha256": "4e4c27907ae48a69fc886e277ea0ceffba72f21aecb1052e315fe1a492bade24",
+      "equal": true
+    },
+    {
+      "path": "tools/verify.py",
+      "sha256": "902a80861ce1a87e1ca72f0dbe598750f316ca37dd9550a756cc90aa7ab8cecd",
+      "equal": true
+    }
+  ],
+  "allOriginBytesMatchZIP": true,
+  "vendor": [
+    {
+      "path": "Vendor/Theseus/LICENSE",
+      "sha256": "8fc0715d615ed988ca4bf59edf6d539c0707297f82591dc2fae0171f625065ee",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/NOTICE",
+      "sha256": "1e6cf37ca9a42725299753571fc6cf0de79afe11e4a1c30c613994243c59a39a",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Package.swift",
+      "sha256": "1d21335522851e20770e39b45fd3e449bd85e8d872f25a30d51aad38045182a0",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Animation/TheseusGestureDeformer.swift",
+      "sha256": "a16d8479c307e32e2efbcd70807509371a92d416c3010b2486c002643ae36b09",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Animation/TheseusStretchAnimator.swift",
+      "sha256": "203f4f8371b5d60b73350f472ec11d294e8b1cb56b75c43c195a2f370d8d6fb5",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Components/TheseusLensMaterial.swift",
+      "sha256": "b4eb6a23336e02a51b87d63559e81c33d5eee6d192b5d03788218ed61a5c1d6c",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Components/TheseusSlider.swift",
+      "sha256": "7496c9c5ea03a681e0b6b3eda8b36a53c1832a14a2823cf2beaa5939656bab5d",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Components/TheseusTabBar.swift",
+      "sha256": "20e29ef46313b5a96daea9b1146ce7726a392a91795c1d574b998fe22509d921",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusCapability.swift",
+      "sha256": "c90c0f9364d2de1d97ded5716160675ae7837e0b985037922798a0ad8aa6bf68",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusConfiguration.swift",
+      "sha256": "62b89b0b63f441c4d0f0424e00941483b2e0ec6f76ca90a60cda37414abe47fc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusMaterialModel.swift",
+      "sha256": "4d752fb410eb5635bc62872938dc39ef8bd5eac95c906c6586297e38fb736b96",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusSettings.swift",
+      "sha256": "b85bf9601ba564a2e796b3cac32595f1174753affecf59fa29cc4260841e75b4",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Core/TheseusView.swift",
+      "sha256": "569124416f8adbc03375062573d27d3d11335868d675f8222234efd47129ac24",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/CapsuleEnds.swift",
+      "sha256": "0e7845ef0623adaac9564ac80d82fa6ca2210900c634659329ae87cfeef7d669",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/DisplayLinkDriver.swift",
+      "sha256": "7709eef8fbf779729c30d03f55d8e5a62af3ea92e15ecbb2b0c957ae829a7ac0",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/FlexGlow.swift",
+      "sha256": "99eafad9e524459b30c2a403b5090cf9e085087da1f53ce0f1768cbe460d9fbc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/GlassKnobShadowView.swift",
+      "sha256": "a0d3c60553a37948e627397ed27718a25c2d81872d0795a44cbe15acd5f66847",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/HapticManager.swift",
+      "sha256": "e6561a60ea1444f16a0b17817dc84d5485405f93c23a8a9cd6c4b84b05b70619",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/KnobGlassMorph.swift",
+      "sha256": "253cfe704ffb474944ef8204ca8e63cc1c4d8fb162bd30091cfe64bf9e37dfde",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/KnobGlassMotion.swift",
+      "sha256": "17c6de06e8ee73545ebb94124a09105c1fc3e22261d0130c7ade962bb547ae7d",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/LayoutTransition.swift",
+      "sha256": "08f1263fd2c7953a0594774e516623e827881b725b611885873e6c44e6182663",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/LensMorph.swift",
+      "sha256": "6ca480798ac1ead683b86f554fcd4700dbff917fb246d1a6da1121e6202dc243",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/NativeLens26.swift",
+      "sha256": "0334808ec427bac9ad443c178630adf8b36f8ea42d3fe40ea6cc4b90410462d9",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/PixelAlignment.swift",
+      "sha256": "d2c40495f33ad0ba3b0092142c6a66274bf8a931a25eca0502a834b9686478d9",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Internal/SimpleLayer.swift",
+      "sha256": "4541cdb03ff41f8ff42c6c91d4a8547a22e33a1add9bc6dea3c5f12e69cb81fc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/BackgroundCaptureDraw.swift",
+      "sha256": "adc48d72a6dd63fca5285e19b6d575a540254c3a756e1d9735b885b8f3614465",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/BlurKernelCalculator.swift",
+      "sha256": "c27721d6daa4aae7b16188405d99e2c7e197b335fdf69cde97213ded29a05ff4",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/CaptureCompensation.swift",
+      "sha256": "d6b79de21e7ef1dce05401ba0417de00f174242c909759b03781e0d07c874eff",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/CaptureEdges.swift",
+      "sha256": "16161b5857834e4502b61c2a598ffd0c93cef157bff658f414985386687a1754",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/MetalContext.swift",
+      "sha256": "7fb249905c5317ca14caf8c9bf734f73d03ab81a7634c47731f06cc0b391c2e3",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/ShaderTypes.swift",
+      "sha256": "f2d7f4514839afbf54c7f72bfb4dbcb867046d614311be1b547a090e83a6ed23",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/TheseusRenderer.swift",
+      "sha256": "cba7c8ff8ef15c2db1b2230980f0bd07a7e9eda45cf482765cd7eb23a7a505fa",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/TheseusTextureCache.swift",
+      "sha256": "ade49a6cdf128b9999e9fc484feb9eb8d4907c4f7dac85fc56c23dec5edb86d5",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/ViewLayerCapture.swift",
+      "sha256": "137489e6e8bc6a12779e797a39b70d89f8efc11b6b78b8f7c890ee16c3e4ec38",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Rendering/VisualEffectFallback.swift",
+      "sha256": "e3d562950a99eea6070687dbf5bff6a4ec8a30f383f7f8d9bfa29ad95f4e57e0",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/Sources/Theseus/Shaders/TheseusShaders.metal",
+      "sha256": "608b0a6dd118a035c72c84009b56233d69e42b3020e95e9b184e72bf250db3fd",
+      "equal": true
+    },
+    {
+      "path": "Vendor/Theseus/UPSTREAM.json",
+      "sha256": "a14f71c0375dfb0de40c153064556adea719c3ccc03945ac000c9fd7399587cc",
+      "equal": true
+    },
+    {
+      "path": "Vendor/manifest.json",
+      "sha256": "95ec639a635dfb010bda7ec0a605931b722b94629266865147e7ea75c96839d4",
+      "equal": true
+    }
+  ],
+  "allVendorBytesMatch": true,
+  "backboard": [
+    {
+      "path": "backboard/Filter.plist",
+      "baselineSHA256": "1480f0ce823af1e91d86e5c574bcdeef8142490774ce5873497df822d49ff644",
+      "actualSHA256": "1480f0ce823af1e91d86e5c574bcdeef8142490774ce5873497df822d49ff644",
+      "prefixNormalizedEqual": true,
+      "diff": "evidence/Filter.plist.diff"
+    },
+    {
+      "path": "backboard/GFBackboardRegister.mm",
+      "baselineSHA256": "4509b71b439e874d92d5bf078c88e42e036c7d978941f88ee938d293f54ecfa8",
+      "actualSHA256": "085a4948e8daa87b4fbf2b88a067b3215387cb8a75add8a4a697758484d8203b",
+      "prefixNormalizedEqual": false,
+      "diff": "evidence/GFBackboardRegister.mm.diff"
+    },
+    {
+      "path": "backboard/GFBackboardRender.h",
+      "baselineSHA256": "e564c8c15ba0b24e6f291f119342220f6a434bbb5b682b01014b787a6ef688a5",
+      "actualSHA256": "45374a86579aea056f26ee7c74e83cd669992d8a87ce7e741ce061df19f38946",
+      "prefixNormalizedEqual": false,
+      "diff": "evidence/GFBackboardRender.h.diff"
+    },
+    {
+      "path": "backboard/GFBackboardRender.mm",
+      "baselineSHA256": "599ae3c94d6e99c787b5a85b5b35138e2937d46b9f009127290ec072803c2a2a",
+      "actualSHA256": "77522002f910539d31a1e980d82c1665a0ace03fb32fc7c010a9055c8c7e7e03",
+      "prefixNormalizedEqual": false,
+      "diff": "evidence/GFBackboardRender.mm.diff"
+    },
+    {
+      "path": "backboard/GFBackboardResolver.h",
+      "baselineSHA256": "95bd1d8a03d5fba47c78491dad963d008306cdce9c4605de989d6718ba18b1cb",
+      "actualSHA256": "ce603f6a86c75e9efda245367d77dee6fcfbd20b0337b16d1f7fcc127c81c6c6",
+      "prefixNormalizedEqual": true,
+      "diff": "evidence/GFBackboardResolver.h.diff"
+    },
+    {
+      "path": "backboard/GFBackboardResolver.mm",
+      "baselineSHA256": "39d55f3ccdbaa77ef1465bf22ad7bc3b939fa0c8afe5c88da93eed9b6316ae74",
+      "actualSHA256": "c4fb53345931f8eafedc355357a776f9732d2424f28b55b4f39b1f1b825b3565",
+      "prefixNormalizedEqual": true,
+      "diff": "evidence/GFBackboardResolver.mm.diff"
+    },
+    {
+      "path": "backboard/GFTheseusClearRenderer.h",
+      "baselineSHA256": "809d9c8ff7ca91f36a56ccc0334c78045cdf4e65d598fb2818603411b976d9a0",
+      "actualSHA256": "193fc79d90018dad6eb5233361365daffcb5f96806fe1565c6a24e4f76971e84",
+      "prefixNormalizedEqual": false,
+      "diff": "evidence/GFTheseusClearRenderer.h.diff"
+    },
+    {
+      "path": "backboard/GFTheseusClearRenderer.mm",
+      "baselineSHA256": "42645edbd9d649fa849858dea355491e1b5f9563a4d6a341ad7d5d0eba28d641",
+      "actualSHA256": "5c5539e29f0956727872cd161564d7dc42805a8d11002b856ac23e1d86599e4c",
+      "prefixNormalizedEqual": false,
+      "diff": "evidence/GFTheseusClearRenderer.mm.diff"
+    }
+  ],
+  "built": false
+}
