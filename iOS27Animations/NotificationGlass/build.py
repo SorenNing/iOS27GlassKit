@@ -39,11 +39,12 @@ def main():
 
     sdk = subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], text=True).strip()
     tool = lambda name: ['xcrun', '--sdk', 'iphoneos', name]
-    target = ['-target', f'{arch}-apple-ios17.0', '-isysroot', sdk]
+    target = ['-target', f'{arch}-apple-ios16.0', '-isysroot', sdk]
 
     cxx_flags = ['-O2', '-fPIC', '-fblocks', '-fobjc-arc', '-std=c++17', '-Wall', '-Wextra', '-Werror']
     link_flags = ['-dynamiclib', '-lc++', '-Wl,-undefined,error', '-Wl,-twolevel_namespace']
     if args.scheme == 'roothide':
+        cxx_flags.append('-fno-ptrauth-objc-class-ro')
         link_flags += ['-L' + str(HERE / 'stubs'), '-Wl,-needed-lroothide']
 
     def run(cmd):
