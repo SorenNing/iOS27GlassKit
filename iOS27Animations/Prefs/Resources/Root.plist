@@ -204,6 +204,30 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用通知液态玻璃</string>
+			<key>key</key>
+			<string>NotificationGlassEnabled</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>I27NotificationGlassPage</string>
+			<key>isController</key>
+			<true/>
+			<key>label</key>
+			<string>通知液态玻璃设置</string>
+			<key>plist</key>
+			<string>NotificationGlass</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>

@@ -151,6 +151,19 @@ static void CG27ApplySliderTint(UIView *view) {
             (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
         return;
     }
+    if ([key isEqualToString:@"NotificationGlassEnabled"] &&
+        [[specifier propertyForKey:@"defaults"] isEqualToString:kCG27Domain]) {
+        BOOL enabled = [value boolValue];
+        CFPreferencesSetAppValue(CFSTR("NotificationGlassEnabled"),
+            enabled ? kCFBooleanTrue : kCFBooleanFalse, (__bridge CFStringRef)kCG27Domain);
+        CFPreferencesAppSynchronize((__bridge CFStringRef)kCG27Domain);
+        NSUserDefaults *ln = [[NSUserDefaults alloc] initWithSuiteName:@"com.ning.liquidnotification"];
+        [ln setBool:enabled forKey:@"Enabled"];
+        [ln synchronize];
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+            CFSTR("com.ning.liquidnotification/changed"), NULL, NULL, YES);
+        return;
+    }
     if ([key isEqualToString:@"BannerAnimationEnabled"] || [key hasPrefix:@"Banner"]) {
         CFPreferencesAppSynchronize((__bridge CFStringRef)kCG27Domain);
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
@@ -255,6 +268,11 @@ static void CG27ApplySliderTint(UIView *view) {
         NSLog(@"[iOS27SystemGlass] Reset publish failed: %@:%ld", sgError.domain, (long)sgError.code);
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
         I27LD_CHANGED, NULL, NULL, YES);
+    NSUserDefaults *ln = [[NSUserDefaults alloc] initWithSuiteName:@"com.ning.liquidnotification"];
+    [ln removePersistentDomainForName:@"com.ning.liquidnotification"];
+    [ln synchronize];
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+        CFSTR("com.ning.liquidnotification/changed"), NULL, NULL, YES);
     NSError *tabBarError = nil;
     if (!CG27TBPublishConfig(CG27TBDefaultConfig(), &tabBarError))
         NSLog(@"[iOS27TabBar] Reset publish failed: %@:%ld", tabBarError.domain, (long)tabBarError.code);

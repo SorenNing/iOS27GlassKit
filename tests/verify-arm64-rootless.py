@@ -61,13 +61,13 @@ with tempfile.TemporaryDirectory(prefix='ios27-arm64-verify-') as tmp:
     prefs = dest / 'var/jb/Library/PreferenceBundles/iOS2627AnimsPrefs.bundle'
     main = dest / 'var/jb/Library/MobileSubstrate/DynamicLibraries/iOS2627Anims.dylib'
     media_lib = dest / 'var/jb/Library/MobileSubstrate/DynamicLibraries/LiquidFlashlight27Media.dylib'
-    desktop_bins = tuple(dest / ('var/jb/Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard'))
+    desktop_bins = tuple(dest / ('var/jb/Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard', 'LiquidNotification', 'LiquidNotificationBackboard'))
     app = prefs / 'iOS2627AnimsPrefs'
     lf_bundle = dest / 'var/jb/Library/Application Support/iOS27Animations/LiquidFlashlight27.bundle'
     tb_bundle = dest / 'var/jb/Library/Application Support/iOS27Animations/TabBarResources.bundle'
-    assert main.is_file() and media_lib.is_file() and app.is_file() and (tb_bundle / 'default.metallib').stat().st_size > 1000
+    assert main.is_file() and media_lib.is_file() and app.is_file() and all(b.is_file() for b in desktop_bins) and (tb_bundle / 'default.metallib').stat().st_size > 1000
     assert (lf_bundle / 'Flashlight-Dynamic.ca/main.caml').is_file()
-    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass'):
+    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'NotificationGlass'):
         assert (prefs / (page + '.plist')).is_file()
         assert (prefs / 'zh-Hans.lproj' / (page + '.strings')).is_file()
     def slices(binary, expected_subs=(0,)):

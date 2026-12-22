@@ -265,6 +265,11 @@ static void restoreNavGS(UIView *owner){
             }
         }
     }
+    if([owner isKindOfClass:UINavigationBar.class]){
+        for(UIView *sub in owner.subviews){
+            if(sub.layer.zPosition==1.0)sub.layer.zPosition=0.0;
+        }
+    }
     if([owner isKindOfClass:UINavigationBar.class] || [owner isKindOfClass:UIToolbar.class])gsNavRestoreLabelColorGS(owner,1);
     objc_setAssociatedObject(owner,&navStateKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
@@ -318,10 +323,18 @@ static void gsEnforceNavPillsHostOrderGS(UINavigationBar *bar){
         }
     }
     if(hIdx==NSNotFound)return;
+    // Always keep foreground subviews strictly above GSUNavPillsHost in CoreAnimation
+    // via zPosition (zero layout/subview churn, immune to UIKit _enforceLayoutOrdering).
+    if(host.layer.zPosition!=0.0)host.layer.zPosition=0.0;
+    for(UIView *s in subs){
+        if(s==host)continue;
+        if(bgCls && [s isKindOfClass:bgCls])continue;
+        if(s.layer.zPosition<1.0)s.layer.zPosition=1.0;
+    }
     BOOL needBelowFg=(firstFg && hIdx>firstFgIdx);
     BOOL needAboveBg=(!needBelowFg && barBg && hIdx<bgIdx && (firstFgIdx==NSNotFound || bgIdx<firstFgIdx));
     if(!needBelowFg && !needAboveBg)return;
-    if(!gsCircuitCheckGS(bar,&navOrderBreakerKey,24,1.0,@"nav-order"))return;
+    if(!gsCircuitCheckGS(bar,&navOrderBreakerKey,60,1.0,@"nav-order"))return;
     gNavEnforcingHostOrder=YES;
     [UIView performWithoutAnimation:^{
         if(needBelowFg)[bar insertSubview:host belowSubview:firstFg];

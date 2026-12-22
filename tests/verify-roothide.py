@@ -61,10 +61,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not any(x.startswith('var/jb/') for x in files), files
     lib = d / 'Library/MobileSubstrate/DynamicLibraries/iOS2627Anims.dylib'
     media_lib = d / 'Library/MobileSubstrate/DynamicLibraries/LiquidFlashlight27Media.dylib'
-    desktop_bins = tuple(d / ('Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard'))
+    desktop_bins = tuple(d / ('Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard', 'LiquidNotification', 'LiquidNotificationBackboard'))
     prefs = d / 'Library/PreferenceBundles/iOS2627AnimsPrefs.bundle'
     app = prefs / 'iOS2627AnimsPrefs'
     assert lib.is_file() and media_lib.is_file() and app.is_file()
+    assert all(b.is_file() for b in desktop_bins), desktop_bins
     assert plistlib.loads((d / 'Library/MobileSubstrate/DynamicLibraries/LiquidFlashlight27Media.plist').read_bytes()) == {'Filter': {'Executables': ['mediaserverd', 'cameracaptured']}}
     lf_bundle = d / 'Library/Application Support/iOS27Animations/LiquidFlashlight27.bundle'
     assert (lf_bundle / 'Flashlight-Dynamic.ca/main.caml').is_file()
@@ -76,7 +77,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (d / 'usr/share/doc/com.ning.ios2627anims/GlassSystemUI' / name).is_file()
     entry = plistlib.loads((d / 'Library/PreferenceLoader/Preferences/iOS2627AnimsPrefs.plist').read_bytes())['entry']
     assert entry['icon'] == 'icon.png' and entry['isController'] is True
-    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation'):
+    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation', 'NotificationGlass'):
         assert (prefs / (page + '.plist')).is_file()
         assert (prefs / 'zh-Hans.lproj' / (page + '.strings')).is_file()
     prefs_info = plistlib.loads((prefs / 'Info.plist').read_bytes())

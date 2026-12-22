@@ -1774,13 +1774,18 @@ def _apply_desktop_folder_fixes(folder):
         '        UIView *currentBg = ((id(*)(id,SEL))objc_msgSend)(s, bgGet);\n'
         '        Class matCls = GFMaterialClass();\n'
         '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]));',
-        '    if (s && state && !gI27LDOwnBgSwap && s.window && GFEnabled() &&\n'
+        '    if (s && state && !gI27LDOwnBgSwap && GFEnabled() &&\n'
         '        state.ownedSmallBackdropView &&\n'
         '        GFSmallFolderSupportsBackgroundView(s.class)) {\n'
         '        SEL bgGet = GFBackgroundViewSelector();\n'
         '        UIView *currentBg = ((id(*)(id,SEL))objc_msgSend)(s, bgGet);\n'
         '        Class matCls = GFMaterialClass();\n'
         '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]) || [bgView isKindOfClass:UIImageView.class]);',
+    )
+    folder = replace_once(
+        folder,
+        '    BOOL dark=view.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark;',
+        '    BOOL dark=((view.window ? view.window.traitCollection : view.traitCollection).userInterfaceStyle==UIUserInterfaceStyleDark);',
     )
     folder = replace_once(
         folder,

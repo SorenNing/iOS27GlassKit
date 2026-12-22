@@ -41,6 +41,10 @@ banner_toggle = {'cell':'PSSwitchCell','label':'启用通知横幅动画','key':
                  'PostNotification':'com.ning.ios2627anims/changed'}
 banner_link = {'cell':'PSLinkCell','detail':'CG27PageController','isController':True,
                'label':'通知横幅动画','plist':'BannerAnimation'}
+notif_glass_toggle = {'cell':'PSSwitchCell','label':'启用通知液态玻璃','key':'NotificationGlassEnabled',
+                      'defaults':'com.ning.ios2627anims','default':False}
+notif_glass_link = {'cell':'PSLinkCell','detail':'I27NotificationGlassPage','isController':True,
+                    'label':'通知液态玻璃设置','plist':'NotificationGlass'}
 main['items'] = [
     {'cell':'PSGroupCell'},
     desktop_toggle, tabbar_toggle, tabbar_search_toggle, tabbar_adaptive_toggle, tabbar_hidden_link,
@@ -50,7 +54,7 @@ main['items'] = [
     {'cell': 'PSLinkCell', 'detail': 'I27Glass3DPage', 'isController': True, 'label': '3D玻璃设置', 'plist': 'Glass3D'},
     {'cell': 'PSSwitchCell', 'label': '启用弹窗玻璃', 'key': 'PopupGlassEnabled', 'defaults': 'com.ning.ios2627anims', 'default': False},
     {'cell': 'PSLinkCell', 'detail': 'I27PopupGlassPage', 'isController': True, 'label': '弹窗玻璃设置', 'plist': 'PopupGlass'},
-    glass_edit_menu_toggle, system_glass_toggle, system_glass_link, banner_toggle, banner_link,
+    glass_edit_menu_toggle, system_glass_toggle, system_glass_link, banner_toggle, banner_link, notif_glass_toggle, notif_glass_link,
     {'cell':'PSGroupCell'},
     next(x for x in rows if x.get('action') == 'resetSettings'),
     next(x for x in rows if x.get('action') == 'respring'),

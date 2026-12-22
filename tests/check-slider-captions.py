@@ -8,6 +8,7 @@ RES=ROOT/'iOS27Animations/Prefs/Resources'
 expected = {
     'BannerAnimation': ['BannerElasticity', 'BannerTransitionScale', 'BannerDwellScale'],
     'Glass3D': ['CornerRadius', 'Transparency'],
+    'NotificationGlass': ['MilkyOpacity', 'JellyStrength', 'RefractionStrength', 'BlurStrength', 'RimDarkness'],
     'PopupGlass': ['CornerRadius','RimGlow','RimShade','CardShadow','GlassTransparency'],
 }
 seen = {}

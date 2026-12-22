@@ -13,7 +13,7 @@ assert control['Package'] == NEW
 assert control['Name'] == 'iOS27features'
 assert control['Author'] == 'Ning' and control['Maintainer'] == 'Ning'
 expected_arch = os.environ.get('PACKAGE_ARCH', 'iphoneos-arm64e')
-expected_ver = os.environ.get('PACKAGE_VERSION', '1.0.12')
+expected_ver = os.environ.get('PACKAGE_VERSION', '1.0.13')
 assert control['Version'] == expected_ver and control['Architecture'] == expected_arch
 assert 'firmware (>= 16.0)' in control['Depends']
 assert {'com.banshengnianhua.theseusmenu', 'com.ning.theseusmenu'} <= set(control['Conflicts'].split(', '))
@@ -32,7 +32,7 @@ for page in ('Root',):
     for row in rows:
         if 'key' in row:
             assert row['defaults'] == NEW
-            if row['key'] in ('LiquidDesktopEnabled', 'GlassEditMenuEnabled', 'Glass3DEnabled', 'PopupGlassEnabled', 'SystemGlassEnabled'):
+            if row['key'] in ('LiquidDesktopEnabled', 'GlassEditMenuEnabled', 'Glass3DEnabled', 'PopupGlassEnabled', 'SystemGlassEnabled', 'NotificationGlassEnabled'):
                 assert 'PostNotification' not in row, 'Controller-only notification must not be duplicated'
             else:
                 assert row['PostNotification'] == NEW + '/changed'

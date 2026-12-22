@@ -5,7 +5,7 @@ import plistlib
 root = Path(__file__).resolve().parents[1]
 res = root / 'iOS27Animations/Prefs/Resources'
 pages = {name: plistlib.loads((res / (name + '.plist')).read_bytes())
-         for name in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation')}
+         for name in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation', 'NotificationGlass')}
 rows = pages['Root']['items']
 
 groups = [[]]
@@ -18,11 +18,11 @@ for row in rows:
 
 assert groups == [
     ['LiquidDesktopEnabled', 'TabBarEnabled', 'TabBarStandaloneSearchEnabled', 'TabBarAdaptiveWidthEnabled', 'TabBarHiddenTabs'],
-    ['Flashlight27Enabled', 'Glass3DEnabled', 'Glass3D', 'PopupGlassEnabled', 'PopupGlass', 'GlassEditMenuEnabled', 'SystemGlassEnabled', 'SystemGlass', 'BannerAnimationEnabled', 'BannerAnimation'],
+    ['Flashlight27Enabled', 'Glass3DEnabled', 'Glass3D', 'PopupGlassEnabled', 'PopupGlass', 'GlassEditMenuEnabled', 'SystemGlassEnabled', 'SystemGlass', 'BannerAnimationEnabled', 'BannerAnimation', 'NotificationGlassEnabled', 'NotificationGlass'],
     ['resetSettings', 'respring'],
 ], groups
 
-for title, plist in (('隐藏底栏冗余按钮', 'TabBarHiddenTabs'), ('3D玻璃设置', 'Glass3D'), ('弹窗玻璃设置', 'PopupGlass'), ('系统全局玻璃设置', 'SystemGlass'), ('通知横幅动画', 'BannerAnimation')):
+for title, plist in (('隐藏底栏冗余按钮', 'TabBarHiddenTabs'), ('3D玻璃设置', 'Glass3D'), ('弹窗玻璃设置', 'PopupGlass'), ('系统全局玻璃设置', 'SystemGlass'), ('通知横幅动画', 'BannerAnimation'), ('通知液态玻璃设置', 'NotificationGlass')):
     assert any(x.get('label') == title and x.get('plist') == plist for x in rows), (title, plist)
 
 for name, page in pages.items():
