@@ -5,8 +5,9 @@ INSTALL_TARGET_PROCESSES = SpringBoard
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = iOS2627Anims
 TABBAR_DIR = TabBarFeature
+BANNER_DIR = BannerFeature
 FLASHLIGHT_GEN_DIR = FlashlightFeature/Generated
-iOS2627Anims_FILES = $(wildcard $(TABBAR_DIR)/Generated/I27TB_*.m) FlashlightFeature/FlashlightIntegration.mm $(wildcard $(FLASHLIGHT_GEN_DIR)/frontend/*.mm) $(FLASHLIGHT_GEN_DIR)/integration/LF27Integration.mm $(FLASHLIGHT_GEN_DIR)/backend/LF27TorchBridge.mm $(FLASHLIGHT_GEN_DIR)/backend/LF27BackendCore.c $(FLASHLIGHT_GEN_DIR)/backend/LF27BeamProtocol.c
+iOS2627Anims_FILES = $(wildcard $(TABBAR_DIR)/Generated/I27TB_*.m) $(BANNER_DIR)/NB27Banner.m $(BANNER_DIR)/NB27Compact.m FlashlightFeature/FlashlightIntegration.mm $(wildcard $(FLASHLIGHT_GEN_DIR)/frontend/*.mm) $(FLASHLIGHT_GEN_DIR)/integration/LF27Integration.mm $(FLASHLIGHT_GEN_DIR)/backend/LF27TorchBridge.mm $(FLASHLIGHT_GEN_DIR)/backend/LF27BackendCore.c $(FLASHLIGHT_GEN_DIR)/backend/LF27BeamProtocol.c
 iOS2627Anims_FILES += GlassEditMenu/Gate.m GlassEditMenu/Runtime/I27EMRuntime.m
 iOS2627Anims_SWIFT_FILES = $(wildcard $(TABBAR_DIR)/Generated/I27TB_*.swift) GlassEditMenu/Runtime/I27EMMenuBridge.swift GlassEditMenu/Runtime/I27EMMenuGlassPlatterView.swift
 iOS2627Anims_FILES += GlassExtras/MenuEntry.mm GlassExtras/PopupRuntime.m GlassExtras/Integrated/LiquidAlert/LiquidAlertGlassView.m GlassExtras/Integrated/LiquidAlert/Tweak.m SystemGlass/GSMain.mm

@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (d / 'usr/share/doc/com.ning.ios2627anims/GlassSystemUI' / name).is_file()
     entry = plistlib.loads((d / 'Library/PreferenceLoader/Preferences/iOS2627AnimsPrefs.plist').read_bytes())['entry']
     assert entry['icon'] == 'icon.png' and entry['isController'] is True
-    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass'):
+    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation'):
         assert (prefs / (page + '.plist')).is_file()
         assert (prefs / 'zh-Hans.lproj' / (page + '.strings')).is_file()
     prefs_info = plistlib.loads((prefs / 'Info.plist').read_bytes())

@@ -151,6 +151,12 @@ static void CG27ApplySliderTint(UIView *view) {
             (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
         return;
     }
+    if ([key isEqualToString:@"BannerAnimationEnabled"] || [key hasPrefix:@"Banner"]) {
+        CFPreferencesAppSynchronize((__bridge CFStringRef)kCG27Domain);
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+            (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
+        return;
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -211,24 +217,14 @@ static void CG27ApplySliderTint(UIView *view) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 128)];
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 76)];
     UILabel *title = [UILabel new];
     title.text = @"iOS27features";
     title.font = [UIFont systemFontOfSize:30 weight:UIFontWeightBold];
     title.translatesAutoresizingMaskIntoConstraints = NO;
     [header addSubview:title];
-    UILabel *thanks = [UILabel new];
-    thanks.text = @"感谢「半生年华」https://abc07968695-a11y.github.io/Sileo/\n感谢「ba31k」提供部分源码https://repo.ba31k.com/";
-    thanks.font = [UIFont systemFontOfSize:11.0 weight:UIFontWeightRegular];
-    thanks.textColor = UIColor.secondaryLabelColor;
-    thanks.textAlignment = NSTextAlignmentCenter;
-    thanks.numberOfLines = 2;
-    thanks.translatesAutoresizingMaskIntoConstraints = NO;
-    [header addSubview:thanks];
     [title.centerXAnchor constraintEqualToAnchor:header.centerXAnchor].active = YES;
-    [title.topAnchor constraintEqualToAnchor:header.topAnchor constant:24].active = YES;
-    [thanks.centerXAnchor constraintEqualToAnchor:header.centerXAnchor].active = YES;
-    [thanks.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:8].active = YES;
+    [title.centerYAnchor constraintEqualToAnchor:header.centerYAnchor].active = YES;
     self.table.tableHeaderView = header;
 }
 
