@@ -699,7 +699,7 @@
     "Sources/NativeGeometry.h": "a084b3fd376af8a69c7a36b43c22874a3159d9f0fd329fdf8a83ca562af1036f",
     "Sources/TabBarIntegration.h": "34c146cccd17359eecf7d98ae4cc38a41a51f1e3be237295f03083d6be271f89",
     "Sources/TabBarIntegration.m": "ef3a7e178b5e3107e349c3739411c333b73e23056bcd17c8bcb593df2bd1d316",
-    "Sources/TabPresentation.swift": "b260bb5960fbf32da835568aa39c6b156ef961e91c1c0c5158c77a665a135f0d",
+    "Sources/TabPresentation.swift": "6f74c4487facaca9883ef8c998abd0047d5ed6461fe2020dd35ef22f200f139d",
     "Upstream/.github/workflows/build.yml": "4b4c4d9c1e6af69ff6e5f08817d407f563a261ca8b8665eecca948b6a424987e",
     "Upstream/.gitignore": "37e27cee468cb5cf8f3e711dc2db0a8d2be6aca58ac5a59dfdf848b9b304b10d",
     "Upstream/README.md": "a98846bd4b1fa3dd6acf7ffdbaaf20af315cecdc5ee64ca812cb6fdda308dbcf",
@@ -764,7 +764,7 @@
     "source-manifest.json": "59c54e85540260ad1cd9bb0a82574bdca5b08aaaa9509963a47052cef5245889",
     "tools/check_source.py": "8d8641dd765626c64f0169f4aca0fb339e86cbbd3baad69b467a5a945519d8a4",
     "tools/prepare_resources.py": "6e35eb36c9f0e7be5e6787eb9dc218c7a793bfb05ff8308d635bcb66529c6a08",
-    "tools/prepare_sources.py": "2e8d9f78ea7a0ddedfb9ddf3fe38c7377c0bcd79b57a3f1df6d3847b08ea389b",
+    "tools/prepare_sources.py": "eb1e87806ec6e582756fcaf3f66769393e37bb81d2e9d75dffa4dd1ff6d0d54f",
     "tools/source_tools.py": "f8143c4c23792b5d739e2964672418fd0913ff8f6825f1cbc02da8cebc913427"
   },
   "namespace": "I27TB",

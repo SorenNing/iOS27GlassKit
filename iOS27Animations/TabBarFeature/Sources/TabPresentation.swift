@@ -82,7 +82,7 @@ struct NGTabAppearanceGate {
 // Outer platter geometry stays fixed. Its ends receive the same 4 pt gap
 // as the gap between adjacent capsule positions.
 enum NGTabPresentation {
-    static let appearanceDuration: TimeInterval = 0
+    static let appearanceDuration: TimeInterval = 0.15
     private static let gap: CGFloat = 4
 
     static func pixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {

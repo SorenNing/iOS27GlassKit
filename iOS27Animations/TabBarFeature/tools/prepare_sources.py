@@ -41,7 +41,10 @@ def build_plan():
     result = {}
     foreign_members = {name for _, name in extensions}
     for name, text in sorted(swift.items()):
-        result['I27TB_' + name] = rewrite(text, mapping, foreign_members=foreign_members).encode()
+        out = rewrite(text, mapping, foreign_members=foreign_members)
+        if name == 'TabPresentation.swift':
+            out = out.replace('appearanceDuration: TimeInterval = 0.15', 'appearanceDuration: TimeInterval = 0', 1)
+        result['I27TB_' + name] = out.encode()
     for name, text in sorted(objc.items()):
         text = rewrite(text, mapping, swift=False)
         text = align_includes(text, names)
