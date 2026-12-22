@@ -222,6 +222,14 @@ static UIImage *NGCustomApplyImageRenderingMode(UIImage *image, BOOL forceTempla
 static NSString *NGCustomCleanA11yTitle(NSString *raw);
 static NSString *NGCustomButtonTitle(UIView *control, NSString *badgeValue);
 static NSString *NGCustomBadgeValue(UIView *control);
+static NSString *NGExtractBadgeTextFromView(UIView *badgeView);
+static NSString *NGWeChatBadgeValueInBar(UIView *bar, UIView *control);
+static void NGWeChatNotifyBarForBadgeView(UIView *badgeView);
+static void NGWeChatBadgeLayout(UIView *badge, SEL cmd);
+static void NGWeChatBadgeDidMoveToWindow(UIView *badge, SEL cmd);
+static void NGWeChatBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
+static void NGWeChatBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static void NGInstallWeChatBadgeHooks(void);
 static UILabel *NGCustomPrimaryTitleLabel(UIView *control, NSString *badgeValue);
 static BOOL NGCustomViewHasSelectedFlag(UIView *view);
 static NSInteger NGCustomSelectedIndex(UIView *bar, NSArray<UIView *> *controls);
@@ -2424,6 +2432,8 @@ NSString *NGSystemTabBadgeValue(UIView *bar, UIView *control, NSInteger index) {
     }
     if (NSClassFromString(@"MMTabBar") != nil && control) {
         NSString *wcBadge = NGCustomBadgeValue(control);
+        if (wcBadge.length > 0) return wcBadge;
+        wcBadge = NGWeChatBadgeValueInBar(bar, control);
         if (wcBadge.length > 0) return wcBadge;
     }
     if (!NGSystemTabIsQQHost() || !control) return nil;
@@ -8557,6 +8567,120 @@ BOOL NGSystemTabShouldHideSlot(UIView *bar, UIView *control, UITabBarItem * _Nul
     }
 }
 
+static NSString *NGExtractBadgeTextFromView(UIView *badgeView) {
+    if (!badgeView || badgeView.hidden || badgeView.alpha <= 0.01) return nil;
+    NSMutableArray<UIView *> *q = [NSMutableArray arrayWithObject:badgeView];
+    for (NSUInteger i = 0; i < q.count && i < 24; ++i) {
+        UIView *cur = q[i];
+        if (cur.hidden || cur.alpha <= 0.01) continue;
+        if ([cur isKindOfClass:UILabel.class]) {
+            NSString *t = [((UILabel *)cur).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (t.length > 0 && t.length <= 6) return t;
+        } else if ([cur isKindOfClass:UIButton.class]) {
+            NSString *t = [[((UIButton *)cur) titleForState:UIControlStateNormal] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (t.length > 0 && t.length <= 6) return t;
+        }
+        if (q.count + cur.subviews.count <= 24) [q addObjectsFromArray:cur.subviews];
+    }
+    return nil;
+}
+
+static NSString *NGWeChatBadgeValueInBar(UIView *bar, UIView *control) {
+    if (!bar || !control || CGRectIsEmpty(control.bounds)) return nil;
+    CGRect cf = [control convertRect:control.bounds toView:bar];
+    CGFloat minX = CGRectGetMinX(cf) - 10.0;
+    CGFloat maxX = CGRectGetMaxX(cf) + 10.0;
+    NSMutableArray<UIView *> *q = [bar.subviews mutableCopy];
+    BOOL sawRedDot = NO;
+    for (NSUInteger i = 0; i < q.count && i < 96; ++i) {
+        UIView *v = q[i];
+        if (v == control || v.hidden || v.alpha <= 0.01 || CGRectIsEmpty(v.bounds)) continue;
+        const char *cname = class_getName(object_getClass(v));
+        BOOL looksBadge = (cname != NULL) &&
+            (strcasestr(cname, "badge") != NULL || strcasestr(cname, "reddot") != NULL ||
+             strcasestr(cname, "unread") != NULL || strcasestr(cname, "remind") != NULL ||
+             strcasestr(cname, "redpoint") != NULL);
+        if (looksBadge) {
+            CGRect vf = [v convertRect:v.bounds toView:bar];
+            CGFloat midX = CGRectGetMidX(vf);
+            if (midX >= minX && midX <= maxX) {
+                NSString *txt = NGExtractBadgeTextFromView(v);
+                if (txt.length > 0) return txt;
+                if (v.bounds.size.width >= 4.0 && v.bounds.size.height >= 4.0 &&
+                    v.bounds.size.width <= 52.0 && v.bounds.size.height <= 28.0) {
+                    sawRedDot = YES;
+                }
+            }
+            continue;
+        }
+        if (q.count + v.subviews.count <= 96) [q addObjectsFromArray:v.subviews];
+    }
+    return sawRedDot ? @"\u200B" : nil;
+}
+
+static BOOL NGWeChatBadgeUpdateQueued = NO;
+static void (*NGOrigWeChatBadgeLayout)(UIView *, SEL);
+static void (*NGOrigWeChatBadgeWindow)(UIView *, SEL);
+static void (*NGOrigWeChatBadgeSetHidden)(UIView *, SEL, BOOL);
+static void (*NGOrigWeChatBadgeSetAlpha)(UIView *, SEL, CGFloat);
+
+static void NGWeChatNotifyBarForBadgeView(UIView *badgeView) {
+    if (!badgeView || !pthread_main_np() || !I27TBIsEnabled() || NGSystemTabIsCapturing()) return;
+    UIView *cur = badgeView.superview;
+    UITabBar *tabBar = nil;
+    for (int depth = 0; cur && depth < 10; ++depth, cur = cur.superview) {
+        if ([cur isKindOfClass:UITabBar.class]) {
+            tabBar = (UITabBar *)cur;
+            break;
+        }
+    }
+    if (!tabBar || ![NGSystemTabsBridge usesOverlay:tabBar]) return;
+    if (NGWeChatBadgeUpdateQueued) return;
+    NGWeChatBadgeUpdateQueued = YES;
+    __weak UITabBar *weakBar = tabBar;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NGWeChatBadgeUpdateQueued = NO;
+        UITabBar *strongBar = weakBar;
+        if (strongBar && I27TBIsEnabled() && !NGSystemTabIsCapturing()) {
+            [NGSystemTabsBridge update:strongBar];
+        }
+    });
+}
+
+static void NGWeChatBadgeLayout(UIView *badge, SEL cmd) {
+    if (NGOrigWeChatBadgeLayout) NGOrigWeChatBadgeLayout(badge, cmd);
+    NGWeChatNotifyBarForBadgeView(badge);
+}
+
+static void NGWeChatBadgeDidMoveToWindow(UIView *badge, SEL cmd) {
+    if (NGOrigWeChatBadgeWindow) NGOrigWeChatBadgeWindow(badge, cmd);
+    NGWeChatNotifyBarForBadgeView(badge);
+}
+
+static void NGWeChatBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden) {
+    BOOL changed = (badge.hidden != hidden);
+    if (NGOrigWeChatBadgeSetHidden) NGOrigWeChatBadgeSetHidden(badge, cmd, hidden);
+    if (changed) NGWeChatNotifyBarForBadgeView(badge);
+}
+
+static void NGWeChatBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha) {
+    BOOL changed = (fabs(badge.alpha - alpha) > 0.01);
+    if (NGOrigWeChatBadgeSetAlpha) NGOrigWeChatBadgeSetAlpha(badge, cmd, alpha);
+    if (changed) NGWeChatNotifyBarForBadgeView(badge);
+}
+
+static void NGInstallWeChatBadgeHooks(void) {
+    static BOOL installed = NO;
+    if (installed) return;
+    Class cls = objc_getClass("MMBadgeView");
+    if (!cls) return;
+    installed = YES;
+    NGInstall(cls, @selector(layoutSubviews), (IMP)NGWeChatBadgeLayout, (IMP *)&NGOrigWeChatBadgeLayout, 2);
+    NGInstall(cls, @selector(didMoveToWindow), (IMP)NGWeChatBadgeDidMoveToWindow, (IMP *)&NGOrigWeChatBadgeWindow, 2);
+    NGInstallArg(cls, @selector(setHidden:), (IMP)NGWeChatBadgeSetHidden, (IMP *)&NGOrigWeChatBadgeSetHidden, @encode(BOOL));
+    NGInstallArg(cls, @selector(setAlpha:), (IMP)NGWeChatBadgeSetAlpha, (IMP *)&NGOrigWeChatBadgeSetAlpha, @encode(CGFloat));
+}
+
 static NSString *NGCustomBadgeValue(UIView *control) {
     if (!control) return nil;
     NSMutableArray<UIView *> *q = [control.subviews mutableCopy];
@@ -8571,19 +8695,11 @@ static NSString *NGCustomBadgeValue(UIView *control) {
              strcasestr(cname, "unread") != NULL || strcasestr(cname, "remind") != NULL ||
              strcasestr(cname, "redpoint") != NULL);
         if (looksBadge) {
-            // Check if badge exposes a visible numeric label inside.
-            if ([v isKindOfClass:UILabel.class]) {
-                NSString *t = [((UILabel *)v).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-                if (t.length > 0 && t.length <= 4) return t;
-            }
-            for (UIView *sub in v.subviews) {
-                if (!sub.hidden && sub.alpha > 0.01 && [sub isKindOfClass:UILabel.class]) {
-                    NSString *t = [((UILabel *)sub).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-                    if (t.length > 0 && t.length <= 4) return t;
-                }
-            }
+            // Check if badge exposes a visible numeric label anywhere inside.
+            NSString *txt = NGExtractBadgeTextFromView(v);
+            if (txt.length > 0) return txt;
             if (v.bounds.size.width >= 4.0 && v.bounds.size.height >= 4.0 &&
-                v.bounds.size.width <= 36.0 && v.bounds.size.height <= 24.0) {
+                v.bounds.size.width <= 52.0 && v.bounds.size.height <= 28.0) {
                 sawRedDot = YES;
             }
             continue;
@@ -9360,8 +9476,19 @@ static void NGCustomBarSetTransform(UIView *bar, SEL cmd, CGAffineTransform tran
 static void NGCustomBarTraitChanged(UIView *bar, SEL cmd, UITraitCollection *prev) {
     IMP orig = NGCustomFindOrigIMP(object_getClass(bar), cmd);
     if (orig) ((void (*)(UIView *, SEL, UITraitCollection *))orig)(bar, cmd, prev);
+    if (!pthread_main_np() || !I27TBIsEnabled() || NGSystemTabIsCapturing()) return;
     if (NGIsBaseBar(bar) && NGSystemTabIsCustomBar(bar)) {
-        NGCustomScheduleBarUpdate(bar);
+        BOOL appearanceChanged = NO;
+        if (@available(iOS 13.0, *)) {
+            appearanceChanged = [bar.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:prev];
+        } else {
+            appearanceChanged = (bar.traitCollection.userInterfaceStyle != prev.userInterfaceStyle);
+        }
+        if (appearanceChanged) {
+            [NGSystemTabsBridge update:bar];
+        } else {
+            NGCustomScheduleBarUpdate(bar);
+        }
     }
 }
 
@@ -9704,6 +9831,7 @@ static void NGInstallAll(void) {
     if (NGSystemTabIsQQHost()) NGInstallQQHooks();
     if (NGSystemTabIsDouyinHost()) NGInstallDouyinHooks();
     if (NGSystemTabIsCustomTargetHost()) NGInstallCustomTargetHooks();
+    NGInstallWeChatBadgeHooks();
     NGSystemTabNote(NGOrigLayout ? @"own-replacement-hooks-installed" : @"layout-hook-rejected", nil);
 }
 

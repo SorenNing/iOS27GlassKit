@@ -288,6 +288,11 @@ public final class I27GSGlassPlatterView: UIView {
     private func applyAppearance() {
         edgeKey = nil
         setNeedsLayout()
+        if window != nil && bounds.width > 2 && bounds.height > 2 {
+            UIView.performWithoutAnimation {
+                self.layoutIfNeeded()
+            }
+        }
     }
 
     public override func didMoveToWindow() {

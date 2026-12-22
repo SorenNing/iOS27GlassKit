@@ -1894,6 +1894,13 @@ static void LAContentChanged(UIAlertController *alert, SEL sel, id value) {
     else if (sel==@selector(preferredContentSizeDidChangeForChildContentContainer:)) original=gContentSizeChanged;
     else if (sel==@selector(traitCollectionDidChange:)) original=gTraitsChanged;
     ((void(*)(id,SEL,id))original)(alert,sel,value);
+    if (sel==@selector(traitCollectionDidChange:)) {
+        LAPresentation *state=objc_getAssociatedObject(alert,&kPresentation);
+        if (state.active && !state.closing && !state.updating) {
+            LAApplyPresentation(alert,YES);
+            return;
+        }
+    }
     LAQueueRefresh(alert);
 }
 

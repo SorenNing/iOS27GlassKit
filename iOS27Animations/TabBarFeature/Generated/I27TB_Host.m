@@ -222,6 +222,14 @@ static UIImage *I27TBCustomApplyImageRenderingMode(UIImage *image, BOOL forceTem
 static NSString *I27TBCustomCleanA11yTitle(NSString *raw);
 static NSString *I27TBCustomButtonTitle(UIView *control, NSString *badgeValue);
 static NSString *I27TBCustomBadgeValue(UIView *control);
+static NSString *I27TBExtractBadgeTextFromView(UIView *badgeView);
+static NSString *I27TBWeChatBadgeValueInBar(UIView *bar, UIView *control);
+static void I27TBWeChatNotifyBarForBadgeView(UIView *badgeView);
+static void I27TBWeChatBadgeLayout(UIView *badge, SEL cmd);
+static void I27TBWeChatBadgeDidMoveToWindow(UIView *badge, SEL cmd);
+static void I27TBWeChatBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
+static void I27TBWeChatBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static void I27TBInstallWeChatBadgeHooks(void);
 static UILabel *I27TBCustomPrimaryTitleLabel(UIView *control, NSString *badgeValue);
 static BOOL I27TBCustomViewHasSelectedFlag(UIView *view);
 static NSInteger I27TBCustomSelectedIndex(UIView *bar, NSArray<UIView *> *controls);
@@ -2424,6 +2432,8 @@ NSString *I27TBSystemTabBadgeValue(UIView *bar, UIView *control, NSInteger index
     }
     if (NSClassFromString(@"MMTabBar") != nil && control) {
         NSString *wcBadge = I27TBCustomBadgeValue(control);
+        if (wcBadge.length > 0) return wcBadge;
+        wcBadge = I27TBWeChatBadgeValueInBar(bar, control);
         if (wcBadge.length > 0) return wcBadge;
     }
     if (!I27TBSystemTabIsQQHost() || !control) return nil;
@@ -8557,6 +8567,120 @@ BOOL I27TBSystemTabShouldHideSlot(UIView *bar, UIView *control, UITabBarItem * _
     }
 }
 
+static NSString *I27TBExtractBadgeTextFromView(UIView *badgeView) {
+    if (!badgeView || badgeView.hidden || badgeView.alpha <= 0.01) return nil;
+    NSMutableArray<UIView *> *q = [NSMutableArray arrayWithObject:badgeView];
+    for (NSUInteger i = 0; i < q.count && i < 24; ++i) {
+        UIView *cur = q[i];
+        if (cur.hidden || cur.alpha <= 0.01) continue;
+        if ([cur isKindOfClass:UILabel.class]) {
+            NSString *t = [((UILabel *)cur).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (t.length > 0 && t.length <= 6) return t;
+        } else if ([cur isKindOfClass:UIButton.class]) {
+            NSString *t = [[((UIButton *)cur) titleForState:UIControlStateNormal] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (t.length > 0 && t.length <= 6) return t;
+        }
+        if (q.count + cur.subviews.count <= 24) [q addObjectsFromArray:cur.subviews];
+    }
+    return nil;
+}
+
+static NSString *I27TBWeChatBadgeValueInBar(UIView *bar, UIView *control) {
+    if (!bar || !control || CGRectIsEmpty(control.bounds)) return nil;
+    CGRect cf = [control convertRect:control.bounds toView:bar];
+    CGFloat minX = CGRectGetMinX(cf) - 10.0;
+    CGFloat maxX = CGRectGetMaxX(cf) + 10.0;
+    NSMutableArray<UIView *> *q = [bar.subviews mutableCopy];
+    BOOL sawRedDot = NO;
+    for (NSUInteger i = 0; i < q.count && i < 96; ++i) {
+        UIView *v = q[i];
+        if (v == control || v.hidden || v.alpha <= 0.01 || CGRectIsEmpty(v.bounds)) continue;
+        const char *cname = class_getName(object_getClass(v));
+        BOOL looksBadge = (cname != NULL) &&
+            (strcasestr(cname, "badge") != NULL || strcasestr(cname, "reddot") != NULL ||
+             strcasestr(cname, "unread") != NULL || strcasestr(cname, "remind") != NULL ||
+             strcasestr(cname, "redpoint") != NULL);
+        if (looksBadge) {
+            CGRect vf = [v convertRect:v.bounds toView:bar];
+            CGFloat midX = CGRectGetMidX(vf);
+            if (midX >= minX && midX <= maxX) {
+                NSString *txt = I27TBExtractBadgeTextFromView(v);
+                if (txt.length > 0) return txt;
+                if (v.bounds.size.width >= 4.0 && v.bounds.size.height >= 4.0 &&
+                    v.bounds.size.width <= 52.0 && v.bounds.size.height <= 28.0) {
+                    sawRedDot = YES;
+                }
+            }
+            continue;
+        }
+        if (q.count + v.subviews.count <= 96) [q addObjectsFromArray:v.subviews];
+    }
+    return sawRedDot ? @"\u200B" : nil;
+}
+
+static BOOL I27TBWeChatBadgeUpdateQueued = NO;
+static void (*I27TBOrigWeChatBadgeLayout)(UIView *, SEL);
+static void (*I27TBOrigWeChatBadgeWindow)(UIView *, SEL);
+static void (*I27TBOrigWeChatBadgeSetHidden)(UIView *, SEL, BOOL);
+static void (*I27TBOrigWeChatBadgeSetAlpha)(UIView *, SEL, CGFloat);
+
+static void I27TBWeChatNotifyBarForBadgeView(UIView *badgeView) {
+    if (!badgeView || !pthread_main_np() || !I27TBIsEnabled() || I27TBSystemTabIsCapturing()) return;
+    UIView *cur = badgeView.superview;
+    UITabBar *tabBar = nil;
+    for (int depth = 0; cur && depth < 10; ++depth, cur = cur.superview) {
+        if ([cur isKindOfClass:UITabBar.class]) {
+            tabBar = (UITabBar *)cur;
+            break;
+        }
+    }
+    if (!tabBar || ![I27TBSystemTabsBridge usesOverlay:tabBar]) return;
+    if (I27TBWeChatBadgeUpdateQueued) return;
+    I27TBWeChatBadgeUpdateQueued = YES;
+    __weak UITabBar *weakBar = tabBar;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        I27TBWeChatBadgeUpdateQueued = NO;
+        UITabBar *strongBar = weakBar;
+        if (strongBar && I27TBIsEnabled() && !I27TBSystemTabIsCapturing()) {
+            [I27TBSystemTabsBridge update:strongBar];
+        }
+    });
+}
+
+static void I27TBWeChatBadgeLayout(UIView *badge, SEL cmd) {
+    if (I27TBOrigWeChatBadgeLayout) I27TBOrigWeChatBadgeLayout(badge, cmd);
+    I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBWeChatBadgeDidMoveToWindow(UIView *badge, SEL cmd) {
+    if (I27TBOrigWeChatBadgeWindow) I27TBOrigWeChatBadgeWindow(badge, cmd);
+    I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBWeChatBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden) {
+    BOOL changed = (badge.hidden != hidden);
+    if (I27TBOrigWeChatBadgeSetHidden) I27TBOrigWeChatBadgeSetHidden(badge, cmd, hidden);
+    if (changed) I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBWeChatBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha) {
+    BOOL changed = (fabs(badge.alpha - alpha) > 0.01);
+    if (I27TBOrigWeChatBadgeSetAlpha) I27TBOrigWeChatBadgeSetAlpha(badge, cmd, alpha);
+    if (changed) I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBInstallWeChatBadgeHooks(void) {
+    static BOOL installed = NO;
+    if (installed) return;
+    Class cls = objc_getClass("MMBadgeView");
+    if (!cls) return;
+    installed = YES;
+    I27TBInstall(cls, @selector(layoutSubviews), (IMP)I27TBWeChatBadgeLayout, (IMP *)&I27TBOrigWeChatBadgeLayout, 2);
+    I27TBInstall(cls, @selector(didMoveToWindow), (IMP)I27TBWeChatBadgeDidMoveToWindow, (IMP *)&I27TBOrigWeChatBadgeWindow, 2);
+    I27TBInstallArg(cls, @selector(setHidden:), (IMP)I27TBWeChatBadgeSetHidden, (IMP *)&I27TBOrigWeChatBadgeSetHidden, @encode(BOOL));
+    I27TBInstallArg(cls, @selector(setAlpha:), (IMP)I27TBWeChatBadgeSetAlpha, (IMP *)&I27TBOrigWeChatBadgeSetAlpha, @encode(CGFloat));
+}
+
 static NSString *I27TBCustomBadgeValue(UIView *control) {
     if (!control) return nil;
     NSMutableArray<UIView *> *q = [control.subviews mutableCopy];
@@ -8571,19 +8695,11 @@ static NSString *I27TBCustomBadgeValue(UIView *control) {
              strcasestr(cname, "unread") != NULL || strcasestr(cname, "remind") != NULL ||
              strcasestr(cname, "redpoint") != NULL);
         if (looksBadge) {
-            // Check if badge exposes a visible numeric label inside.
-            if ([v isKindOfClass:UILabel.class]) {
-                NSString *t = [((UILabel *)v).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-                if (t.length > 0 && t.length <= 4) return t;
-            }
-            for (UIView *sub in v.subviews) {
-                if (!sub.hidden && sub.alpha > 0.01 && [sub isKindOfClass:UILabel.class]) {
-                    NSString *t = [((UILabel *)sub).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-                    if (t.length > 0 && t.length <= 4) return t;
-                }
-            }
+            // Check if badge exposes a visible numeric label anywhere inside.
+            NSString *txt = I27TBExtractBadgeTextFromView(v);
+            if (txt.length > 0) return txt;
             if (v.bounds.size.width >= 4.0 && v.bounds.size.height >= 4.0 &&
-                v.bounds.size.width <= 36.0 && v.bounds.size.height <= 24.0) {
+                v.bounds.size.width <= 52.0 && v.bounds.size.height <= 28.0) {
                 sawRedDot = YES;
             }
             continue;
@@ -9360,8 +9476,19 @@ static void I27TBCustomBarSetTransform(UIView *bar, SEL cmd, CGAffineTransform t
 static void I27TBCustomBarTraitChanged(UIView *bar, SEL cmd, UITraitCollection *prev) {
     IMP orig = I27TBCustomFindOrigIMP(object_getClass(bar), cmd);
     if (orig) ((void (*)(UIView *, SEL, UITraitCollection *))orig)(bar, cmd, prev);
+    if (!pthread_main_np() || !I27TBIsEnabled() || I27TBSystemTabIsCapturing()) return;
     if (I27TBIsBaseBar(bar) && I27TBSystemTabIsCustomBar(bar)) {
-        I27TBCustomScheduleBarUpdate(bar);
+        BOOL appearanceChanged = NO;
+        if (@available(iOS 13.0, *)) {
+            appearanceChanged = [bar.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:prev];
+        } else {
+            appearanceChanged = (bar.traitCollection.userInterfaceStyle != prev.userInterfaceStyle);
+        }
+        if (appearanceChanged) {
+            [I27TBSystemTabsBridge update:bar];
+        } else {
+            I27TBCustomScheduleBarUpdate(bar);
+        }
     }
 }
 
@@ -9704,6 +9831,7 @@ static void I27TBInstallAll(void) {
     if (I27TBSystemTabIsQQHost()) I27TBInstallQQHooks();
     if (I27TBSystemTabIsDouyinHost()) I27TBInstallDouyinHooks();
     if (I27TBSystemTabIsCustomTargetHost()) I27TBInstallCustomTargetHooks();
+    I27TBInstallWeChatBadgeHooks();
     I27TBSystemTabNote(I27TBOrigLayout ? @"own-replacement-hooks-installed" : @"layout-hook-rejected", nil);
 }
 

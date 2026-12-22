@@ -80,6 +80,11 @@ final class I27EMMenuGlassPlatterView: UIView {
     private func applyAppearance() {
         edgeKey = nil
         setNeedsLayout()
+        if window != nil && bounds.width > 2 && bounds.height > 2 {
+            UIView.performWithoutAnimation {
+                self.layoutIfNeeded()
+            }
+        }
     }
 
     private func updateEdges() {

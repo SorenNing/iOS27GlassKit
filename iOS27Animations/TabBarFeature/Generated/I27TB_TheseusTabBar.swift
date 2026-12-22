@@ -1434,7 +1434,7 @@ public class I27TBTheseusTabBar: UIView {
         super.traitCollectionDidChange(previousTraitCollection)
         if ngUseHostPosition {
             if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-                ngApplyHostedAppearance(animated: previousTraitCollection != nil)
+                ngApplyHostedAppearance(animated: false)
             }
             return
         }

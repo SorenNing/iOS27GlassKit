@@ -361,6 +361,11 @@ static NSArray *LAGPRimImages(CGSize size, CGRect body, CGFloat radius, CGFloat 
         [self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] ||
         self.traitCollection.displayScale!=previousTraitCollection.displayScale) {
         [self setNeedsLayout];
+        if (self.window && self.bounds.size.width > 2.0 && self.bounds.size.height > 2.0) {
+            [UIView performWithoutAnimation:^{
+                [self layoutIfNeeded];
+            }];
+        }
     }
 }
 @end

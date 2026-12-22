@@ -1106,7 +1106,7 @@ private struct I27TBTabData: Equatable {
         if tabBar?.selectedItem.map(ObjectIdentifier.init) != lastPeriodicSelected { return true }
         let items = tabBar?.items ?? []
         if items.count != lastPeriodicItemSnapshot.count { return true }
-        let qqControls = I27TBSystemTabIsQQHost() ? I27TBSystemTabControls(bar, items.count) : nil
+        let badgeControls = (I27TBSystemTabIsQQHost() || I27TBngIsWeChatHost) ? I27TBSystemTabControls(bar, items.count) : nil
         for (i, item) in items.enumerated() {
             let snap = lastPeriodicItemSnapshot[i]
             if snap.id != ObjectIdentifier(item) || snap.title != item.title ||
@@ -1114,8 +1114,8 @@ private struct I27TBTabData: Equatable {
                snap.accessibility != item.accessibilityLabel || snap.enabled != item.isEnabled ||
                snap.image != item.image.map(ObjectIdentifier.init) ||
                snap.selectedImage != item.selectedImage.map(ObjectIdentifier.init) { return true }
-            if let qqControls, i < qqControls.count, i < data.count {
-                if I27TBSystemTabBadgeValue(bar, qqControls[i], i) != data[i].badge { return true }
+            if let badgeControls, i < badgeControls.count, i < data.count {
+                if I27TBSystemTabBadgeValue(bar, badgeControls[i], i) != data[i].badge { return true }
             }
         }
         if hasActiveAnimation(on: bar, upTo: win) { startPresentationTracking() }

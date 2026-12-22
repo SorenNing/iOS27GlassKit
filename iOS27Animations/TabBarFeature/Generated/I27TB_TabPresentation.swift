@@ -82,7 +82,7 @@ struct I27TBTabAppearanceGate {
 // Outer platter geometry stays fixed. Its ends receive the same 4 pt gap
 // as the gap between adjacent capsule positions.
 enum I27TBTabPresentation {
-    static let appearanceDuration: TimeInterval = 0.15
+    static let appearanceDuration: TimeInterval = 0
     private static let gap: CGFloat = 4
 
     static func I27TBpixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {

@@ -738,6 +738,10 @@ static BOOL gsInstallHooksIfNeeded(void){
         hookSearchAlphaLockGS(NSClassFromString(@"_UITextFieldRoundedRectBackgroundViewNeue"));
         afterLayoutGS(UISearchTextField.class,@selector(layoutSubviews),^(id f){GSField(f);});
         afterLayoutGS(UISearchTextField.class,@selector(didMoveToWindow),^(id f){GSField(f);});
+        afterIdGS(UISearchTextField.class,@selector(traitCollectionDidChange:),^(id f,id prev){
+            UIView *v=(UIView *)f;
+            if(v.window && [v.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:(UITraitCollection *)prev])GSField(f);
+        });
         afterIdGS(UISearchTextField.class,@selector(willMoveToWindow:),^(id f,id w){if(w)GSField(f);});
         afterIdGS(UISearchTextField.class,@selector(didAddSubview:),^(id f,__unused id s){GSField(f);});
         if(gGSIsSpringBoard || gGSIsSpotlight){
@@ -756,6 +760,14 @@ static BOOL gsInstallHooksIfNeeded(void){
         hookLabelColorLockGS();
         afterLayoutGS(UINavigationBar.class,@selector(didMoveToWindow),^(id v){navGS(v);});
         afterLayoutGS(UINavigationBar.class,@selector(layoutSubviews),^(id v){navGS(v);});
+        afterIdGS(UINavigationBar.class,@selector(traitCollectionDidChange:),^(id v,id prev){
+            UIView *bar=(UIView *)v;
+            if(bar.window && [bar.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:(UITraitCollection *)prev])navGS(v);
+        });
+        afterIdGS(UIToolbar.class,@selector(traitCollectionDidChange:),^(id v,id prev){
+            UIView *tb=(UIView *)v;
+            if(tb.window && [tb.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:(UITraitCollection *)prev])navGS(v);
+        });
         Class navVpCls=NSClassFromString(@"_UINavigationBarVisualProviderModernIOS");
         if(navVpCls){
             afterLayoutGS(navVpCls,NSSelectorFromString(@"_enforceLayoutOrdering"),^(id vp){

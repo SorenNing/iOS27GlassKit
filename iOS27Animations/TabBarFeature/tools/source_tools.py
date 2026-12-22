@@ -292,6 +292,11 @@ def original_stage():
     if tb.count(old_thresh) != 1:
         raise ValueError('TheseusTabBar luminance debounce anchor changed')
     tb = tb.replace(old_thresh, new_thresh, 1)
+    old_trait = 'ngApplyHostedAppearance(animated: previousTraitCollection != nil)'
+    new_trait = 'ngApplyHostedAppearance(animated: false)'
+    if tb.count(old_trait) != 1:
+        raise ValueError('TheseusTabBar hosted trait animation anchor changed')
+    tb = tb.replace(old_trait, new_trait, 1)
     old_obs = '''        NotificationCenter.default.addObserver(
             self,
             selector: #selector(theseusSettingsDidChange),
