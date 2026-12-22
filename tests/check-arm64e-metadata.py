@@ -23,7 +23,7 @@ for argument in sys.argv[1:]:
             classes = re.findall(
                 r"^([0-9a-fA-F]+).*\bexternal (_OBJC_(?:META)?CLASS_\$_\S+)$", symbols, re.MULTILINE
             )
-            if binary.name in ("LiquidFlashlight27Media.dylib", "LiquidDesktopBackboard.dylib"):
+            if binary.name in ("LiquidFlashlight27Media.dylib", "LiquidDesktopBackboard.dylib", "LiquidNotificationBackboard.dylib"):
                 assert not classes, f"Unexpected Objective-C classes in media helper: {binary}"
                 media_checked += 1
                 print(f"PASS {package.name}: {binary.name}, 0 ObjC classes (media helper)")
@@ -42,4 +42,4 @@ for argument in sys.argv[1:]:
                 assert kind == "rebase", f"{binary.name}: {name} class_ro uses {kind}, expected unsigned rebase"
             checked += 1
             print(f"PASS {package.name}: {binary.name}, {len(classes)} unsigned class_ro pointers")
-        assert checked == 3 and media_checked == 2, f"Expected 3 ObjC binaries and 2 classless helpers in {package}, found {checked} + {media_checked}"
+        assert checked == 4 and media_checked == 3, f"Expected 4 ObjC binaries and 3 classless helpers in {package}, found {checked} + {media_checked}"
