@@ -237,6 +237,7 @@ static void I27TBThemeBadgeLayout(UIView *badge, SEL cmd);
 static void I27TBThemeBadgeDidMoveToWindow(UIView *badge, SEL cmd);
 static void I27TBThemeBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
 static void I27TBThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static UIImage *I27TBWeChatLiquidGlassIcon(NSInteger index, BOOL selected, CGFloat scale);
 static id I27TBWeSVGCatalogAvailHook(id self, SEL _cmd, id image, BOOL preferRedesign);
 static id I27TBWeSVGCatalogCandHook(id self, SEL _cmd, id image, BOOL preferRedesign);
 static id I27TBWeSVGCatalogExpHook(id self, SEL _cmd, id image, BOOL preferRedesign);
@@ -2418,7 +2419,128 @@ static UIImage *I27TBQQExtractButtonIcon(UIView *control, BOOL selected, CGFloat
     return [img imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 
+static UIImage *I27TBWeChatLiquidGlassIcon(NSInteger index, BOOL selected, CGFloat scale) {
+    if (index < 0 || index > 3) return nil;
+    CGFloat s = (isfinite(scale) && scale >= 1.0 && scale <= 4.0) ? scale : (UIScreen.mainScreen.scale ?: 3.0);
+    static NSMutableDictionary<NSString *, UIImage *> *cache = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
+    NSString *key = [NSString stringWithFormat:@"%ld_%d_%.1f", (long)index, selected ? 1 : 0, s];
+    UIImage *cached = cache[key];
+    if (cached) return cached;
+
+    const CGSize size = CGSizeMake(28.0, 26.0);
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat preferredFormat];
+    fmt.scale = s;
+    fmt.opaque = NO;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt];
+    UIImage *img = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        CGContextRef c = ctx.CGContext;
+        CGContextSetAllowsAntialiasing(c, YES);
+        CGContextSetShouldAntialias(c, YES);
+        CGContextSetLineCap(c, kCGLineCapRound);
+        CGContextSetLineJoin(c, kCGLineJoinRound);
+        const CGFloat lw = 2.25;
+        [[UIColor blackColor] setFill];
+        [[UIColor blackColor] setStroke];
+
+        if (index == 0) {
+            // WeChat rounded speech bubble with bottom-left tail
+            UIBezierPath *p = [UIBezierPath bezierPath];
+            [p moveToPoint:CGPointMake(14.0, 4.0)];
+            [p addCurveToPoint:CGPointMake(23.8, 12.2) controlPoint1:CGPointMake(19.6, 4.0) controlPoint2:CGPointMake(23.8, 7.6)];
+            [p addCurveToPoint:CGPointMake(14.0, 20.4) controlPoint1:CGPointMake(23.8, 16.8) controlPoint2:CGPointMake(19.6, 20.4)];
+            [p addCurveToPoint:CGPointMake(10.0, 19.7) controlPoint1:CGPointMake(12.5, 20.4) controlPoint2:CGPointMake(11.1, 20.15)];
+            [p addQuadCurveToPoint:CGPointMake(6.3, 21.8) controlPoint:CGPointMake(7.8, 21.2)];
+            [p addQuadCurveToPoint:CGPointMake(6.7, 17.8) controlPoint:CGPointMake(6.4, 19.7)];
+            [p addCurveToPoint:CGPointMake(4.2, 12.2) controlPoint1:CGPointMake(5.0, 16.2) controlPoint2:CGPointMake(4.2, 14.3)];
+            [p addCurveToPoint:CGPointMake(14.0, 4.0) controlPoint1:CGPointMake(4.2, 7.6) controlPoint2:CGPointMake(8.4, 4.0)];
+            [p closePath];
+            p.lineWidth = lw;
+            p.lineJoinStyle = kCGLineJoinRound;
+            if (selected) [p fill];
+            else [p stroke];
+        } else if (index == 1) {
+            // Contacts: rounded person on left + 3 bold rounded bars on right
+            UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(6.9, 4.2, 7.4, 7.4)];
+            head.lineWidth = lw;
+            UIBezierPath *body = [UIBezierPath bezierPath];
+            [body moveToPoint:CGPointMake(4.4, 19.6)];
+            [body addCurveToPoint:CGPointMake(10.6, 14.4) controlPoint1:CGPointMake(4.4, 16.3) controlPoint2:CGPointMake(7.0, 14.4)];
+            [body addCurveToPoint:CGPointMake(16.8, 19.6) controlPoint1:CGPointMake(14.2, 14.4) controlPoint2:CGPointMake(16.8, 16.3)];
+            [body addQuadCurveToPoint:CGPointMake(15.2, 21.2) controlPoint:CGPointMake(16.8, 21.2)];
+            [body addLineToPoint:CGPointMake(6.0, 21.2)];
+            [body addQuadCurveToPoint:CGPointMake(4.4, 19.6) controlPoint:CGPointMake(4.4, 21.2)];
+            [body closePath];
+            body.lineWidth = lw;
+            body.lineJoinStyle = kCGLineJoinRound;
+            if (selected) {
+                [head fill];
+                [body fill];
+            } else {
+                [head stroke];
+                [body stroke];
+            }
+            CGContextSetLineWidth(c, lw);
+            CGContextMoveToPoint(c, 19.2, 9.8);  CGContextAddLineToPoint(c, 24.4, 9.8);
+            CGContextMoveToPoint(c, 19.2, 13.6); CGContextAddLineToPoint(c, 25.2, 13.6);
+            CGContextMoveToPoint(c, 19.2, 17.4); CGContextAddLineToPoint(c, 23.6, 17.4);
+            CGContextStrokePath(c);
+        } else if (index == 2) {
+            // Discover: bold compass circle + 45-deg diamond needle
+            UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(4.4, 3.4, 19.2, 19.2)];
+            circle.lineWidth = lw;
+            UIBezierPath *needle = [UIBezierPath bezierPath];
+            [needle moveToPoint:CGPointMake(18.5, 8.5)];
+            [needle addLineToPoint:CGPointMake(15.6, 14.6)];
+            [needle addLineToPoint:CGPointMake(9.5, 17.5)];
+            [needle addLineToPoint:CGPointMake(12.4, 11.4)];
+            [needle closePath];
+            if (selected) {
+                [circle fill];
+                CGContextSaveGState(c);
+                CGContextSetBlendMode(c, kCGBlendModeClear);
+                [needle fill];
+                CGContextRestoreGState(c);
+            } else {
+                [circle stroke];
+                [needle fill];
+            }
+        } else {
+            // Me: centered rounded person silhouette
+            UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.1, 3.9, 7.8, 7.8)];
+            head.lineWidth = lw;
+            UIBezierPath *body = [UIBezierPath bezierPath];
+            [body moveToPoint:CGPointMake(5.5, 19.6)];
+            [body addCurveToPoint:CGPointMake(14.0, 14.3) controlPoint1:CGPointMake(5.5, 16.0) controlPoint2:CGPointMake(9.1, 14.3)];
+            [body addCurveToPoint:CGPointMake(22.5, 19.6) controlPoint1:CGPointMake(18.9, 14.3) controlPoint2:CGPointMake(22.5, 16.0)];
+            [body addQuadCurveToPoint:CGPointMake(20.9, 21.2) controlPoint:CGPointMake(22.5, 21.2)];
+            [body addLineToPoint:CGPointMake(7.1, 21.2)];
+            [body addQuadCurveToPoint:CGPointMake(5.5, 19.6) controlPoint:CGPointMake(5.5, 21.2)];
+            [body closePath];
+            body.lineWidth = lw;
+            body.lineJoinStyle = kCGLineJoinRound;
+            if (selected) {
+                [head fill];
+                [body fill];
+            } else {
+                [head stroke];
+                [body stroke];
+            }
+        }
+    }];
+    UIImage *templated = [img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    if (templated) cache[key] = templated;
+    return templated;
+}
+
 UIImage *I27TBSystemTabBarIconForState(UIView *bar, UIView *control, NSInteger index, NSInteger count, BOOL selected) {
+    if (NSClassFromString(@"MMTabBar") != nil && count == 4 && index >= 0 && index < 4 && !I27TBActiveThemeBoxTheme()) {
+        CGFloat scale = bar.traitCollection.displayScale;
+        if (!isfinite(scale) || scale <= 0) scale = bar.window.screen.scale ?: UIScreen.mainScreen.scale;
+        UIImage *wcImg = I27TBWeChatLiquidGlassIcon(index, selected, scale);
+        if (wcImg) return wcImg;
+    }
     if (I27TBSystemTabIsQQHost() && control && [control isKindOfClass:I27TBQQButtonClass()]) {
         CGFloat scale = bar.traitCollection.displayScale;
         if (!isfinite(scale) || scale <= 0) scale = bar.window.screen.scale ?: UIScreen.mainScreen.scale;
@@ -8961,7 +9083,7 @@ static void I27TBInstallWeChatRedesignIconHooks(void) {
     static BOOL installed = NO;
     if (installed) return;
     NSString *bid = NSBundle.mainBundle.bundleIdentifier ?: @"";
-    if (![bid isEqualToString:@"com.tencent.xin"]) return;
+    if (![bid isEqualToString:@"com.tencent.xin"] && !objc_getClass("MMTabBar")) return;
     Class catalogCls = objc_getClass("WeSVGImageCatalog");
     if (!catalogCls) return;
     installed = YES;
