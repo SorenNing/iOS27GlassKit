@@ -237,6 +237,11 @@ static void I27TBThemeBadgeLayout(UIView *badge, SEL cmd);
 static void I27TBThemeBadgeDidMoveToWindow(UIView *badge, SEL cmd);
 static void I27TBThemeBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
 static void I27TBThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static id I27TBWeSVGCatalogAvailHook(id self, SEL _cmd, id image, BOOL preferRedesign);
+static id I27TBWeSVGCatalogCandHook(id self, SEL _cmd, id image, BOOL preferRedesign);
+static id I27TBWeSVGCatalogExpHook(id self, SEL _cmd, id image, BOOL preferRedesign);
+static id I27TBWeSVGCatalogResHook(id self, SEL _cmd, id image, BOOL preferRedesign);
+static void I27TBInstallWeChatRedesignIconHooks(void);
 static void I27TBProbeWeChatTabBarOnce(void);
 static void I27TBInstallWeChatBadgeHooks(void);
 static UILabel *I27TBCustomPrimaryTitleLabel(UIView *control, NSString *badgeValue);
@@ -8929,7 +8934,56 @@ static void I27TBProbeWeChatTabBarOnce(void) {
     });
 }
 
+typedef id (*I27TBWeSVGCatalogPreferIMP)(id, SEL, id, BOOL);
+static I27TBWeSVGCatalogPreferIMP gNGOrigWeSVGAvail = NULL;
+static I27TBWeSVGCatalogPreferIMP gNGOrigWeSVGCand = NULL;
+static I27TBWeSVGCatalogPreferIMP gNGOrigWeSVGExp = NULL;
+static I27TBWeSVGCatalogPreferIMP gNGOrigWeSVGRes = NULL;
+
+static id I27TBWeSVGCatalogAvailHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGAvail ? gNGOrigWeSVGAvail(self, _cmd, image, YES) : nil;
+}
+static id I27TBWeSVGCatalogCandHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGCand ? gNGOrigWeSVGCand(self, _cmd, image, YES) : nil;
+}
+static id I27TBWeSVGCatalogExpHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGExp ? gNGOrigWeSVGExp(self, _cmd, image, YES) : nil;
+}
+static id I27TBWeSVGCatalogResHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGRes ? gNGOrigWeSVGRes(self, _cmd, image, YES) : nil;
+}
+
+static void I27TBInstallWeChatRedesignIconHooks(void) {
+    static BOOL installed = NO;
+    if (installed) return;
+    NSString *bid = NSBundle.mainBundle.bundleIdentifier ?: @"";
+    if (![bid isEqualToString:@"com.tencent.xin"]) return;
+    Class catalogCls = objc_getClass("WeSVGImageCatalog");
+    if (!catalogCls) return;
+    installed = YES;
+    struct { const char *name; IMP hook; I27TBWeSVGCatalogPreferIMP *orig; } entries[] = {
+        { "availableVariantsForImage:preferRedesign:", (IMP)I27TBWeSVGCatalogAvailHook, &gNGOrigWeSVGAvail },
+        { "candidateNamesForImage:preferRedesign:",    (IMP)I27TBWeSVGCatalogCandHook,  &gNGOrigWeSVGCand  },
+        { "expectedNameForImage:preferRedesign:",      (IMP)I27TBWeSVGCatalogExpHook,   &gNGOrigWeSVGExp   },
+        { "resolvedNameForImage:preferRedesign:",      (IMP)I27TBWeSVGCatalogResHook,   &gNGOrigWeSVGRes   },
+    };
+    for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
+        SEL sel = sel_registerName(entries[i].name);
+        Method m = class_getClassMethod(catalogCls, sel);
+        if (!m) continue;
+        IMP prev = method_setImplementation(m, entries[i].hook);
+        if (prev && prev != entries[i].hook) {
+            *(entries[i].orig) = (I27TBWeSVGCatalogPreferIMP)prev;
+        }
+    }
+}
+
 static void I27TBInstallWeChatBadgeHooks(void) {
+    I27TBInstallWeChatRedesignIconHooks();
     I27TBProbeWeChatTabBarOnce();
     static BOOL installed = NO;
     if (installed) return;
