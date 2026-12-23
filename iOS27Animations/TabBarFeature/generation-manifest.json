@@ -780,7 +780,7 @@
     "tools/check_source.py": "8d8641dd765626c64f0169f4aca0fb339e86cbbd3baad69b467a5a945519d8a4",
     "tools/prepare_resources.py": "6e35eb36c9f0e7be5e6787eb9dc218c7a793bfb05ff8308d635bcb66529c6a08",
     "tools/prepare_sources.py": "eb1e87806ec6e582756fcaf3f66769393e37bb81d2e9d75dffa4dd1ff6d0d54f",
-    "tools/source_tools.py": "cd2dffe2b2d4c12a2eb3ae42f6b4d3be92381987d902c291f2fea2eab0e0b7da"
+    "tools/source_tools.py": "a7c3df69edf4b59372274663fc5f9d1479579f54004ab253d7d25c072522ca52"
   },
   "namespace": "I27TB",
   "original_staged_hashes": {
@@ -812,7 +812,7 @@
     "TheseusSlider.swift": "8f917132a6eb8c23141bba1690ba4355402951bbef2fd27e3c2113e48ba8bd13",
     "TheseusStretchAnimator.swift": "203f4f8371b5d60b73350f472ec11d294e8b1cb56b75c43c195a2f370d8d6fb5",
     "TheseusSwitch.swift": "5349ffd26f8dd122e70d4158f5bd432d07190564a7c5998323d0db1217d48e65",
-    "TheseusTabBar.swift": "d5cdeb2b7fa4c8b83d03a57ce2df10fb0318df00f2a3b2ec665a19f1a7505c60",
+    "TheseusTabBar.swift": "6dcd00de9e03f75bf32a3bb744ae910d932b3ddff2566812d33b5b94c655386a",
     "TheseusTextureCache.swift": "51d6a44343b54ad33ec7084f5aa13267bdbc2d66e28d2625fb543b609050513a",
     "TheseusView.swift": "04321a65dade88e11ac0dd94cff91adc173383f9b90c56a86c6cb88ed2768155",
     "ViewLayerCapture.swift": "b3087edfd540eef66b94f37681a4b270a82c4e75cd68e2d845b64365e1c4f85c",
@@ -854,7 +854,7 @@
     "Generated/I27TB_TheseusSlider.swift": "a6fa2ab3a49dfea0a2ee0f30ecaf932bb389fd58f30e773f6ce5ff135000dd82",
     "Generated/I27TB_TheseusStretchAnimator.swift": "f0aae47a70856cee4690fd1be74e6facf6954aae37db51264db579ec028923a4",
     "Generated/I27TB_TheseusSwitch.swift": "a6aea16e010f9e7a79e499ebdfda17cbc75155db1ca3c06187dc17f7567c4f4f",
-    "Generated/I27TB_TheseusTabBar.swift": "a45b058e80370b20da5785c3fb653e5d4ffd495f8f9e88b37cec31523f61acd9",
+    "Generated/I27TB_TheseusTabBar.swift": "65bc7c2a0bf31de3f4728b028459e0641b68ed1686ce67a365cab3c489c1fe57",
     "Generated/I27TB_TheseusTextureCache.swift": "13dd3f742efb204f3e33a895b46887dc4225fec0c3d27a6b0e9dc01033ab123b",
     "Generated/I27TB_TheseusView.swift": "c1a780ac3b57b14ae7ab3cb9a6a1c92681f27bf124503bf47298dab6aa7c99f2",
     "Generated/I27TB_ViewLayerCapture.swift": "3b05f1de021376eaf0ea1cdda02f76e0b336351e0f6f47c6108c57ddcfac1dd0",

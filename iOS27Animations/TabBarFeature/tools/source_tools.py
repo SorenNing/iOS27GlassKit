@@ -335,26 +335,31 @@ def original_stage():
             return
         }
         if label.text == "\\u{200B}" {
-            let dotSize: CGFloat = imageView.image != nil ? 12 : 8
+            let dotSize: CGFloat = imageView.image != nil ? 14 : 9
             label.layer.cornerRadius = dotSize * 0.5
-            let x: CGFloat = min(width - dotSize - 1, icon.maxX - 2)
-            let rect = CGRect(x: max(0, x), y: max(0, icon.minY - (dotSize - 8) * 0.5), width: dotSize, height: dotSize)
+            let x: CGFloat = min(width - dotSize - 1, icon.maxX - 3)
+            let rect = CGRect(x: max(0, x), y: max(0, icon.minY - 2), width: dotSize, height: dotSize)
             label.frame = rect
             imageView.frame = rect
             return
         }
-        let h: CGFloat = imageView.image != nil ? 18 : 16
+        let h: CGFloat = imageView.image != nil ? 22 : 19
         label.layer.cornerRadius = h * 0.5
         let textWidth: CGFloat = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: h)).width
-        let w: CGFloat = min(max(h, textWidth + 8), max(h, width - 4))
-        let end: CGFloat = min(width - 1, icon.midX + 9 + w / 2)
-        let rect = CGRect(x: max(0, end - w), y: max(0, icon.minY - 2), width: w, height: h)
+        let w: CGFloat = min(max(h, textWidth + 10), max(h, width - 4))
+        let end: CGFloat = min(width - 1, icon.midX + 12 + w / 2)
+        let rect = CGRect(x: max(0, end - w), y: max(0, icon.minY - 3), width: w, height: h)
         label.frame = rect
         imageView.frame = rect
     }'''
     if tb.count(old_badge_views) != 1:
         raise ValueError('TheseusTabBar badge views anchor changed')
     tb = tb.replace(old_badge_views, new_badge_views, 1)
+    old_badge_font = '            label.font = .systemFont(ofSize: 10, weight: .semibold)\n'
+    new_badge_font = '            label.font = .systemFont(ofSize: 12, weight: .semibold)\n'
+    if tb.count(old_badge_font) != 1:
+        raise ValueError('TheseusTabBar badge font anchor changed')
+    tb = tb.replace(old_badge_font, new_badge_font, 1)
     old_badge_add = '''        addSubview(ngBadgeLabel)
         captureTwin.addSubview(ngTwinBadge)'''
     new_badge_add = '''        for iv in [ngBadgeImageView, ngTwinBadgeImageView] {

@@ -3160,20 +3160,20 @@ private class I27TBTabItemView: UIView {
             return
         }
         if label.text == "\u{200B}" {
-            let dotSize: CGFloat = imageView.image != nil ? 12 : 8
+            let dotSize: CGFloat = imageView.image != nil ? 14 : 9
             label.layer.cornerRadius = dotSize * 0.5
-            let x: CGFloat = min(width - dotSize - 1, icon.maxX - 2)
-            let rect = CGRect(x: max(0, x), y: max(0, icon.minY - (dotSize - 8) * 0.5), width: dotSize, height: dotSize)
+            let x: CGFloat = min(width - dotSize - 1, icon.maxX - 3)
+            let rect = CGRect(x: max(0, x), y: max(0, icon.minY - 2), width: dotSize, height: dotSize)
             label.frame = rect
             imageView.frame = rect
             return
         }
-        let h: CGFloat = imageView.image != nil ? 18 : 16
+        let h: CGFloat = imageView.image != nil ? 22 : 19
         label.layer.cornerRadius = h * 0.5
         let textWidth: CGFloat = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: h)).width
-        let w: CGFloat = min(max(h, textWidth + 8), max(h, width - 4))
-        let end: CGFloat = min(width - 1, icon.midX + 9 + w / 2)
-        let rect = CGRect(x: max(0, end - w), y: max(0, icon.minY - 2), width: w, height: h)
+        let w: CGFloat = min(max(h, textWidth + 10), max(h, width - 4))
+        let end: CGFloat = min(width - 1, icon.midX + 12 + w / 2)
+        let rect = CGRect(x: max(0, end - w), y: max(0, icon.minY - 3), width: w, height: h)
         label.frame = rect
         imageView.frame = rect
     }
@@ -3236,7 +3236,7 @@ private class I27TBTabItemView: UIView {
         captureLabel.textColor = lensTint
         captureTwin.addSubview(captureTitleView)
         for label in [ngBadgeLabel, ngTwinBadge] {
-            label.font = .systemFont(ofSize: 10, weight: .semibold)
+            label.font = .systemFont(ofSize: 12, weight: .semibold)
             label.textAlignment = .center
             label.textColor = .white
             label.layer.cornerRadius = 8
