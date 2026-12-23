@@ -1000,7 +1000,7 @@ static bool EnsurePipelinesLocked(id<MTLDevice> device,
         '    outParams->glassHighlight.y *= 1.6f;\n'
         '    outParams->glassHighlight.z *= 1.6f;\n'
         '    outParams->glassShadow.x = 0.065f;\n'
-        '    outParams->glassRim.w = -0.22f;\n'
+        '    outParams->glassRim.w = 0.0f;\n'
         '    outParams->glassFaceFill = isDark\n'
         '        ? simd_make_float4(0.22f, 0.24f, 0.28f, 0.11f)\n'
         '        : simd_make_float4(0.95f, 0.96f, 0.99f, 0.09f);\n'
@@ -1702,7 +1702,8 @@ def _apply_desktop_folder_fixes(folder):
         'static void I27LDFolderQueueRefresh(BOOL reload);\n'
         'static char I27LDLargeTintKey;\n'
         'static BOOL gI27LDOwnBgSwap = NO;\n'
-        'static void I27LDSyncLargeFolderTint(UIView *view, BOOL hide);',
+        'static void I27LDSyncLargeFolderTint(UIView *view, BOOL hide);\n'
+        'static void I27LDSyncSparkFolderBg(UIView *view, BOOL hide);',
     )
     folder = replace_once(
         folder,
@@ -1790,7 +1791,7 @@ def _apply_desktop_folder_fixes(folder):
     folder = replace_once(
         folder,
         '        GFRestoreSmallFolderBackdrop(view, lifecycle);\n        return;',
-        '        I27LDSyncLargeFolderTint(view, NO);\n        GFRestoreSmallFolderBackdrop(view, lifecycle);\n        return;',
+        '        I27LDSyncLargeFolderTint(view, NO);\n        I27LDSyncSparkFolderBg(view, NO);\n        GFRestoreSmallFolderBackdrop(view, lifecycle);\n        return;',
     )
     folder = replace_once(
         folder,
@@ -1799,6 +1800,7 @@ def _apply_desktop_folder_fixes(folder):
         '            }',
         '            if (curFilters.count == 1 && curFilters.firstObject == binding.cachedFilter) {\n'
         '                I27LDSyncLargeFolderTint(view, YES);\n'
+        '                I27LDSyncSparkFolderBg(view, YES);\n'
         '                return;\n'
         '            }',
     )
@@ -1807,6 +1809,7 @@ def _apply_desktop_folder_fixes(folder):
         '        GFUpdateNativeShadow(view,material,radius,lifecycle);\n'
         '        binding.lastLayerSize = size;',
         '        I27LDSyncLargeFolderTint(view, YES);\n'
+        '        I27LDSyncSparkFolderBg(view, YES);\n'
         '        GFUpdateNativeShadow(view,material,radius,lifecycle);\n'
         '        binding.lastLayerSize = size;',
     )
@@ -1814,6 +1817,22 @@ def _apply_desktop_folder_fixes(folder):
         folder,
         'static GFHooks GFSmall, GFLarge, GFAppLibrary, GFMaterialHooks;',
         'static GFHooks GFSmall, GFLarge, GFAppLibrary, GFMaterialHooks;\n'
+        'static void I27LDSyncSparkFolderBg(UIView *view, BOOL hide) {\n'
+        '    if (!view || !GFSmall.cls || ![view isKindOfClass:GFSmall.cls] || I27LDIsLibraryIndicator(view)) return;\n'
+        '    static SEL sparkSel = nil;\n'
+        '    if (!sparkSel) sparkSel = NSSelectorFromString(@"sparkFolderBackgroundView");\n'
+        '    if (![view respondsToSelector:sparkSel]) return;\n'
+        '    id val = ((id(*)(id, SEL))objc_msgSend)(view, sparkSel);\n'
+        '    if (![val isKindOfClass:UIView.class]) return;\n'
+        '    UIView *sparkBg = (UIView *)val;\n'
+        '    if (hide) {\n'
+        '        if (!sparkBg.hidden) sparkBg.hidden = YES;\n'
+        '        if (sparkBg.alpha > 0.001) sparkBg.alpha = 0.0;\n'
+        '    } else {\n'
+        '        if (sparkBg.hidden) sparkBg.hidden = NO;\n'
+        '        if (sparkBg.alpha < 0.999) sparkBg.alpha = 1.0;\n'
+        '    }\n'
+        '}\n'
         'static void I27LDSyncLargeFolderTint(UIView *view, BOOL hide) {\n'
         '    if (!view || !GFLarge.cls || ![view isKindOfClass:GFLarge.cls]) return;\n'
         '    UIView *tint = objc_getAssociatedObject(view, &I27LDLargeTintKey);\n'
@@ -1856,13 +1875,19 @@ def _apply_desktop_folder_fixes(folder):
     GFNativeCallback(s,c,GFOriginalSmallCleanup,nil,NO,NO);
 #ifndef GF_FRONTEND_TEST
     if (!s || !GFEnabled() || I27LDIsLibraryIndicator(s)) return;
+    I27LDSyncSparkFolderBg(s, YES);
     // Resolve only this icon after UIKit commits the last background swap.
     __weak UIView *weakIcon = s;
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *icon = weakIcon;
         if (!icon.window || !GFEnabled() || I27LDIsLibraryIndicator(icon)) return;
+        I27LDSyncSparkFolderBg(icon, YES);
         GFFolderLifecycle *state = objc_getAssociatedObject(icon, &GFLifecycleKey);
         GFFolderBinding *live = objc_getAssociatedObject(icon, &GFBindingKey);
+        if (state.ownedSmallBackdropView) {
+            if (state.ownedSmallBackdropView.hidden) state.ownedSmallBackdropView.hidden = NO;
+            if (state.ownedSmallBackdropView.alpha < 0.999) state.ownedSmallBackdropView.alpha = 1.0;
+        }
         if (state.ownedSmallBackdropView && live.material == state.ownedSmallBackdropView) {
             live.needsConfigSync = YES;
             if (live.backdrop.shouldRasterize) live.backdrop.shouldRasterize = NO;
@@ -2283,7 +2308,7 @@ static bool EnsurePipelinesLocked(id<MTLDevice> device,
         '    outParams->glassHighlight.y *= 1.6f;\n'
         '    outParams->glassHighlight.z *= 1.6f;\n'
         '    outParams->glassShadow.x = 0.065f;\n'
-        '    outParams->glassRim.w = -0.22f;\n'
+        '    outParams->glassRim.w = 0.0f;\n'
         '    outParams->glassFaceFill = isDark\n'
         '        ? simd_make_float4(0.22f, 0.24f, 0.28f, 0.11f)\n'
         '        : simd_make_float4(0.95f, 0.96f, 0.99f, 0.09f);\n'
@@ -3976,15 +4001,23 @@ def sources(upstream, profile=False, runtime=None):
     header = replace_once(
         header,
         '            const bool pod = gw >= 140.0f && gw <= 220.0f && fabsf(gw - gh) <= 4.0f;\n'
-        '            const bool podClip = pod && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;',
-        # Compare in pixels: a 3% tolerance misclassified a 3–15 px edge
-        # crop as a zoom and moved the rim onto the right/bottom screen edge.
+        '            const bool podClip = pod && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;\n'
+        '            if ((fullAxis && minAxisScale < maxAxisScale * 0.96f) || podClip) {\n'
+        '                if (w + 2.0f < gw * geomScale) fullW = gw * geomScale;\n'
+        '                if (h + 2.0f < gh * geomScale) fullH = gh * geomScale;',
+        # Require BOTH axes to shrink before classifying as an in-screen zoom;
+        # a 1-2px right/bottom edge crop keeps the unclipped axis at ~1.0x and
+        # must still expand fullW/fullH so the rim stays off the screen edge.
         '            const bool pod = gw >= 120.0f && gw <= 220.0f && fabsf(gw - gh) <= 4.0f;\n'
         '            const float podAxisErrorPx = fabsf(sx - sy) * fminf(gw, gh);\n'
         '            const bool uniformPodZoom = podAxisErrorPx <= 2.0f &&\n'
+        '                                        maxAxisScale < 0.992f * geomScale &&\n'
         '                                        minAxisScale >= 0.72f * geomScale &&\n'
         '                                        dstWorldX > 4 && dstWorldY > 4;\n'
-        '            const bool podClip = pod && !uniformPodZoom && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;',
+        '            const bool podClip = pod && !uniformPodZoom && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;\n'
+        '            if ((fullAxis && minAxisScale < maxAxisScale * 0.96f) || podClip) {\n'
+        '                if (w + 0.5f < gw * geomScale) fullW = gw * geomScale;\n'
+        '                if (h + 0.5f < gh * geomScale) fullH = gh * geomScale;',
     )
     router = (backend / 'GFBackboardRender.mm').read_text()
     router = replace_once(router, '''    GFTheseusSurfaceStatus surfaceStatus = GFTheseusResolveSurfaceRects(

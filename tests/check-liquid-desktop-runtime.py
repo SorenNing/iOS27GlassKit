@@ -32,7 +32,11 @@ assert 'gI27LDOwnBgSwap' in release['I27LD_GFFolder.mm']
 assert 'uniformPodZoom' in release['GFTheseusClearRenderer.h']
 for configuration in (release, profile):
     assert 'podAxisErrorPx <= 2.0f' in configuration['GFTheseusClearRenderer.h']
+    assert 'maxAxisScale < 0.992f * geomScale' in configuration['GFTheseusClearRenderer.h']
+    assert 'w + 0.5f < gw * geomScale' in configuration['GFTheseusClearRenderer.h']
+    assert 'outParams->glassRim.w = 0.0f;' in configuration['GFTheseusClearRenderer.mm']
     generated_folder = configuration['I27LD_GFFolder.mm']
+    assert 'I27LDSyncSparkFolderBg' in generated_folder and 'sparkFolderBackgroundView' in generated_folder
     assert 'live.needsConfigSync = YES;' in generated_folder and 'GFRefresh(icon);' in generated_folder
     assert 'material == lifecycle.ownedSmallBackdropView;' in generated_folder
     assert 'CGRectEqualToRect(currentBg.frame, view.bounds)' in generated_folder
