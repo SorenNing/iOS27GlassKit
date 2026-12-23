@@ -92,6 +92,8 @@ private struct TabData: Equatable {
     let accessibility: String?
     let badge: String?
     let badgeColor: UIColor?
+    let badgeImage: UIImage?
+    let badgeTextColor: UIColor?
     let enabled: Bool
     let isDark: Bool
     let isSearch: Bool
@@ -138,7 +140,10 @@ private struct TabData: Equatable {
         }
         accessibility = item.accessibilityLabel ?? (control as? UIControl)?.accessibilityLabel
         badge = NGSystemTabBadgeValue(bar, control, index)
-        badgeColor = item.badgeColor
+        let themed = badge?.isEmpty == false && ngIsWeChatHost
+        badgeColor = themed ? NGSystemTabBadgeColor(bar, control, index, item.badgeColor, dark) : item.badgeColor
+        badgeImage = themed ? NGSystemTabBadgeImage(bar, control, index, badge) : nil
+        badgeTextColor = themed ? NGSystemTabBadgeTextColor(bar, control, index, dark) : nil
         enabled = item.isEnabled && NGSystemTabControlEnabled(control)
         isSearch = NGSystemTabItemIsSearch(item, control, title)
         usedTextFallback = false
@@ -160,6 +165,8 @@ private struct TabData: Equatable {
         accessibility = rawTitle
         badge = liveBadge
         badgeColor = nil
+        badgeImage = nil
+        badgeTextColor = nil
         enabled = NGSystemTabControlEnabled(control)
         isSearch = false
         usedTextFallback = false
@@ -210,7 +217,10 @@ private struct TabData: Equatable {
         }
         accessibility = rawTitle ?? NGTabPresentation.shortLabel((control as? UIControl)?.accessibilityLabel)
         badge = liveBadge
-        badgeColor = nil
+        let themed = badge?.isEmpty == false && ngIsWeChatHost
+        badgeColor = themed ? NGSystemTabBadgeColor(bar, control, index, nil, dark) : nil
+        badgeImage = themed ? NGSystemTabBadgeImage(bar, control, index, badge) : nil
+        badgeTextColor = themed ? NGSystemTabBadgeTextColor(bar, control, index, dark) : nil
         enabled = NGSystemTabControlEnabled(control)
         isSearch = false
     }
@@ -220,6 +230,8 @@ private struct TabData: Equatable {
         item.ngLabel = accessibility
         item.ngBadge = badge
         item.ngBadgeColor = badgeColor
+        item.ngBadgeImage = badgeImage
+        item.ngBadgeTextColor = badgeTextColor
         item.ngEnabled = enabled
         return item
     }
@@ -1098,6 +1110,12 @@ private struct TabData: Equatable {
                 let t = NGTabPresentation.title(NGSystemTabButtonTitle(btn, b))
                 if snap.id != ObjectIdentifier(btn) || snap.title != t ||
                    snap.badge != b || snap.enabled != NGSystemTabControlEnabled(btn) { return true }
+                if isCustom, !isDouyin, ngIsWeChatHost, i < data.count, b?.isEmpty == false {
+                    let dark = data[i].isDark
+                    if NGSystemTabBadgeImage(bar, btn, i, b) != data[i].badgeImage ||
+                       NGSystemTabBadgeColor(bar, btn, i, nil, dark) != data[i].badgeColor ||
+                       NGSystemTabBadgeTextColor(bar, btn, i, dark) != data[i].badgeTextColor { return true }
+                }
             }
             if hasActiveAnimation(on: bar, upTo: win) { startPresentationTracking() }
             return false
@@ -1115,7 +1133,14 @@ private struct TabData: Equatable {
                snap.image != item.image.map(ObjectIdentifier.init) ||
                snap.selectedImage != item.selectedImage.map(ObjectIdentifier.init) { return true }
             if let badgeControls, i < badgeControls.count, i < data.count {
-                if NGSystemTabBadgeValue(bar, badgeControls[i], i) != data[i].badge { return true }
+                let liveB = NGSystemTabBadgeValue(bar, badgeControls[i], i)
+                if liveB != data[i].badge { return true }
+                if ngIsWeChatHost, liveB?.isEmpty == false {
+                    let dark = data[i].isDark
+                    if NGSystemTabBadgeImage(bar, badgeControls[i], i, liveB) != data[i].badgeImage ||
+                       NGSystemTabBadgeColor(bar, badgeControls[i], i, item.badgeColor, dark) != data[i].badgeColor ||
+                       NGSystemTabBadgeTextColor(bar, badgeControls[i], i, dark) != data[i].badgeTextColor { return true }
+                }
             }
         }
         if hasActiveAnimation(on: bar, upTo: win) { startPresentationTracking() }

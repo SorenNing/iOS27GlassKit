@@ -65,7 +65,7 @@ def verify(path):
   for p in sorted(d.rglob('*')):
    if p.is_file() and p.read_bytes()[:4] in (b'\xcf\xfa\xed\xfe',b'\xca\xfe\xba\xbe'):
     results.append({'path':p.relative_to(d).as_posix(),'slices':machos(p.read_bytes(),str(p))})
-  assert len(results)==5,results
+  assert len(results)==7,results
  report={'package':path.name,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'mach_o':results,'status':'passed'}
  arch=os.environ.get('PACKAGE_ARCH','iphoneos-arm64'); (path.parent/f'{arch}-metadata.json').write_text(json.dumps(report,indent=2)+'\n'); print(json.dumps(report,indent=2))
 if __name__=='__main__':

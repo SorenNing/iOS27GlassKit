@@ -258,7 +258,13 @@ RIM_COMP_SIG_NEW = '''static half4 glassRimComposite(float3 body, half4 tintColo
     }
 
     float3 color = mix(outside, inside, coverage);
-    if (band > 0.0 && params.glassRim.w != 0.0) {
+    // Keep the side shading on the glass, not on the last visible texel:
+    // outside coverage is clipped by CA while the pod is moving on screen.
+    if (GF_FAST_CLEAR && !fastInterior) {
+        float sideWeight = n.x * n.x;
+        float sideBand = smoothstep(0.0f, 0.5f * px, s) * (1.0f - smoothstep(0.5f * px, 1.55f * px, s));
+        color *= 1.0f + 0.50f * params.glassRim.w * sideWeight * sideBand;
+    } else if (band > 0.0 && params.glassRim.w != 0.0) {
         color *= 1.0 + params.glassRim.w * band * (3.0 - 2.0 * color);
     }
     color += restore;

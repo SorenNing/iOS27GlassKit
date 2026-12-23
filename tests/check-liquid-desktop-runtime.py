@@ -30,6 +30,13 @@ assert 'I27LDSyncLargeFolderTint' in release['I27LD_GFFolder.mm']
 assert 'isReplaceableBg' in release['I27LD_GFFolder.mm']
 assert 'gI27LDOwnBgSwap' in release['I27LD_GFFolder.mm']
 assert 'uniformPodZoom' in release['GFTheseusClearRenderer.h']
+for configuration in (release, profile):
+    assert 'podAxisErrorPx <= 2.0f' in configuration['GFTheseusClearRenderer.h']
+    generated_folder = configuration['I27LD_GFFolder.mm']
+    assert 'live.needsConfigSync = YES;' in generated_folder and 'GFRefresh(icon);' in generated_folder
+    assert 'material == lifecycle.ownedSmallBackdropView;' in generated_folder
+    assert 'CGRectEqualToRect(currentBg.frame, view.bounds)' in generated_folder
+assert b'sideWeight * sideBand' in shaders['GF']
 assert b'fragment half4 glassQuarterDown4x4(' in shaders['NG']
 assert b'fragment half4 glassQuarterBlurH(' in shaders['NG']
 assert b'fragment half4 glassQuarterBlurV(' in shaders['NG']

@@ -229,6 +229,14 @@ static void I27TBWeChatBadgeLayout(UIView *badge, SEL cmd);
 static void I27TBWeChatBadgeDidMoveToWindow(UIView *badge, SEL cmd);
 static void I27TBWeChatBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
 static void I27TBWeChatBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static UIColor *I27TBParseHexColorString(NSString *raw);
+static id I27TBActiveThemeBoxTheme(void);
+static id I27TBActiveThemeBoxInfo(void);
+static UIImage *I27TBThemeBoxImageForSelector(id theme, const char *selName);
+static void I27TBThemeBadgeLayout(UIView *badge, SEL cmd);
+static void I27TBThemeBadgeDidMoveToWindow(UIView *badge, SEL cmd);
+static void I27TBThemeBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
+static void I27TBThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
 static void I27TBInstallWeChatBadgeHooks(void);
 static UILabel *I27TBCustomPrimaryTitleLabel(UIView *control, NSString *badgeValue);
 static BOOL I27TBCustomViewHasSelectedFlag(UIView *view);
@@ -2415,6 +2423,122 @@ UIImage *I27TBSystemTabBarIconForState(UIView *bar, UIView *control, NSInteger i
         return I27TBSystemTabCustomIconForState(bar, control, index, count, selected);
     }
     return I27TBSystemTabBarIconForTab(bar, control, index, count);
+}
+
+static UIColor *I27TBParseHexColorString(NSString *raw) {
+    if (![raw isKindOfClass:NSString.class]) return nil;
+    NSString *s = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (s.length == 0) return nil;
+    if ([s hasPrefix:@"#"]) s = [s substringFromIndex:1];
+    else if ([s.lowercaseString hasPrefix:@"0x"]) s = [s substringFromIndex:2];
+    if (s.length != 6 && s.length != 8) return nil;
+    NSCharacterSet *hex = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"];
+    if ([s rangeOfCharacterFromSet:hex.invertedSet].location != NSNotFound) return nil;
+    unsigned long long val = 0;
+    NSScanner *scanner = [NSScanner scannerWithString:s];
+    if (![scanner scanHexLongLong:&val] || !scanner.isAtEnd) return nil;
+    if (s.length == 6) {
+        return [UIColor colorWithRed:((val >> 16) & 0xFF) / 255.0
+                               green:((val >> 8) & 0xFF) / 255.0
+                                blue:(val & 0xFF) / 255.0
+                               alpha:1.0];
+    }
+    return [UIColor colorWithRed:((val >> 24) & 0xFF) / 255.0
+                           green:((val >> 16) & 0xFF) / 255.0
+                            blue:((val >> 8) & 0xFF) / 255.0
+                           alpha:(val & 0xFF) / 255.0];
+}
+
+static id I27TBActiveThemeBoxTheme(void) {
+    Class themeCls = objc_getClass("ThemeBoxTheme");
+    if (!themeCls) return nil;
+    SEL sharedSel = NSSelectorFromString(@"shared");
+    if (![themeCls respondsToSelector:sharedSel]) return nil;
+    id theme = ((id (*)(id, SEL))objc_msgSend)(themeCls, sharedSel);
+    if (!theme) return nil;
+    SEL enabledSel = NSSelectorFromString(@"enabled");
+    if ([theme respondsToSelector:enabledSel]) {
+        BOOL enabled = ((BOOL (*)(id, SEL))objc_msgSend)(theme, enabledSel);
+        if (!enabled) return nil;
+    }
+    return theme;
+}
+
+static id I27TBActiveThemeBoxInfo(void) {
+    if (!I27TBActiveThemeBoxTheme()) return nil;
+    Class mgrCls = objc_getClass("ThemeBoxMgr");
+    if (!mgrCls) return nil;
+    SEL sharedSel = NSSelectorFromString(@"shared");
+    if (![mgrCls respondsToSelector:sharedSel]) return nil;
+    id mgr = ((id (*)(id, SEL))objc_msgSend)(mgrCls, sharedSel);
+    if (!mgr) return nil;
+    SEL infoSel = NSSelectorFromString(@"currentThemeInfo");
+    if (!infoSel || ![mgr respondsToSelector:infoSel]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(mgr, infoSel);
+}
+
+static UIImage *I27TBThemeBoxImageForSelector(id theme, const char *selName) {
+    SEL sel = sel_registerName(selName);
+    if (![theme respondsToSelector:sel]) return nil;
+    id obj = ((id (*)(id, SEL))objc_msgSend)(theme, sel);
+    if ([obj isKindOfClass:UIImage.class]) {
+        UIImage *img = (UIImage *)obj;
+        if (img.size.width > 0.5 && img.size.height > 0.5) {
+            return img; // Preserve identity for periodic checks; render as original in the view.
+        }
+    }
+    return nil;
+}
+
+UIImage *I27TBSystemTabBadgeImage(UIView *bar, UIView *control, NSInteger index, NSString *badge) {
+    (void)bar; (void)control; (void)index;
+    if (badge.length == 0) return nil;
+    id theme = I27TBActiveThemeBoxTheme();
+    if (!theme) return nil;
+    BOOL isRedDot = [badge isEqualToString:@"\u200B"];
+    if (isRedDot) {
+        UIImage *small = I27TBThemeBoxImageForSelector(theme, "badgeSmall");
+        if (small) return small;
+    }
+    UIImage *tabBadge = I27TBThemeBoxImageForSelector(theme, "tabBarBadge");
+    if (tabBadge) return tabBadge;
+    return I27TBThemeBoxImageForSelector(theme, "badge");
+}
+
+UIColor *I27TBSystemTabBadgeColor(UIView *bar, UIView *control, NSInteger index, UIColor *fallbackColor, BOOL dark) {
+    (void)bar; (void)control; (void)index;
+    id info = I27TBActiveThemeBoxInfo();
+    if (info) {
+        SEL primarySel = NSSelectorFromString(dark ? @"badgeColorDark" : @"badgeColor");
+        SEL secondarySel = NSSelectorFromString(dark ? @"badgeColor" : @"badgeColorDark");
+        if (primarySel && [info respondsToSelector:primarySel]) {
+            UIColor *c = I27TBParseHexColorString(((id (*)(id, SEL))objc_msgSend)(info, primarySel));
+            if (c) return c;
+        }
+        if (secondarySel && [info respondsToSelector:secondarySel]) {
+            UIColor *c = I27TBParseHexColorString(((id (*)(id, SEL))objc_msgSend)(info, secondarySel));
+            if (c) return c;
+        }
+    }
+    return fallbackColor;
+}
+
+UIColor *I27TBSystemTabBadgeTextColor(UIView *bar, UIView *control, NSInteger index, BOOL dark) {
+    (void)bar; (void)control; (void)index;
+    id info = I27TBActiveThemeBoxInfo();
+    if (info) {
+        SEL primarySel = NSSelectorFromString(dark ? @"badgeTextColorDark" : @"badgeTextColor");
+        SEL secondarySel = NSSelectorFromString(dark ? @"badgeTextColor" : @"badgeTextColorDark");
+        if (primarySel && [info respondsToSelector:primarySel]) {
+            UIColor *c = I27TBParseHexColorString(((id (*)(id, SEL))objc_msgSend)(info, primarySel));
+            if (c) return c;
+        }
+        if (secondarySel && [info respondsToSelector:secondarySel]) {
+            UIColor *c = I27TBParseHexColorString(((id (*)(id, SEL))objc_msgSend)(info, secondarySel));
+            if (c) return c;
+        }
+    }
+    return nil;
 }
 
 NSString *I27TBSystemTabBadgeValue(UIView *bar, UIView *control, NSInteger index) {
@@ -8669,16 +8793,52 @@ static void I27TBWeChatBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha) {
     if (changed) I27TBWeChatNotifyBarForBadgeView(badge);
 }
 
+static void (*I27TBOrigThemeBadgeLayout)(UIView *, SEL);
+static void (*I27TBOrigThemeBadgeWindow)(UIView *, SEL);
+static void (*I27TBOrigThemeBadgeSetHidden)(UIView *, SEL, BOOL);
+static void (*I27TBOrigThemeBadgeSetAlpha)(UIView *, SEL, CGFloat);
+
+static void I27TBThemeBadgeLayout(UIView *badge, SEL cmd) {
+    if (I27TBOrigThemeBadgeLayout) I27TBOrigThemeBadgeLayout(badge, cmd);
+    I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBThemeBadgeDidMoveToWindow(UIView *badge, SEL cmd) {
+    if (I27TBOrigThemeBadgeWindow) I27TBOrigThemeBadgeWindow(badge, cmd);
+    I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBThemeBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden) {
+    BOOL changed = (badge.hidden != hidden);
+    if (I27TBOrigThemeBadgeSetHidden) I27TBOrigThemeBadgeSetHidden(badge, cmd, hidden);
+    if (changed) I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
+static void I27TBThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha) {
+    BOOL changed = (fabs(badge.alpha - alpha) > 0.01);
+    if (I27TBOrigThemeBadgeSetAlpha) I27TBOrigThemeBadgeSetAlpha(badge, cmd, alpha);
+    if (changed) I27TBWeChatNotifyBarForBadgeView(badge);
+}
+
 static void I27TBInstallWeChatBadgeHooks(void) {
     static BOOL installed = NO;
     if (installed) return;
     Class cls = objc_getClass("MMBadgeView");
-    if (!cls) return;
+    Class tbCls = (cls || objc_getClass("MMTabBar")) ? objc_getClass("ThemeBadgeView") : Nil;
+    if (!cls && !tbCls) return;
     installed = YES;
-    I27TBInstall(cls, @selector(layoutSubviews), (IMP)I27TBWeChatBadgeLayout, (IMP *)&I27TBOrigWeChatBadgeLayout, 2);
-    I27TBInstall(cls, @selector(didMoveToWindow), (IMP)I27TBWeChatBadgeDidMoveToWindow, (IMP *)&I27TBOrigWeChatBadgeWindow, 2);
-    I27TBInstallArg(cls, @selector(setHidden:), (IMP)I27TBWeChatBadgeSetHidden, (IMP *)&I27TBOrigWeChatBadgeSetHidden, @encode(BOOL));
-    I27TBInstallArg(cls, @selector(setAlpha:), (IMP)I27TBWeChatBadgeSetAlpha, (IMP *)&I27TBOrigWeChatBadgeSetAlpha, @encode(CGFloat));
+    if (cls) {
+        I27TBInstall(cls, @selector(layoutSubviews), (IMP)I27TBWeChatBadgeLayout, (IMP *)&I27TBOrigWeChatBadgeLayout, 2);
+        I27TBInstall(cls, @selector(didMoveToWindow), (IMP)I27TBWeChatBadgeDidMoveToWindow, (IMP *)&I27TBOrigWeChatBadgeWindow, 2);
+        I27TBInstallArg(cls, @selector(setHidden:), (IMP)I27TBWeChatBadgeSetHidden, (IMP *)&I27TBOrigWeChatBadgeSetHidden, @encode(BOOL));
+        I27TBInstallArg(cls, @selector(setAlpha:), (IMP)I27TBWeChatBadgeSetAlpha, (IMP *)&I27TBOrigWeChatBadgeSetAlpha, @encode(CGFloat));
+    }
+    if (tbCls) {
+        I27TBInstall(tbCls, @selector(layoutSubviews), (IMP)I27TBThemeBadgeLayout, (IMP *)&I27TBOrigThemeBadgeLayout, 2);
+        I27TBInstall(tbCls, @selector(didMoveToWindow), (IMP)I27TBThemeBadgeDidMoveToWindow, (IMP *)&I27TBOrigThemeBadgeWindow, 2);
+        I27TBInstallArg(tbCls, @selector(setHidden:), (IMP)I27TBThemeBadgeSetHidden, (IMP *)&I27TBOrigThemeBadgeSetHidden, @encode(BOOL));
+        I27TBInstallArg(tbCls, @selector(setAlpha:), (IMP)I27TBThemeBadgeSetAlpha, (IMP *)&I27TBOrigThemeBadgeSetAlpha, @encode(CGFloat));
+    }
 }
 
 static NSString *I27TBCustomBadgeValue(UIView *control) {

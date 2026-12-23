@@ -1832,6 +1832,45 @@ def _apply_desktop_folder_fixes(folder):
         '    else { if (tint.hidden) tint.hidden = NO; }\n'
         '}',
     )
+    # Native crossfade can write a tint/filter onto the owned backdrop and leave
+    # a nonempty frame from a theme image. Never use that frame as icon geometry.
+    folder = replace_once(folder, 'binding.suppressVisualStyling=GFIsLibraryView(view);',
+                          'binding.suppressVisualStyling=GFIsLibraryView(view) || material == lifecycle.ownedSmallBackdropView;')
+    folder = replace_once(folder, 'CGRect targetBounds = !CGRectIsEmpty(currentBg.bounds) ? currentBg.bounds : view.bounds;',
+                          'CGRect targetBounds = !CGRectIsEmpty(view.bounds) ? view.bounds : currentBg.bounds;')
+    folder = replace_once(folder, 'CGRect refRect = !CGRectIsEmpty(currentBg.bounds) ? currentBg.bounds : view.bounds;',
+                          'CGRect refRect = !CGRectIsEmpty(view.bounds) ? view.bounds : currentBg.bounds;')
+    folder = replace_once(folder, '        if (r > 0 && fabs(currentBg.layer.cornerRadius - r) > 0.01) currentBg.layer.cornerRadius = r;', '''        const CGFloat shortSide = MIN(view.bounds.size.width, view.bounds.size.height);
+        if (shortSide > 1 && (r <= 0.5 || r > shortSide * 0.225)) {
+            r = shortSide * 0.225;
+            lifecycle.savedSmallCornerRadius = r;
+        }
+#ifndef GF_FRONTEND_TEST
+        if (currentBg == lifecycle.ownedSmallBackdropView && !CGRectIsEmpty(view.bounds) &&
+            CGAffineTransformIsIdentity(currentBg.transform) && !CGRectEqualToRect(currentBg.frame, view.bounds)) {
+            [UIView performWithoutAnimation:^{ currentBg.frame = view.bounds; }];
+        }
+#endif
+        if (r > 0 && fabs(currentBg.layer.cornerRadius - r) > 0.01) currentBg.layer.cornerRadius = r;''')
+    folder = replace_once(folder, 'static void GFSmallCleanupHook(UIView *s,SEL c) { GFNativeCallback(s,c,GFOriginalSmallCleanup,nil,NO,NO); }', '''static void GFSmallCleanupHook(UIView *s,SEL c) {
+    GFNativeCallback(s,c,GFOriginalSmallCleanup,nil,NO,NO);
+#ifndef GF_FRONTEND_TEST
+    if (!s || !GFEnabled() || I27LDIsLibraryIndicator(s)) return;
+    // Resolve only this icon after UIKit commits the last background swap.
+    __weak UIView *weakIcon = s;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *icon = weakIcon;
+        if (!icon.window || !GFEnabled() || I27LDIsLibraryIndicator(icon)) return;
+        GFFolderLifecycle *state = objc_getAssociatedObject(icon, &GFLifecycleKey);
+        GFFolderBinding *live = objc_getAssociatedObject(icon, &GFBindingKey);
+        if (state.ownedSmallBackdropView && live.material == state.ownedSmallBackdropView) {
+            live.needsConfigSync = YES;
+            if (live.backdrop.shouldRasterize) live.backdrop.shouldRasterize = NO;
+        }
+        GFRefresh(icon);
+    });
+#endif
+}''')
     return folder
 
 
@@ -3938,8 +3977,11 @@ def sources(upstream, profile=False, runtime=None):
         header,
         '            const bool pod = gw >= 140.0f && gw <= 220.0f && fabsf(gw - gh) <= 4.0f;\n'
         '            const bool podClip = pod && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;',
-        '            const bool pod = gw >= 140.0f && gw <= 220.0f && fabsf(gw - gh) <= 4.0f;\n'
-        '            const bool uniformPodZoom = fabsf(sx - sy) <= 0.03f * geomScale &&\n'
+        # Compare in pixels: a 3% tolerance misclassified a 3–15 px edge
+        # crop as a zoom and moved the rim onto the right/bottom screen edge.
+        '            const bool pod = gw >= 120.0f && gw <= 220.0f && fabsf(gw - gh) <= 4.0f;\n'
+        '            const float podAxisErrorPx = fabsf(sx - sy) * fminf(gw, gh);\n'
+        '            const bool uniformPodZoom = podAxisErrorPx <= 2.0f &&\n'
         '                                        minAxisScale >= 0.72f * geomScale &&\n'
         '                                        dstWorldX > 4 && dstWorldY > 4;\n'
         '            const bool podClip = pod && !uniformPodZoom && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;',

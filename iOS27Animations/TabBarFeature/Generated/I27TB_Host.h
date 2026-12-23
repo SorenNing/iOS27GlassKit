@@ -10,6 +10,9 @@ UIImage * _Nullable I27TBSystemTabButtonImage(UIView *control);
 UIImage * _Nullable I27TBSystemTabBarIconForTab(UIView *bar, UIView *control, NSInteger index, NSInteger count);
 UIImage * _Nullable I27TBSystemTabBarIconForState(UIView *bar, UIView *control, NSInteger index, NSInteger count, BOOL selected);
 NSString * _Nullable I27TBSystemTabBadgeValue(UIView *bar, UIView *control, NSInteger index);
+UIImage * _Nullable I27TBSystemTabBadgeImage(UIView *bar, UIView *control, NSInteger index, NSString * _Nullable badge);
+UIColor * _Nullable I27TBSystemTabBadgeColor(UIView *bar, UIView *control, NSInteger index, UIColor * _Nullable fallbackColor, BOOL dark);
+UIColor * _Nullable I27TBSystemTabBadgeTextColor(UIView *bar, UIView *control, NSInteger index, BOOL dark);
 BOOL I27TBSystemTabItemIsSearch(UITabBarItem *item, UIView *control, NSString * _Nullable title);
 UIView *I27TBSystemTabCreateSearchButton(void (^onTap)(void));
 void I27TBSystemTabConfigureSearchButton(UIView *button,

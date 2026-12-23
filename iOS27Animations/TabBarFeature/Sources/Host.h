@@ -10,6 +10,9 @@ UIImage * _Nullable NGSystemTabButtonImage(UIView *control);
 UIImage * _Nullable NGSystemTabBarIconForTab(UIView *bar, UIView *control, NSInteger index, NSInteger count);
 UIImage * _Nullable NGSystemTabBarIconForState(UIView *bar, UIView *control, NSInteger index, NSInteger count, BOOL selected);
 NSString * _Nullable NGSystemTabBadgeValue(UIView *bar, UIView *control, NSInteger index);
+UIImage * _Nullable NGSystemTabBadgeImage(UIView *bar, UIView *control, NSInteger index, NSString * _Nullable badge);
+UIColor * _Nullable NGSystemTabBadgeColor(UIView *bar, UIView *control, NSInteger index, UIColor * _Nullable fallbackColor, BOOL dark);
+UIColor * _Nullable NGSystemTabBadgeTextColor(UIView *bar, UIView *control, NSInteger index, BOOL dark);
 BOOL NGSystemTabItemIsSearch(UITabBarItem *item, UIView *control, NSString * _Nullable title);
 UIView *NGSystemTabCreateSearchButton(void (^onTap)(void));
 void NGSystemTabConfigureSearchButton(UIView *button,

@@ -9,6 +9,8 @@ public struct I27TBTheseusTabBarItem {
     public var title: String?
     var ngBadge: String?
     var ngBadgeColor: UIColor?
+    var ngBadgeImage: UIImage?
+    var ngBadgeTextColor: UIColor?
     var ngLabel: String?
     var ngEnabled = true
     @available(*, deprecated, message: "Badges are not rendered.")
@@ -226,6 +228,9 @@ public class I27TBTheseusTabBar: UIView {
         for item in items {
             hasher.combine(item.title)
             hasher.combine(item.ngBadge)
+            hasher.combine(item.ngBadgeImage)
+            hasher.combine(item.ngBadgeColor)
+            hasher.combine(item.ngBadgeTextColor)
             hasher.combine(item.ngEnabled)
             hasher.combine(item.icon.map(ObjectIdentifier.init))
             hasher.combine(item.selectedIcon.map(ObjectIdentifier.init))
@@ -1867,6 +1872,9 @@ public class I27TBTheseusTabBar: UIView {
         for item in items {
             hasher.combine(item.title)
             hasher.combine(item.ngBadge)
+            hasher.combine(item.ngBadgeImage)
+            hasher.combine(item.ngBadgeColor)
+            hasher.combine(item.ngBadgeTextColor)
             hasher.combine(item.ngEnabled)
             hasher.combine(item.icon.map(ObjectIdentifier.init))
             hasher.combine(item.selectedIcon.map(ObjectIdentifier.init))
@@ -3141,22 +3149,33 @@ private class I27TBTabItemView: UIView {
     private let captureIconView = UIImageView()
     private let captureLabel = UILabel()
     private let captureTitleView = UIImageView()
+    private let ngBadgeImageView = UIImageView()
+    private let ngTwinBadgeImageView = UIImageView()
     private let ngBadgeLabel = UILabel()
     private let ngTwinBadge = UILabel()
 
-    private func ngLayoutBadge(_ label: UILabel, beside icon: CGRect, width: CGFloat) {
-        guard !label.isHidden else { return }
-        if label.text == "\u{200B}" {
-            label.layer.cornerRadius = 4
-            let x: CGFloat = min(width - 9, icon.maxX - 2)
-            label.frame = CGRect(x: max(0, x), y: max(0, icon.minY), width: 8, height: 8)
+    private func ngLayoutBadge(_ label: UILabel, imageView: UIImageView, beside icon: CGRect, width: CGFloat) {
+        guard !label.isHidden else {
+            imageView.isHidden = true
             return
         }
-        label.layer.cornerRadius = 8
-        let textWidth: CGFloat = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat(16))).width
-        let w: CGFloat = min(max(16, textWidth + 8), max(16, width - 4))
+        if label.text == "\u{200B}" {
+            let dotSize: CGFloat = imageView.image != nil ? 12 : 8
+            label.layer.cornerRadius = dotSize * 0.5
+            let x: CGFloat = min(width - dotSize - 1, icon.maxX - 2)
+            let rect = CGRect(x: max(0, x), y: max(0, icon.minY - (dotSize - 8) * 0.5), width: dotSize, height: dotSize)
+            label.frame = rect
+            imageView.frame = rect
+            return
+        }
+        let h: CGFloat = imageView.image != nil ? 18 : 16
+        label.layer.cornerRadius = h * 0.5
+        let textWidth: CGFloat = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: h)).width
+        let w: CGFloat = min(max(h, textWidth + 8), max(h, width - 4))
         let end: CGFloat = min(width - 1, icon.midX + 9 + w / 2)
-        label.frame = CGRect(x: max(0, end - w), y: max(0, icon.minY - 2), width: w, height: 16)
+        let rect = CGRect(x: max(0, end - w), y: max(0, icon.minY - 2), width: w, height: h)
+        label.frame = rect
+        imageView.frame = rect
     }
     private var captureTitleSource: (title: String, tint: UIColor, scale: CGFloat, size: CGSize)?
     private var ngTitleMeasurement: (title: String, scale: CGFloat, width: CGFloat)?
@@ -3225,7 +3244,16 @@ private class I27TBTabItemView: UIView {
             label.isHidden = true
             label.isAccessibilityElement = false
         }
+        for iv in [ngBadgeImageView, ngTwinBadgeImageView] {
+            iv.contentMode = .scaleToFill
+            iv.clipsToBounds = false
+            iv.isHidden = true
+            iv.isUserInteractionEnabled = false
+            iv.isAccessibilityElement = false
+        }
+        addSubview(ngBadgeImageView)
         addSubview(ngBadgeLabel)
+        captureTwin.addSubview(ngTwinBadgeImageView)
         captureTwin.addSubview(ngTwinBadge)
 
         NSLayoutConstraint.activate([
@@ -3263,7 +3291,7 @@ private class I27TBTabItemView: UIView {
         iconImageView.contentMode = isSymbol(iconImageView.image) ? .scaleToFill : .scaleAspectFit
         iconImageView.frame = iconFrame(for: iconImageView.image)
         iconImageView.transform = transform
-        ngLayoutBadge(ngBadgeLabel, beside: iconImageView.frame, width: bounds.width)
+        ngLayoutBadge(ngBadgeLabel, imageView: ngBadgeImageView, beside: iconImageView.frame, width: bounds.width)
     }
 
     private func isSymbol(_ image: UIImage?) -> Bool {
@@ -3326,9 +3354,17 @@ private class I27TBTabItemView: UIView {
         accessibilityLabel = item.ngLabel ?? item.title ?? item.icon?.accessibilityLabel
         accessibilityValue = item.ngBadge
         let hasBadge = item.ngBadge?.isEmpty == false
+        let hasBadgeImg = hasBadge && item.ngBadgeImage != nil
+        let isRedDot = item.ngBadge == "\u{200B}"
+        for iv in [ngBadgeImageView, ngTwinBadgeImageView] {
+            iv.image = hasBadgeImg ? item.ngBadgeImage?.withRenderingMode(.alwaysOriginal) : nil
+            iv.contentMode = isRedDot ? .scaleAspectFit : .scaleToFill
+            iv.isHidden = !hasBadgeImg
+        }
         for label in [ngBadgeLabel, ngTwinBadge] {
             label.text = item.ngBadge
-            label.backgroundColor = item.ngBadgeColor ?? .systemRed
+            label.textColor = item.ngBadgeTextColor ?? .white
+            label.backgroundColor = hasBadgeImg ? .clear : (item.ngBadgeColor ?? .systemRed)
             label.isHidden = !hasBadge
         }
         alpha = item.ngEnabled ? 1 : 0.48
@@ -3428,7 +3464,7 @@ private class I27TBTabItemView: UIView {
         let twinX = I27TBTabItemView.usesIOS26Layout ? I27TBTabItemView.iOS26Origin(width: size.width, center: bounds.midX) + size.width / 2 : titleCenter.x
         captureTitleView.center = CGPoint(x: twinX, y: titleCenter.y + offset.y)
         captureTitleView.isHidden = titleLabel.isHidden
-        ngLayoutBadge(ngTwinBadge, beside: captureIconView.frame, width: captureTwin.bounds.width)
+        ngLayoutBadge(ngTwinBadge, imageView: ngTwinBadgeImageView, beside: captureIconView.frame, width: captureTwin.bounds.width)
     }
 
     /// Pre-tinted bitmap: a template image is re-tinted on every capture.

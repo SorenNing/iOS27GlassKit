@@ -297,6 +297,113 @@ def original_stage():
     if tb.count(old_trait) != 1:
         raise ValueError('TheseusTabBar hosted trait animation anchor changed')
     tb = tb.replace(old_trait, new_trait, 1)
+    old_badge_prop = '    var ngBadgeColor: UIColor?\n'
+    new_badge_prop = '    var ngBadgeColor: UIColor?\n    var ngBadgeImage: UIImage?\n    var ngBadgeTextColor: UIColor?\n'
+    if tb.count(old_badge_prop) != 1:
+        raise ValueError('TheseusTabBar ngBadgeColor prop anchor changed')
+    tb = tb.replace(old_badge_prop, new_badge_prop, 1)
+    old_badge_hash = '            hasher.combine(item.ngBadge)\n'
+    new_badge_hash = '            hasher.combine(item.ngBadge)\n            hasher.combine(item.ngBadgeImage)\n            hasher.combine(item.ngBadgeColor)\n            hasher.combine(item.ngBadgeTextColor)\n'
+    if tb.count(old_badge_hash) < 1:
+        raise ValueError('TheseusTabBar ngBadge hash anchor changed')
+    tb = tb.replace(old_badge_hash, new_badge_hash)
+    old_badge_views = '''    private let ngBadgeLabel = UILabel()
+    private let ngTwinBadge = UILabel()
+
+    private func ngLayoutBadge(_ label: UILabel, beside icon: CGRect, width: CGFloat) {
+        guard !label.isHidden else { return }
+        if label.text == "\\u{200B}" {
+            label.layer.cornerRadius = 4
+            let x: CGFloat = min(width - 9, icon.maxX - 2)
+            label.frame = CGRect(x: max(0, x), y: max(0, icon.minY), width: 8, height: 8)
+            return
+        }
+        label.layer.cornerRadius = 8
+        let textWidth: CGFloat = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat(16))).width
+        let w: CGFloat = min(max(16, textWidth + 8), max(16, width - 4))
+        let end: CGFloat = min(width - 1, icon.midX + 9 + w / 2)
+        label.frame = CGRect(x: max(0, end - w), y: max(0, icon.minY - 2), width: w, height: 16)
+    }'''
+    new_badge_views = '''    private let ngBadgeImageView = UIImageView()
+    private let ngTwinBadgeImageView = UIImageView()
+    private let ngBadgeLabel = UILabel()
+    private let ngTwinBadge = UILabel()
+
+    private func ngLayoutBadge(_ label: UILabel, imageView: UIImageView, beside icon: CGRect, width: CGFloat) {
+        guard !label.isHidden else {
+            imageView.isHidden = true
+            return
+        }
+        if label.text == "\\u{200B}" {
+            let dotSize: CGFloat = imageView.image != nil ? 12 : 8
+            label.layer.cornerRadius = dotSize * 0.5
+            let x: CGFloat = min(width - dotSize - 1, icon.maxX - 2)
+            let rect = CGRect(x: max(0, x), y: max(0, icon.minY - (dotSize - 8) * 0.5), width: dotSize, height: dotSize)
+            label.frame = rect
+            imageView.frame = rect
+            return
+        }
+        let h: CGFloat = imageView.image != nil ? 18 : 16
+        label.layer.cornerRadius = h * 0.5
+        let textWidth: CGFloat = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: h)).width
+        let w: CGFloat = min(max(h, textWidth + 8), max(h, width - 4))
+        let end: CGFloat = min(width - 1, icon.midX + 9 + w / 2)
+        let rect = CGRect(x: max(0, end - w), y: max(0, icon.minY - 2), width: w, height: h)
+        label.frame = rect
+        imageView.frame = rect
+    }'''
+    if tb.count(old_badge_views) != 1:
+        raise ValueError('TheseusTabBar badge views anchor changed')
+    tb = tb.replace(old_badge_views, new_badge_views, 1)
+    old_badge_add = '''        addSubview(ngBadgeLabel)
+        captureTwin.addSubview(ngTwinBadge)'''
+    new_badge_add = '''        for iv in [ngBadgeImageView, ngTwinBadgeImageView] {
+            iv.contentMode = .scaleToFill
+            iv.clipsToBounds = false
+            iv.isHidden = true
+            iv.isUserInteractionEnabled = false
+            iv.isAccessibilityElement = false
+        }
+        addSubview(ngBadgeImageView)
+        addSubview(ngBadgeLabel)
+        captureTwin.addSubview(ngTwinBadgeImageView)
+        captureTwin.addSubview(ngTwinBadge)'''
+    if tb.count(old_badge_add) != 1:
+        raise ValueError('TheseusTabBar badge add anchor changed')
+    tb = tb.replace(old_badge_add, new_badge_add, 1)
+    old_badge_lay1 = '        ngLayoutBadge(ngBadgeLabel, beside: iconImageView.frame, width: bounds.width)\n'
+    new_badge_lay1 = '        ngLayoutBadge(ngBadgeLabel, imageView: ngBadgeImageView, beside: iconImageView.frame, width: bounds.width)\n'
+    if tb.count(old_badge_lay1) != 1:
+        raise ValueError('TheseusTabBar badge layout1 anchor changed')
+    tb = tb.replace(old_badge_lay1, new_badge_lay1, 1)
+    old_badge_lay2 = '        ngLayoutBadge(ngTwinBadge, beside: captureIconView.frame, width: captureTwin.bounds.width)\n'
+    new_badge_lay2 = '        ngLayoutBadge(ngTwinBadge, imageView: ngTwinBadgeImageView, beside: captureIconView.frame, width: captureTwin.bounds.width)\n'
+    if tb.count(old_badge_lay2) != 1:
+        raise ValueError('TheseusTabBar badge layout2 anchor changed')
+    tb = tb.replace(old_badge_lay2, new_badge_lay2, 1)
+    old_badge_cfg = '''        let hasBadge = item.ngBadge?.isEmpty == false
+        for label in [ngBadgeLabel, ngTwinBadge] {
+            label.text = item.ngBadge
+            label.backgroundColor = item.ngBadgeColor ?? .systemRed
+            label.isHidden = !hasBadge
+        }'''
+    new_badge_cfg = '''        let hasBadge = item.ngBadge?.isEmpty == false
+        let hasBadgeImg = hasBadge && item.ngBadgeImage != nil
+        let isRedDot = item.ngBadge == "\\u{200B}"
+        for iv in [ngBadgeImageView, ngTwinBadgeImageView] {
+            iv.image = hasBadgeImg ? item.ngBadgeImage?.withRenderingMode(.alwaysOriginal) : nil
+            iv.contentMode = isRedDot ? .scaleAspectFit : .scaleToFill
+            iv.isHidden = !hasBadgeImg
+        }
+        for label in [ngBadgeLabel, ngTwinBadge] {
+            label.text = item.ngBadge
+            label.textColor = item.ngBadgeTextColor ?? .white
+            label.backgroundColor = hasBadgeImg ? .clear : (item.ngBadgeColor ?? .systemRed)
+            label.isHidden = !hasBadge
+        }'''
+    if tb.count(old_badge_cfg) != 1:
+        raise ValueError('TheseusTabBar badge cfg anchor changed')
+    tb = tb.replace(old_badge_cfg, new_badge_cfg, 1)
     old_obs = '''        NotificationCenter.default.addObserver(
             self,
             selector: #selector(theseusSettingsDidChange),
