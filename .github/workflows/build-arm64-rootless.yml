@@ -8,6 +8,9 @@ on:
         default: false
   workflow_call:
     inputs:
+      intel_runner:
+        type: boolean
+        default: false
       profile_app_library:
         description: 'Emit App Library Instruments signposts (diagnostic only)'
         type: boolean
@@ -18,7 +21,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.intel_runner && 'macos-15-intel' || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
