@@ -1744,8 +1744,10 @@ def _apply_desktop_folder_fixes(folder):
         '        @finally { --lifecycle.nativeDepth; gI27LDOwnBgSwap = NO; }\n'
         '        if (((id(*)(id,SEL))objc_msgSend)(view, bgGet) == reattach) return reattach;\n'
         '    }\n'
+        '    Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
         '    BOOL isReplaceableBg = (matCls && currentBg && [currentBg isKindOfClass:matCls]) ||\n'
-        '                           (currentBg && [currentBg isKindOfClass:UIImageView.class]);\n'
+        '                           (currentBg && [currentBg isKindOfClass:UIImageView.class]) ||\n'
+        '                           (sbFolderBgCls && currentBg && [currentBg isKindOfClass:sbFolderBgCls]);\n'
         '    if (!isReplaceableBg) {\n'
         '        return nil;\n'
         '    }\n'
@@ -1795,7 +1797,8 @@ def _apply_desktop_folder_fixes(folder):
         '        SEL bgGet = GFBackgroundViewSelector();\n'
         '        UIView *currentBg = ((id(*)(id,SEL))objc_msgSend)(s, bgGet);\n'
         '        Class matCls = GFMaterialClass();\n'
-        '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]) || [bgView isKindOfClass:UIImageView.class]);',
+        '        Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
+        '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]) || [bgView isKindOfClass:UIImageView.class] || (sbFolderBgCls && [bgView isKindOfClass:sbFolderBgCls]));',
     )
     folder = replace_once(
         folder,
@@ -1831,20 +1834,58 @@ def _apply_desktop_folder_fixes(folder):
         folder,
         'static GFHooks GFSmall, GFLarge, GFAppLibrary, GFMaterialHooks;',
         'static GFHooks GFSmall, GFLarge, GFAppLibrary, GFMaterialHooks;\n'
+        'static void I27LDHideSparkNode(UIView *node, BOOL hide, int depth) {\n'
+        '    if (!node || depth > 2) return;\n'
+        '    static SEL selView = nil, selRepl = nil, selLayer = nil, selSbLayer = nil;\n'
+        '    static Class sbFolderBgCls = Nil;\n'
+        '    static dispatch_once_t once;\n'
+        '    dispatch_once(&once, ^{\n'
+        '        selView = NSSelectorFromString(@"sparkFolderBackgroundView");\n'
+        '        selRepl = NSSelectorFromString(@"snowboard_replacementFolderView");\n'
+        '        selLayer = NSSelectorFromString(@"sparkFolderBackgroundLayer");\n'
+        '        selSbLayer = NSSelectorFromString(@"sb_folderBackgroundLayer");\n'
+        '        sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
+        '    });\n'
+        '    SEL vSels[2] = { selView, selRepl };\n'
+        '    for (int i = 0; i < 2; ++i) {\n'
+        '        if (vSels[i] && [node respondsToSelector:vSels[i]]) {\n'
+        '            id v = ((id(*)(id, SEL))objc_msgSend)(node, vSels[i]);\n'
+        '            if ([v isKindOfClass:UIView.class] && ![v isKindOfClass:GFSmallBackdropView.class]) {\n'
+        '                UIView *sv = (UIView *)v;\n'
+        '                if (hide) { if (!sv.hidden) sv.hidden = YES; if (sv.alpha > 0.001) sv.alpha = 0.0; }\n'
+        '                else { if (sv.hidden) sv.hidden = NO; if (sv.alpha < 0.999) sv.alpha = 1.0; }\n'
+        '            }\n'
+        '        }\n'
+        '    }\n'
+        '    SEL lSels[2] = { selLayer, selSbLayer };\n'
+        '    for (int i = 0; i < 2; ++i) {\n'
+        '        if (lSels[i] && [node respondsToSelector:lSels[i]]) {\n'
+        '            id l = ((id(*)(id, SEL))objc_msgSend)(node, lSels[i]);\n'
+        '            if ([l isKindOfClass:CALayer.class]) {\n'
+        '                CALayer *sl = (CALayer *)l;\n'
+        '                if (hide) { if (!sl.hidden) sl.hidden = YES; if (sl.opacity > 0.001f) sl.opacity = 0.0f; }\n'
+        '                else { if (sl.hidden) sl.hidden = NO; if (sl.opacity < 0.999f) sl.opacity = 1.0f; }\n'
+        '            }\n'
+        '        }\n'
+        '    }\n'
+        '    if (sbFolderBgCls && [node isKindOfClass:sbFolderBgCls]) {\n'
+        '        for (UIView *sub in node.subviews) {\n'
+        '            if ([sub isKindOfClass:UIImageView.class]) {\n'
+        '                if (hide) { if (!sub.hidden) sub.hidden = YES; if (sub.alpha > 0.001) sub.alpha = 0.0; }\n'
+        '                else { if (sub.hidden) sub.hidden = NO; if (sub.alpha < 0.999) sub.alpha = 1.0; }\n'
+        '            }\n'
+        '        }\n'
+        '    }\n'
+        '    for (UIView *sub in node.subviews) {\n'
+        '        if (![sub isKindOfClass:GFSmallBackdropView.class]) I27LDHideSparkNode(sub, hide, depth + 1);\n'
+        '    }\n'
+        '}\n'
         'static void I27LDSyncSparkFolderBg(UIView *view, BOOL hide) {\n'
         '    if (!view || !GFSmall.cls || ![view isKindOfClass:GFSmall.cls] || I27LDIsLibraryIndicator(view)) return;\n'
-        '    static SEL sparkSel = nil;\n'
-        '    if (!sparkSel) sparkSel = NSSelectorFromString(@"sparkFolderBackgroundView");\n'
-        '    if (![view respondsToSelector:sparkSel]) return;\n'
-        '    id val = ((id(*)(id, SEL))objc_msgSend)(view, sparkSel);\n'
-        '    if (![val isKindOfClass:UIView.class]) return;\n'
-        '    UIView *sparkBg = (UIView *)val;\n'
-        '    if (hide) {\n'
-        '        if (!sparkBg.hidden) sparkBg.hidden = YES;\n'
-        '        if (sparkBg.alpha > 0.001) sparkBg.alpha = 0.0;\n'
-        '    } else {\n'
-        '        if (sparkBg.hidden) sparkBg.hidden = NO;\n'
-        '        if (sparkBg.alpha < 0.999) sparkBg.alpha = 1.0;\n'
+        '    I27LDHideSparkNode(view, hide, 0);\n'
+        '    if (GFSmallFolderSupportsBackgroundView(view.class)) {\n'
+        '        UIView *bg = ((id(*)(id, SEL))objc_msgSend)(view, GFBackgroundViewSelector());\n'
+        '        if (bg && ![bg isKindOfClass:GFSmallBackdropView.class]) I27LDHideSparkNode(bg, hide, 0);\n'
         '    }\n'
         '}\n'
         'static void I27LDSyncLargeFolderTint(UIView *view, BOOL hide) {\n'
@@ -1871,28 +1912,11 @@ def _apply_desktop_folder_fixes(folder):
                           '@property(nonatomic) BOOL suppressVisualStyling;\n@property(nonatomic) BOOL isLibraryPod;')
     folder = replace_once(folder, '                 @"zoomEnabled"];',
                           '                 @"zoomEnabled",@"disablesOccludedBackdropBlurs"];')
-    folder = replace_once(folder, '            GFSetIfChanged(layer,@"scale",@1);',
-                          '            GFSetIfChanged(layer,@"scale",binding.isLibraryPod ? @0.5 : @1);')
     folder = replace_once(folder, '            GFSetIfChanged(layer,@"reducesCaptureBitDepth",@NO);',
                           '            GFSetIfChanged(layer,@"reducesCaptureBitDepth",binding.isLibraryPod ? @YES : @NO);\n'
                           '            if (binding.isLibraryPod) GFSetIfChanged(layer,@"disablesOccludedBackdropBlurs",@YES);')
-    folder = replace_once(folder,
-                          '        if (NSThread.isMainThread && fabs(scale - 1.0) > 0.0001)\n'
-                          '            binding.originalConfiguration[@"scale"] = @(scale);\n'
-                          '        ((void(*)(id,SEL,double))GFOriginalScale)(layer,command,1.0);',
-                          '        const double targetScale = binding.isLibraryPod ? 0.5 : 1.0;\n'
-                          '        if (NSThread.isMainThread && fabs(scale - targetScale) > 0.0001)\n'
-                          '            binding.originalConfiguration[@"scale"] = @(scale);\n'
-                          '        ((void(*)(id,SEL,double))GFOriginalScale)(layer,command,targetScale);')
-    folder = replace_once(folder, '        const CGFloat curScale = view.window.screen.scale;',
-                          '        const CGFloat curScale = view.window.screen.scale * (GFIsLibraryView(view) ? 0.5 : 1.0);')
     folder = replace_once(folder, 'binding.suppressVisualStyling=GFIsLibraryView(view);',
                           'binding.isLibraryPod=GFIsLibraryView(view);\n        binding.suppressVisualStyling=binding.isLibraryPod || material == lifecycle.ownedSmallBackdropView;')
-    folder = replace_once(folder, '    uint64_t packed=GFFolderPackGeometryState(width,height,radius,view.window.screen.scale,dark,false);',
-                          '    const CGFloat effectiveScale = view.window.screen.scale * (binding.isLibraryPod ? 0.5 : 1.0);\n'
-                          '    uint64_t packed=GFFolderPackGeometryState(width,height,radius,effectiveScale,dark,false);')
-    folder = replace_once(folder, '        binding.lastScreenScale = view.window.screen.scale;',
-                          '        binding.lastScreenScale = effectiveScale;')
     folder = replace_once(folder, 'CGRect targetBounds = !CGRectIsEmpty(currentBg.bounds) ? currentBg.bounds : view.bounds;',
                           'CGRect targetBounds = !CGRectIsEmpty(view.bounds) ? view.bounds : currentBg.bounds;')
     folder = replace_once(folder, 'CGRect refRect = !CGRectIsEmpty(currentBg.bounds) ? currentBg.bounds : view.bounds;',
@@ -3165,8 +3189,10 @@ def _add_notification_glass_to_folder(folder):
         '        @finally { --lifecycle.nativeDepth; gI27LDOwnBgSwap = NO; }\n'
         '        if (((id(*)(id,SEL))objc_msgSend)(view, bgGet) == reattach) return reattach;\n'
         '    }\n'
+        '    Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
         '    BOOL isReplaceableBg = (matCls && currentBg && [currentBg isKindOfClass:matCls]) ||\n'
-        '                           (currentBg && [currentBg isKindOfClass:UIImageView.class]);\n'
+        '                           (currentBg && [currentBg isKindOfClass:UIImageView.class]) ||\n'
+        '                           (sbFolderBgCls && currentBg && [currentBg isKindOfClass:sbFolderBgCls]);\n'
         '    if (!isReplaceableBg) {\n'
         '        // Not a standard MTMaterialView or themed UIImageView folder background\n'
         '        // (e.g. Reduce Transparency solid view or indicator without background): leave untouched.\n'
@@ -3218,7 +3244,8 @@ def _add_notification_glass_to_folder(folder):
         '        SEL bgGet = GFBackgroundViewSelector();\n'
         '        UIView *currentBg = ((id(*)(id,SEL))objc_msgSend)(s, bgGet);\n'
         '        Class matCls = GFMaterialClass();\n'
-        '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]) || [bgView isKindOfClass:UIImageView.class]);',
+        '        Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
+        '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]) || [bgView isKindOfClass:UIImageView.class] || (sbFolderBgCls && [bgView isKindOfClass:sbFolderBgCls]));',
     )
 
     folder = replace_once(
@@ -4057,16 +4084,11 @@ def sources(upstream, profile=False, runtime=None):
         '            if ((fullAxis && minAxisScale < maxAxisScale * 0.96f) || podClip) {\n'
         '                if (w + 2.0f < gw * geomScale) fullW = gw * geomScale;\n'
         '                if (h + 2.0f < gh * geomScale) fullH = gh * geomScale;',
-        # Require BOTH axes to shrink before classifying as an in-screen zoom;
-        # a 1-2px right/bottom edge crop keeps the unclipped axis at ~1.0x and
-        # must still expand fullW/fullH so the rim stays off the screen edge.
+        # Always preserve full square pod geometry whenever a pod is clipped by
+        # screen edges (including bottom-right pods clipped on both axes), so no
+        # false rounded rim flashes when w approaches h during horizontal drags.
         '            const bool pod = gw >= 120.0f && gw <= 220.0f && fabsf(gw - gh) <= 4.0f;\n'
-        '            const float podAxisErrorPx = fabsf(sx - sy) * fminf(gw, gh);\n'
-        '            const bool uniformPodZoom = podAxisErrorPx <= 2.0f &&\n'
-        '                                        maxAxisScale < 0.992f * geomScale &&\n'
-        '                                        minAxisScale >= 0.72f * geomScale &&\n'
-        '                                        dstWorldX > 4 && dstWorldY > 4;\n'
-        '            const bool podClip = pod && !uniformPodZoom && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;\n'
+        '            const bool podClip = pod && sx <= 1.01f * geomScale && sy <= 1.01f * geomScale;\n'
         '            if ((fullAxis && minAxisScale < maxAxisScale * 0.96f) || podClip) {\n'
         '                if (w + 0.5f < gw * geomScale) fullW = gw * geomScale;\n'
         '                if (h + 0.5f < gh * geomScale) fullH = gh * geomScale;',

@@ -1,4 +1,4 @@
-name: iOS27GlassKit 1.0.13 Rootless arm64
+name: iOS27GlassKit 1.0.14 Rootless arm64
 on:
   workflow_dispatch:
     inputs:
@@ -35,7 +35,7 @@ jobs:
         env:
           PACKAGE_SCHEME: rootless
           PACKAGE_ARCH: iphoneos-arm64
-          PACKAGE_VERSION: "1.0.13"
+          PACKAGE_VERSION: "1.0.14"
           EXPECTED_ARCHS: arm64
         run: |
           cd "$RUNNER_TEMP/ios27-rootless"
@@ -133,7 +133,7 @@ jobs:
             codesign --force --sign - "$F"
           done
           codesign --force --deep --sign - "$STAGE"
-          make -C iOS27Animations before-package internal-package after-package PACKAGE_VERSION='1.0.13' TARGET_CODESIGN=codesign TARGET_CODESIGN_FLAGS='--force --sign -'
+          make -C iOS27Animations before-package internal-package after-package PACKAGE_VERSION='1.0.14' TARGET_CODESIGN=codesign TARGET_CODESIGN_FLAGS='--force --sign -'
       - name: Verify rootless arm64 package and signatures
         env:
           PACKAGE_ARCH: arm64
@@ -151,7 +151,7 @@ jobs:
       - name: Upload arm64 package and verification
         uses: actions/upload-artifact@v4
         with:
-          name: iOS27GlassKit-1.0.13-universal-rootless${{ inputs.profile_app_library && '-profile' || '' }}
+          name: iOS27GlassKit-1.0.14-universal-rootless${{ inputs.profile_app_library && '-profile' || '' }}
           path: |
             ${{ runner.temp }}/ios27-rootless/iOS27Animations/packages/*.deb
             ${{ runner.temp }}/ios27-rootless/iOS27Animations/packages/*.json

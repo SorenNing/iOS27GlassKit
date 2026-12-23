@@ -237,6 +237,7 @@ static void NGThemeBadgeLayout(UIView *badge, SEL cmd);
 static void NGThemeBadgeDidMoveToWindow(UIView *badge, SEL cmd);
 static void NGThemeBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
 static void NGThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static void NGInstallWeChatRedesignIconHooks(void);
 static void NGProbeWeChatTabBarOnce(void);
 static void NGInstallWeChatBadgeHooks(void);
 static UILabel *NGCustomPrimaryTitleLabel(UIView *control, NSString *badgeValue);
@@ -8929,7 +8930,56 @@ static void NGProbeWeChatTabBarOnce(void) {
     });
 }
 
+typedef id (*NGWeSVGCatalogPreferIMP)(id, SEL, id, BOOL);
+static NGWeSVGCatalogPreferIMP gNGOrigWeSVGAvail = NULL;
+static NGWeSVGCatalogPreferIMP gNGOrigWeSVGCand = NULL;
+static NGWeSVGCatalogPreferIMP gNGOrigWeSVGExp = NULL;
+static NGWeSVGCatalogPreferIMP gNGOrigWeSVGRes = NULL;
+
+static id NGWeSVGCatalogAvailHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGAvail ? gNGOrigWeSVGAvail(self, _cmd, image, YES) : nil;
+}
+static id NGWeSVGCatalogCandHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGCand ? gNGOrigWeSVGCand(self, _cmd, image, YES) : nil;
+}
+static id NGWeSVGCatalogExpHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGExp ? gNGOrigWeSVGExp(self, _cmd, image, YES) : nil;
+}
+static id NGWeSVGCatalogResHook(id self, SEL _cmd, id image, BOOL preferRedesign) {
+    (void)preferRedesign;
+    return gNGOrigWeSVGRes ? gNGOrigWeSVGRes(self, _cmd, image, YES) : nil;
+}
+
+static void NGInstallWeChatRedesignIconHooks(void) {
+    static BOOL installed = NO;
+    if (installed) return;
+    NSString *bid = NSBundle.mainBundle.bundleIdentifier ?: @"";
+    if (![bid isEqualToString:@"com.tencent.xin"]) return;
+    Class catalogCls = objc_getClass("WeSVGImageCatalog");
+    if (!catalogCls) return;
+    installed = YES;
+    struct { const char *name; IMP hook; NGWeSVGCatalogPreferIMP *orig; } entries[] = {
+        { "availableVariantsForImage:preferRedesign:", (IMP)NGWeSVGCatalogAvailHook, &gNGOrigWeSVGAvail },
+        { "candidateNamesForImage:preferRedesign:",    (IMP)NGWeSVGCatalogCandHook,  &gNGOrigWeSVGCand  },
+        { "expectedNameForImage:preferRedesign:",      (IMP)NGWeSVGCatalogExpHook,   &gNGOrigWeSVGExp   },
+        { "resolvedNameForImage:preferRedesign:",      (IMP)NGWeSVGCatalogResHook,   &gNGOrigWeSVGRes   },
+    };
+    for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
+        SEL sel = sel_registerName(entries[i].name);
+        Method m = class_getClassMethod(catalogCls, sel);
+        if (!m) continue;
+        IMP prev = method_setImplementation(m, entries[i].hook);
+        if (prev && prev != entries[i].hook) {
+            *(entries[i].orig) = (NGWeSVGCatalogPreferIMP)prev;
+        }
+    }
+}
+
 static void NGInstallWeChatBadgeHooks(void) {
+    NGInstallWeChatRedesignIconHooks();
     NGProbeWeChatTabBarOnce();
     static BOOL installed = NO;
     if (installed) return;

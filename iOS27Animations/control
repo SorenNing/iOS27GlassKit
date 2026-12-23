@@ -1,6 +1,6 @@
 Package: com.ning.ios2627anims
 Name: iOS27features
-Version: 1.0.13
+Version: 1.0.14
 Architecture: iphoneos-arm64e
 Description: 集成液态桌面、液态底栏、27 手电筒、3D 玻璃、弹窗玻璃、玻璃编辑菜单、系统全局玻璃、通知横幅动画与通知液态玻璃。
 Maintainer: Ning
