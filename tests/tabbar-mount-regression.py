@@ -71,6 +71,13 @@ S = _patch_standin(
     'class UIImage: NSObject { enum Mode { case alwaysTemplate }; func withRenderingMode(_ mode: Mode) -> UIImage { self } }',
     'class UIImage: NSObject { var isVisiblyEmpty = false; enum Mode { case alwaysTemplate }; func withRenderingMode(_ mode: Mode) -> UIImage { self } }',
 )
+S = _patch_standin(S, 'var ngBadgeColor: UIColor?;',
+                   'var ngBadgeColor: UIColor?; var ngBadgeImage: UIImage?; var ngBadgeTextColor: UIColor?;')
+S += '''
+func NGSystemTabBadgeImage(_ bar: UIView, _ control: UIView, _ index: Int, _ badge: String?) -> UIImage? { nil }
+func NGSystemTabBadgeColor(_ bar: UIView, _ control: UIView, _ index: Int, _ fallback: UIColor?, _ dark: Bool) -> UIColor? { fallback }
+func NGSystemTabBadgeTextColor(_ bar: UIView, _ control: UIView, _ index: Int, _ dark: Bool) -> UIColor? { nil }
+'''
 S = _patch_standin(
     S,
     'func NGSystemTabImageIsVisible(_ image: UIImage?) -> Bool { image != nil }',
