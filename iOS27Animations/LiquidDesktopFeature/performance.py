@@ -1000,7 +1000,7 @@ static bool EnsurePipelinesLocked(id<MTLDevice> device,
         '    outParams->glassHighlight.y *= 1.6f;\n'
         '    outParams->glassHighlight.z *= 1.6f;\n'
         '    outParams->glassShadow.x = 0.065f;\n'
-        '    outParams->glassRim.w = 0.0f;\n'
+        '    outParams->glassRim.w = -0.22f;\n'
         '    outParams->glassFaceFill = isDark\n'
         '        ? simd_make_float4(0.22f, 0.24f, 0.28f, 0.11f)\n'
         '        : simd_make_float4(0.95f, 0.96f, 0.99f, 0.09f);\n'
@@ -1193,38 +1193,52 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
         MTLRenderPassColorAttachmentDescriptor *bAtt = bPass.colorAttachments[0];
         @try {
             MTLViewport qvp = { 0.0, 0.0, (double)qw, (double)qh, 0.0, 1.0 };
-            QuarterBlurParams pDown{};
-            pDown.srcRect = simd_make_float4(srcU0, srcV0, srcU1 - srcU0, srcV1 - srcV0);
-            pDown.uvLimits = simd_make_float4(srcU0 + srcHalfX, srcV0 + srcHalfY,
-                                              fmaxf(srcU1 - srcHalfX, srcU0 + srcHalfX),
-                                              fmaxf(srcV1 - srcHalfY, srcV0 + srcHalfY));
-            pDown.stepInfo = simd_make_float4(0.0f, 0.0f,
-                                              0.25f * (srcU1 - srcU0) / (float)qw,
-                                              0.25f * (srcV1 - srcV0) / (float)qh);
-            bAtt.texture = blurA;
             bAtt.loadAction = MTLLoadActionDontCare;
             bAtt.storeAction = MTLStoreActionStore;
-            id<MTLRenderCommandEncoder> encD = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
-            if (encD) {
-                [encD setViewport:qvp];
-                [encD setRenderPipelineState:pipes.down];
-                [encD setVertexBuffer:quadBuffer offset:0 atIndex:0];
-                [encD setFragmentTexture:sourceTexture atIndex:0];
-                [encD setFragmentBytes:&pDown length:sizeof(pDown) atIndex:0];
-                [encD drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
-                [encD endEncoding];
-
+            const BOOL skipDownPass = (pixelsPerPoint <= 1.6f);
+            BOOL downOk = skipDownPass;
+            if (!skipDownPass) {
+                QuarterBlurParams pDown{};
+                pDown.srcRect = simd_make_float4(srcU0, srcV0, srcU1 - srcU0, srcV1 - srcV0);
+                pDown.uvLimits = simd_make_float4(srcU0 + srcHalfX, srcV0 + srcHalfY,
+                                                  fmaxf(srcU1 - srcHalfX, srcU0 + srcHalfX),
+                                                  fmaxf(srcV1 - srcHalfY, srcV0 + srcHalfY));
+                pDown.stepInfo = simd_make_float4(0.0f, 0.0f,
+                                                  0.25f * (srcU1 - srcU0) / (float)qw,
+                                                  0.25f * (srcV1 - srcV0) / (float)qh);
+                bAtt.texture = blurA;
+                id<MTLRenderCommandEncoder> encD = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
+                if (encD) {
+                    [encD setViewport:qvp];
+                    [encD setRenderPipelineState:pipes.down];
+                    [encD setVertexBuffer:quadBuffer offset:0 atIndex:0];
+                    [encD setFragmentTexture:sourceTexture atIndex:0];
+                    [encD setFragmentBytes:&pDown length:sizeof(pDown) atIndex:0];
+                    [encD drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+                    [encD endEncoding];
+                    downOk = YES;
+                }
+            }
+            if (downOk) {
                 QuarterBlurParams pH{};
-                pH.srcRect = simd_make_float4(0.0f, 0.0f, blurScaleU, blurScaleV);
-                pH.uvLimits = simd_make_float4(blurMinU, blurMinV, blurMaxU, blurMaxV);
-                pH.stepInfo = simd_make_float4(stepTexX * invQTexW, 0.0f, 0.0f, 0.0f);
+                if (skipDownPass) {
+                    pH.srcRect = simd_make_float4(srcU0, srcV0, srcU1 - srcU0, srcV1 - srcV0);
+                    pH.uvLimits = simd_make_float4(srcU0 + srcHalfX, srcV0 + srcHalfY,
+                                                   fmaxf(srcU1 - srcHalfX, srcU0 + srcHalfX),
+                                                   fmaxf(srcV1 - srcHalfY, srcV0 + srcHalfY));
+                    pH.stepInfo = simd_make_float4((stepTexX / (float)qw) * (srcU1 - srcU0), 0.0f, 0.0f, 0.0f);
+                } else {
+                    pH.srcRect = simd_make_float4(0.0f, 0.0f, blurScaleU, blurScaleV);
+                    pH.uvLimits = simd_make_float4(blurMinU, blurMinV, blurMaxU, blurMaxV);
+                    pH.stepInfo = simd_make_float4(stepTexX * invQTexW, 0.0f, 0.0f, 0.0f);
+                }
                 bAtt.texture = blurB;
                 id<MTLRenderCommandEncoder> encH = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
                 if (encH) {
                     [encH setViewport:qvp];
                     [encH setRenderPipelineState:pipes.blurH];
                     [encH setVertexBuffer:quadBuffer offset:0 atIndex:0];
-                    [encH setFragmentTexture:blurA atIndex:0];
+                    [encH setFragmentTexture:(skipDownPass ? sourceTexture : blurA) atIndex:0];
                     [encH setFragmentBytes:&pH length:sizeof(pH) atIndex:0];
                     [encH drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
                     [encH endEncoding];
@@ -1853,8 +1867,32 @@ def _apply_desktop_folder_fixes(folder):
     )
     # Native crossfade can write a tint/filter onto the owned backdrop and leave
     # a nonempty frame from a theme image. Never use that frame as icon geometry.
+    folder = replace_once(folder, '@property(nonatomic) BOOL suppressVisualStyling;',
+                          '@property(nonatomic) BOOL suppressVisualStyling;\n@property(nonatomic) BOOL isLibraryPod;')
+    folder = replace_once(folder, '                 @"zoomEnabled"];',
+                          '                 @"zoomEnabled",@"disablesOccludedBackdropBlurs"];')
+    folder = replace_once(folder, '            GFSetIfChanged(layer,@"scale",@1);',
+                          '            GFSetIfChanged(layer,@"scale",binding.isLibraryPod ? @0.5 : @1);')
+    folder = replace_once(folder, '            GFSetIfChanged(layer,@"reducesCaptureBitDepth",@NO);',
+                          '            GFSetIfChanged(layer,@"reducesCaptureBitDepth",binding.isLibraryPod ? @YES : @NO);\n'
+                          '            if (binding.isLibraryPod) GFSetIfChanged(layer,@"disablesOccludedBackdropBlurs",@YES);')
+    folder = replace_once(folder,
+                          '        if (NSThread.isMainThread && fabs(scale - 1.0) > 0.0001)\n'
+                          '            binding.originalConfiguration[@"scale"] = @(scale);\n'
+                          '        ((void(*)(id,SEL,double))GFOriginalScale)(layer,command,1.0);',
+                          '        const double targetScale = binding.isLibraryPod ? 0.5 : 1.0;\n'
+                          '        if (NSThread.isMainThread && fabs(scale - targetScale) > 0.0001)\n'
+                          '            binding.originalConfiguration[@"scale"] = @(scale);\n'
+                          '        ((void(*)(id,SEL,double))GFOriginalScale)(layer,command,targetScale);')
+    folder = replace_once(folder, '        const CGFloat curScale = view.window.screen.scale;',
+                          '        const CGFloat curScale = view.window.screen.scale * (GFIsLibraryView(view) ? 0.5 : 1.0);')
     folder = replace_once(folder, 'binding.suppressVisualStyling=GFIsLibraryView(view);',
-                          'binding.suppressVisualStyling=GFIsLibraryView(view) || material == lifecycle.ownedSmallBackdropView;')
+                          'binding.isLibraryPod=GFIsLibraryView(view);\n        binding.suppressVisualStyling=binding.isLibraryPod || material == lifecycle.ownedSmallBackdropView;')
+    folder = replace_once(folder, '    uint64_t packed=GFFolderPackGeometryState(width,height,radius,view.window.screen.scale,dark,false);',
+                          '    const CGFloat effectiveScale = view.window.screen.scale * (binding.isLibraryPod ? 0.5 : 1.0);\n'
+                          '    uint64_t packed=GFFolderPackGeometryState(width,height,radius,effectiveScale,dark,false);')
+    folder = replace_once(folder, '        binding.lastScreenScale = view.window.screen.scale;',
+                          '        binding.lastScreenScale = effectiveScale;')
     folder = replace_once(folder, 'CGRect targetBounds = !CGRectIsEmpty(currentBg.bounds) ? currentBg.bounds : view.bounds;',
                           'CGRect targetBounds = !CGRectIsEmpty(view.bounds) ? view.bounds : currentBg.bounds;')
     folder = replace_once(folder, 'CGRect refRect = !CGRectIsEmpty(currentBg.bounds) ? currentBg.bounds : view.bounds;',
@@ -2308,7 +2346,7 @@ static bool EnsurePipelinesLocked(id<MTLDevice> device,
         '    outParams->glassHighlight.y *= 1.6f;\n'
         '    outParams->glassHighlight.z *= 1.6f;\n'
         '    outParams->glassShadow.x = 0.065f;\n'
-        '    outParams->glassRim.w = 0.0f;\n'
+        '    outParams->glassRim.w = -0.22f;\n'
         '    outParams->glassFaceFill = isDark\n'
         '        ? simd_make_float4(0.22f, 0.24f, 0.28f, 0.11f)\n'
         '        : simd_make_float4(0.95f, 0.96f, 0.99f, 0.09f);\n'
@@ -2501,38 +2539,52 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
         MTLRenderPassColorAttachmentDescriptor *bAtt = bPass.colorAttachments[0];
         @try {
             MTLViewport qvp = { 0.0, 0.0, (double)qw, (double)qh, 0.0, 1.0 };
-            QuarterBlurParams pDown{};
-            pDown.srcRect = simd_make_float4(srcU0, srcV0, srcU1 - srcU0, srcV1 - srcV0);
-            pDown.uvLimits = simd_make_float4(srcU0 + srcHalfX, srcV0 + srcHalfY,
-                                              fmaxf(srcU1 - srcHalfX, srcU0 + srcHalfX),
-                                              fmaxf(srcV1 - srcHalfY, srcV0 + srcHalfY));
-            pDown.stepInfo = simd_make_float4(0.0f, 0.0f,
-                                              0.25f * (srcU1 - srcU0) / (float)qw,
-                                              0.25f * (srcV1 - srcV0) / (float)qh);
-            bAtt.texture = blurA;
             bAtt.loadAction = MTLLoadActionDontCare;
             bAtt.storeAction = MTLStoreActionStore;
-            id<MTLRenderCommandEncoder> encD = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
-            if (encD) {
-                [encD setViewport:qvp];
-                [encD setRenderPipelineState:pipes.down];
-                [encD setVertexBuffer:quadBuffer offset:0 atIndex:0];
-                [encD setFragmentTexture:sourceTexture atIndex:0];
-                [encD setFragmentBytes:&pDown length:sizeof(pDown) atIndex:0];
-                [encD drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
-                [encD endEncoding];
-
+            const BOOL skipDownPass = (pixelsPerPoint <= 1.6f);
+            BOOL downOk = skipDownPass;
+            if (!skipDownPass) {
+                QuarterBlurParams pDown{};
+                pDown.srcRect = simd_make_float4(srcU0, srcV0, srcU1 - srcU0, srcV1 - srcV0);
+                pDown.uvLimits = simd_make_float4(srcU0 + srcHalfX, srcV0 + srcHalfY,
+                                                  fmaxf(srcU1 - srcHalfX, srcU0 + srcHalfX),
+                                                  fmaxf(srcV1 - srcHalfY, srcV0 + srcHalfY));
+                pDown.stepInfo = simd_make_float4(0.0f, 0.0f,
+                                                  0.25f * (srcU1 - srcU0) / (float)qw,
+                                                  0.25f * (srcV1 - srcV0) / (float)qh);
+                bAtt.texture = blurA;
+                id<MTLRenderCommandEncoder> encD = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
+                if (encD) {
+                    [encD setViewport:qvp];
+                    [encD setRenderPipelineState:pipes.down];
+                    [encD setVertexBuffer:quadBuffer offset:0 atIndex:0];
+                    [encD setFragmentTexture:sourceTexture atIndex:0];
+                    [encD setFragmentBytes:&pDown length:sizeof(pDown) atIndex:0];
+                    [encD drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+                    [encD endEncoding];
+                    downOk = YES;
+                }
+            }
+            if (downOk) {
                 QuarterBlurParams pH{};
-                pH.srcRect = simd_make_float4(0.0f, 0.0f, blurScaleU, blurScaleV);
-                pH.uvLimits = simd_make_float4(blurMinU, blurMinV, blurMaxU, blurMaxV);
-                pH.stepInfo = simd_make_float4(stepTexX * invQTexW, 0.0f, 0.0f, 0.0f);
+                if (skipDownPass) {
+                    pH.srcRect = simd_make_float4(srcU0, srcV0, srcU1 - srcU0, srcV1 - srcV0);
+                    pH.uvLimits = simd_make_float4(srcU0 + srcHalfX, srcV0 + srcHalfY,
+                                                   fmaxf(srcU1 - srcHalfX, srcU0 + srcHalfX),
+                                                   fmaxf(srcV1 - srcHalfY, srcV0 + srcHalfY));
+                    pH.stepInfo = simd_make_float4((stepTexX / (float)qw) * (srcU1 - srcU0), 0.0f, 0.0f, 0.0f);
+                } else {
+                    pH.srcRect = simd_make_float4(0.0f, 0.0f, blurScaleU, blurScaleV);
+                    pH.uvLimits = simd_make_float4(blurMinU, blurMinV, blurMaxU, blurMaxV);
+                    pH.stepInfo = simd_make_float4(stepTexX * invQTexW, 0.0f, 0.0f, 0.0f);
+                }
                 bAtt.texture = blurB;
                 id<MTLRenderCommandEncoder> encH = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
                 if (encH) {
                     [encH setViewport:qvp];
                     [encH setRenderPipelineState:pipes.blurH];
                     [encH setVertexBuffer:quadBuffer offset:0 atIndex:0];
-                    [encH setFragmentTexture:blurA atIndex:0];
+                    [encH setFragmentTexture:(skipDownPass ? sourceTexture : blurA) atIndex:0];
                     [encH setFragmentBytes:&pH length:sizeof(pH) atIndex:0];
                     [encH drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
                     [encH endEncoding];

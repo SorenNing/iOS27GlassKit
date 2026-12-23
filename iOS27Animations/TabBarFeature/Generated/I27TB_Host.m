@@ -237,6 +237,7 @@ static void I27TBThemeBadgeLayout(UIView *badge, SEL cmd);
 static void I27TBThemeBadgeDidMoveToWindow(UIView *badge, SEL cmd);
 static void I27TBThemeBadgeSetHidden(UIView *badge, SEL cmd, BOOL hidden);
 static void I27TBThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha);
+static void I27TBProbeWeChatTabBarOnce(void);
 static void I27TBInstallWeChatBadgeHooks(void);
 static UILabel *I27TBCustomPrimaryTitleLabel(UIView *control, NSString *badgeValue);
 static BOOL I27TBCustomViewHasSelectedFlag(UIView *view);
@@ -8853,7 +8854,83 @@ static void I27TBThemeBadgeSetAlpha(UIView *badge, SEL cmd, CGFloat alpha) {
     if (changed) I27TBWeChatNotifyBarForBadgeView(badge);
 }
 
+static void I27TBProbeWeChatTabBarOnce(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *bid = NSBundle.mainBundle.bundleIdentifier ?: @"";
+        if (![bid isEqualToString:@"com.tencent.xin"] && !objc_getClass("MMTabBar")) return;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
+                       dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
+            @autoreleasepool {
+                NSMutableString *out = [NSMutableString stringWithCapacity:16384];
+                [out appendFormat:@"bundle=%@ ver=%@\n", bid,
+                 NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @""];
+                int numClasses = objc_getClassList(NULL, 0);
+                if (numClasses > 0) {
+                    Class *classes = (Class *)malloc(sizeof(Class) * (size_t)numClasses);
+                    if (classes) {
+                        numClasses = objc_getClassList(classes, numClasses);
+                        NSUInteger lines = 0;
+                        for (int i = 0; i < numClasses && lines < 650; ++i) {
+                            Class c = classes[i];
+                            const char *cn = class_getName(c);
+                            if (!cn) continue;
+                            if (strncmp(cn, "I27TB", 5) == 0 || strncmp(cn, "NG", 2) == 0 || strncmp(cn, "ThemeBox", 8) == 0) continue;
+                            BOOL classMatch =
+                                strcasestr(cn, "TabBar") != NULL ||
+                                strcasestr(cn, "MainFrame") != NULL ||
+                                strcasestr(cn, "LiquidGlass") != NULL ||
+                                strcasestr(cn, "iOS26") != NULL ||
+                                strcasestr(cn, "WeSVG") != NULL ||
+                                strcasestr(cn, "SVGImage") != NULL ||
+                                strcmp(cn, "MMUIUtil") == 0 ||
+                                strcmp(cn, "CUtility") == 0;
+                            if (!classMatch) continue;
+                            BOOL printedHeader = NO;
+                            for (int meta = 0; meta < 2 && lines < 650; ++meta) {
+                                Class target = meta ? object_getClass(c) : c;
+                                if (!target) continue;
+                                unsigned int mCount = 0;
+                                Method *methods = class_copyMethodList(target, &mCount);
+                                if (!methods) continue;
+                                for (unsigned int m = 0; m < mCount && lines < 650; ++m) {
+                                    const char *sn = sel_getName(method_getName(methods[m]));
+                                    if (!sn) continue;
+                                    BOOL selMatch =
+                                        strcasestr(sn, "26") != NULL ||
+                                        strcasestr(sn, "27") != NULL ||
+                                        strcasestr(sn, "glass") != NULL ||
+                                        strcasestr(sn, "liquid") != NULL ||
+                                        strcasestr(sn, "icon") != NULL ||
+                                        strcasestr(sn, "svg") != NULL ||
+                                        strcasestr(sn, "tabbar") != NULL ||
+                                        strcasestr(sn, "style") != NULL ||
+                                        strcasestr(sn, "image") != NULL;
+                                    if (!selMatch) continue;
+                                    if (!printedHeader) {
+                                        [out appendFormat:@"[%s]\n", cn];
+                                        printedHeader = YES;
+                                        ++lines;
+                                    }
+                                    [out appendFormat:@"  %c%s\n", meta ? '+' : '-', sn];
+                                    ++lines;
+                                }
+                                free(methods);
+                            }
+                        }
+                        free(classes);
+                    }
+                }
+                NSString *docPath = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/i27_wechat_tab_probe.txt"];
+                [out writeToFile:docPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                [out writeToFile:@"/tmp/i27_wechat_tab_probe.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            }
+        });
+    });
+}
+
 static void I27TBInstallWeChatBadgeHooks(void) {
+    I27TBProbeWeChatTabBarOnce();
     static BOOL installed = NO;
     if (installed) return;
     Class cls = objc_getClass("MMBadgeView");

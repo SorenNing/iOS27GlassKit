@@ -34,8 +34,12 @@ for configuration in (release, profile):
     assert 'podAxisErrorPx <= 2.0f' in configuration['GFTheseusClearRenderer.h']
     assert 'maxAxisScale < 0.992f * geomScale' in configuration['GFTheseusClearRenderer.h']
     assert 'w + 0.5f < gw * geomScale' in configuration['GFTheseusClearRenderer.h']
-    assert 'outParams->glassRim.w = 0.0f;' in configuration['GFTheseusClearRenderer.mm']
+    assert 'outParams->glassRim.w = -0.22f;' in configuration['GFTheseusClearRenderer.mm']
+    assert 'const BOOL skipDownPass = (pixelsPerPoint <= 1.6f);' in configuration['GFTheseusClearRenderer.mm']
     generated_folder = configuration['I27LD_GFFolder.mm']
+    assert 'binding.isLibraryPod ? @0.5 : @1' in generated_folder
+    assert 'binding.isLibraryPod ? @YES : @NO' in generated_folder
+    assert 'disablesOccludedBackdropBlurs' in generated_folder
     assert 'I27LDSyncSparkFolderBg' in generated_folder and 'sparkFolderBackgroundView' in generated_folder
     assert 'live.needsConfigSync = YES;' in generated_folder and 'GFRefresh(icon);' in generated_folder
     assert 'material == lifecycle.ownedSmallBackdropView;' in generated_folder
