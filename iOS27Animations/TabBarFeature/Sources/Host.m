@@ -2450,6 +2450,39 @@ static UIColor *NGParseHexColorString(NSString *raw) {
 }
 
 static id NGActiveThemeBoxTheme(void) {
+    Class cfgCls = objc_getClass("ThemeBoxConfig");
+    if (cfgCls) {
+        SEL sharedSel = NSSelectorFromString(@"shared");
+        if ([cfgCls respondsToSelector:sharedSel]) {
+            id cfg = ((id (*)(id, SEL))objc_msgSend)(cfgCls, sharedSel);
+            if (cfg) {
+                SEL enabledSel = NSSelectorFromString(@"enabled");
+                if ([cfg respondsToSelector:enabledSel]) {
+                    BOOL cfgEnabled = ((BOOL (*)(id, SEL))objc_msgSend)(cfg, enabledSel);
+                    if (!cfgEnabled) return nil;
+                }
+                SEL origBadgeSel = NSSelectorFromString(@"enabledOirgBadge");
+                if ([cfg respondsToSelector:origBadgeSel]) {
+                    BOOL origBadge = ((BOOL (*)(id, SEL))objc_msgSend)(cfg, origBadgeSel);
+                    if (origBadge) return nil;
+                }
+            }
+        }
+    }
+    Class mgrCls = objc_getClass("ThemeBoxMgr");
+    if (mgrCls) {
+        SEL sharedSel = NSSelectorFromString(@"shared");
+        if ([mgrCls respondsToSelector:sharedSel]) {
+            id mgr = ((id (*)(id, SEL))objc_msgSend)(mgrCls, sharedSel);
+            SEL pathSel = NSSelectorFromString(@"currentThemePath");
+            if (mgr && [mgr respondsToSelector:pathSel]) {
+                id pathObj = ((id (*)(id, SEL))objc_msgSend)(mgr, pathSel);
+                if (![pathObj isKindOfClass:NSString.class] || ((NSString *)pathObj).length == 0) {
+                    return nil;
+                }
+            }
+        }
+    }
     Class themeCls = objc_getClass("ThemeBoxTheme");
     if (!themeCls) return nil;
     SEL sharedSel = NSSelectorFromString(@"shared");
