@@ -28,6 +28,8 @@ typedef struct LGBackboardRenderRequest {
     bool isDark;
 } LGBackboardRenderRequest;
 
+NS_ASSUME_NONNULL_BEGIN
+
 /// Renders a QuartzCore backboardd surface using the exact unified @glass-hq/liquid-glass
 /// `clear` material (71-field LiquidGlass.metal + 13-tap blur pyramid) at native 120Hz.
 BOOL LGBackboardRenderClear(id<MTLDevice> device,
@@ -40,6 +42,8 @@ BOOL LGBackboardRenderClear(id<MTLDevice> device,
                             const LGBackboardRenderRequest *request);
 
 void LGBackboardRendererShutdown(void);
+
+NS_ASSUME_NONNULL_END
 
 #ifdef __cplusplus
 }

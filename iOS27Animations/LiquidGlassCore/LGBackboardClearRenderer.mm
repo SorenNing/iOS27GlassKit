@@ -413,7 +413,7 @@ BOOL LGBackboardRenderClear(id<MTLDevice> device,
 
     // Pass 2: Build 13-tap diamond blur pyramid (levels 1..min(3, mipmapLevelCount-1))
     // `clear` material uses blur=0.75 (max mip level ~2.5), so 3 downsampled levels are optically exact & ultra fast.
-    const NSUInteger maxLevels = mipTex.mipmapLevelCount < 4 ? mipTex.mipmapLevelCount : 4;
+    const NSUInteger maxLevels = mipTex.mipmapLevelCount < 4u ? mipTex.mipmapLevelCount : 4u;
     for (NSUInteger dstLvl = 1; dstLvl < maxLevels; ++dstLvl) {
         const NSUInteger srcLvl = dstLvl - 1;
         const NSUInteger srcW = (texW >> srcLvl) > 1 ? (texW >> srcLvl) : 1;
