@@ -1,14 +1,13 @@
 import UIKit
 import QuartzCore
 
-/// 100% @glass-hq/liquid-glass Metal replacement for GlassEditMenu (text selection / copy-paste bar)
-/// with 1:1 `controls/panel.ts` `[0.32, 0.8]` spring expansion animation.
+/// 100% @glass-hq/liquid-glass Metal replacement for GlassEditMenu (text selection / copy-paste bar).
+/// Uses the exact upstream `@glass-hq/liquid-glass` recipe with cross-window backdrop capture and strictly preserves UIKit's native animations.
 @objc(I27EMMenuGlassPlatterView)
 final class I27EMMenuGlassPlatterView: UIView {
     private let surface = LGGlassSurface(frame: .zero)
-    private var animator: LGPanelSpringAnimator?
-    private var hasPlayedOpen = false
     private var lastDark: Bool?
+    private var lastAppliedBounds: CGRect = .zero
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -26,9 +25,12 @@ final class I27EMMenuGlassPlatterView: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
 
+        surface.paddingPt = 16.0
+        surface.autoLiveBackdrop = false
+        surface.captureLowerWindows = true
         surface.cornerRadiusValue = -1.0 // capsule edit menu bar
+        surface.alpha = 1.0
         addSubview(surface)
-        animator = LGPanelSpringAnimator(target: self, surface: surface)
     }
 
     func setMenuAppearance(dark: Bool) {
@@ -44,14 +46,9 @@ final class I27EMMenuGlassPlatterView: UIView {
         if window != nil {
             surface.excludedBar = superview
             surface.invalidateBackdrop()
-            if !hasPlayedOpen {
-                hasPlayedOpen = true
-                animator?.playOpen()
-            }
         } else {
-            animator?.cancel()
             surface.pauseRendering()
-            hasPlayedOpen = false
+            lastAppliedBounds = .zero
         }
     }
 
@@ -66,13 +63,17 @@ final class I27EMMenuGlassPlatterView: UIView {
         super.layoutSubviews()
         guard !bounds.isEmpty else { return }
         if surface.excludedBar == nil { surface.excludedBar = superview }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        surface.frame = bounds
-        surface.cornerRadiusValue = -1.0
-        CATransaction.commit()
-        DispatchQueue.main.async { [weak self] in
-            self?.surface.renderFrame(forceCapture: false)
+        let resized = (surface.frame != bounds)
+        if resized {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            surface.frame = bounds
+            surface.cornerRadiusValue = -1.0
+            CATransaction.commit()
+        }
+        if resized || bounds != lastAppliedBounds {
+            lastAppliedBounds = bounds
+            surface.renderFrame(forceCapture: false)
         }
     }
 }

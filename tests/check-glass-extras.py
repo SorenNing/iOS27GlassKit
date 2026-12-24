@@ -20,11 +20,12 @@ for repo, count, pin, src, dest, page in [
     expected = {p.name:p.read_bytes() for p in (original/src).iterdir()}
     if dest == 'Liquid3D':
         platter_txt = (copies / 'L3GlassPlatterView.swift').read_text()
-        assert 'LGGlassSurface' in platter_txt and 'LGPanelSpringAnimator' in platter_txt, dest
+        assert 'LGGlassSurface' in platter_txt and 'captureLowerWindows = true' in platter_txt and 'surface.alpha = 1.0' in platter_txt, dest
+        assert 'LGPanelSpringAnimator' not in platter_txt, dest
         expected['L3GlassPlatterView.swift'] = (copies / 'L3GlassPlatterView.swift').read_bytes()
     elif dest == 'LiquidAlert':
         alert_txt = (copies / 'LiquidAlertGlassView.m').read_text()
-        assert 'LGLiquidAlertGlassHost' in alert_txt, dest
+        assert 'LGLiquidAlertGlassHost' in alert_txt and 'LAIsInnerCompactCapsule' in alert_txt, dest
         expected['LiquidAlertGlassView.m'] = (copies / 'LiquidAlertGlassView.m').read_bytes()
         expected['Tweak.m'] = expected['Tweak.m'].replace(
             b'    else if (sel==@selector(traitCollectionDidChange:)) original=gTraitsChanged;\n    ((void(*)(id,SEL,id))original)(alert,sel,value);\n    LAQueueRefresh(alert);',

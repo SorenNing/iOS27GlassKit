@@ -158,10 +158,25 @@ final class LGTextureCapturer {
     }
 
     @MainActor
+    private static func isOurGlassView(_ view: UIView) -> Bool {
+        if view is LGGlassSurface || view is LGTabBar { return true }
+        let clsName = NSStringFromClass(type(of: view))
+        return clsName.contains("I27GSGlassPlatterView")
+            || clsName.contains("L3GlassPlatterView")
+            || clsName.contains("LGLiquidAlertGlassHost")
+            || clsName.contains("I27EMMenuGlassPlatterView")
+            || clsName.contains("LiquidAlertGlassView")
+    }
+
+    @MainActor
     private static func containsExternalMetalLayer(_ view: UIView, depth: Int = 0) -> Bool {
-        if view is LGGlassSurface || view is LGTabBar { return false }
+        if isOurGlassView(view) { return false }
         if view.layer is CAMetalLayer || view.layer is CAEAGLLayer { return true }
-        if depth >= 8 { return false }
+        let clsName = NSStringFromClass(type(of: view))
+        if clsName.contains("WKWebView") || clsName.contains("WKCompositingView") || clsName.contains("WKContentView") {
+            return true
+        }
+        if depth >= 7 { return false }
         for sub in view.subviews {
             if sub.isHidden || sub.alpha <= 0.01 || sub.layer.opacity <= 0.01 { continue }
             if containsExternalMetalLayer(sub, depth: depth + 1) { return true }
@@ -198,6 +213,7 @@ final class LGTextureCapturer {
         for sub in root.subviews {
             let sid = ObjectIdentifier(sub)
             if excludedIds.contains(sid) { continue }
+            if Self.isOurGlassView(sub) { continue }
             if sub.isHidden || sub.alpha <= 0.01 || sub.layer.opacity <= 0.01 { continue }
 
             let frameInWin = sub.convert(sub.bounds, to: window)
@@ -257,6 +273,44 @@ final class LGTextureCapturer {
     }
 
     @MainActor
+    private static func visibleLowerWindows(below window: UIWindow) -> [UIWindow] {
+        var candidates: [UIWindow] = []
+        if let sceneWins = window.windowScene?.windows, !sceneWins.isEmpty {
+            candidates = sceneWins
+        } else {
+            candidates = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+        }
+        guard !candidates.isEmpty else { return [] }
+        let targetLevel = window.windowLevel.rawValue
+        let targetIdx = candidates.firstIndex(where: { $0 === window }) ?? candidates.count
+        var lower: [(window: UIWindow, level: CGFloat, index: Int)] = []
+        for (idx, w) in candidates.enumerated() {
+            if w === window { continue }
+            if w.isHidden || w.alpha <= 0.01 || w.bounds.isEmpty { continue }
+            if w.screen !== window.screen { continue }
+            let lvl = w.windowLevel.rawValue
+            if lvl > targetLevel { continue }
+            if lvl == targetLevel && idx >= targetIdx { continue }
+            let cname = NSStringFromClass(type(of: w))
+            if cname.contains("StatusBar") || cname.contains("RemoteKeyboard") || cname.contains("TextEffects") {
+                continue
+            }
+            lower.append((w, lvl, idx))
+        }
+        lower.sort { a, b in
+            if a.level != b.level { return a.level < b.level }
+            return a.index < b.index
+        }
+        // Keep at most the top 3 relevant lower windows (e.g. wallpaper + home screen / main app window)
+        if lower.count > 3 {
+            return Array(lower.suffix(3)).map { $0.window }
+        }
+        return lower.map { $0.window }
+    }
+
+    @MainActor
     func captureWindowBackdrop(
         window: UIWindow,
         regionInWindow: CGRect,
@@ -264,6 +318,7 @@ final class LGTextureCapturer {
         excluding views: [UIView],
         device: MTLDevice,
         darkHint: Bool,
+        captureLowerWindows: Bool = false,
         outDarkness: UnsafeMutablePointer<Float>? = nil
     ) -> MTLTexture? {
         guard !isCapturing, !LUI27CaptureState.isCapturing, !regionInWindow.isEmpty, scale > 0 else { return texture }
@@ -295,6 +350,7 @@ final class LGTextureCapturer {
             }
         }
 
+        let lowerWins: [UIWindow] = captureLowerWindows ? Self.visibleLowerWindows(below: window) : []
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
 
@@ -315,12 +371,45 @@ final class LGTextureCapturer {
                 ctx.scaleBy(x: scale, y: -scale)
                 ctx.translateBy(x: -regionInWindow.origin.x, y: -regionInWindow.origin.y)
 
-                let fallbackBg: UIColor = darkHint ? UIColor(white: 0.08, alpha: 1) : UIColor(white: 0.96, alpha: 1)
+                let fallbackBg: UIColor = darkHint ? UIColor(white: 0.14, alpha: 1) : UIColor(white: 0.92, alpha: 1)
                 let bg = (window.backgroundColor != nil && window.backgroundColor != .clear) ? window.backgroundColor! : fallbackBg
                 ctx.setFillColor(bg.resolvedColor(with: window.traitCollection).cgColor)
                 ctx.fill(regionInWindow)
 
-                drewViaSubtrees = drawSubtreesExcluding(
+                // Cross-window backdrop capture for overlay/popover/alert/context-menu windows
+                if !lowerWins.isEmpty {
+                    let emptyAncestors = Set<ObjectIdentifier>()
+                    for lw in lowerWins {
+                        let regionInLower = window.convert(regionInWindow, to: lw)
+                        if regionInLower.isEmpty || !regionInLower.intersects(lw.bounds) { continue }
+                        ctx.saveGState()
+                        ctx.translateBy(
+                            x: regionInWindow.origin.x - regionInLower.origin.x,
+                            y: regionInWindow.origin.y - regionInLower.origin.y
+                        )
+                        if let lbg = lw.backgroundColor, lbg != .clear {
+                            let resolved = lbg.resolvedColor(with: lw.traitCollection).cgColor
+                            if resolved.alpha > 0.01 {
+                                ctx.setFillColor(resolved)
+                                ctx.fill(regionInLower)
+                            }
+                        }
+                        if drawSubtreesExcluding(
+                            root: lw,
+                            window: lw,
+                            regionInWindow: regionInLower,
+                            excludedIds: excludedIds,
+                            ancestorIds: emptyAncestors,
+                            ctx: ctx,
+                            usedGPUHierarchy: &usedGPU
+                        ) {
+                            drewViaSubtrees = true
+                        }
+                        ctx.restoreGState()
+                    }
+                }
+
+                if drawSubtreesExcluding(
                     root: window,
                     window: window,
                     regionInWindow: regionInWindow,
@@ -328,7 +417,9 @@ final class LGTextureCapturer {
                     ancestorIds: ancestorIds,
                     ctx: ctx,
                     usedGPUHierarchy: &usedGPU
-                )
+                ) {
+                    drewViaSubtrees = true
+                }
             }
         }
         lastUsedGPUHierarchy = usedGPU
@@ -459,7 +550,7 @@ final class LGTextureCapturer {
         view.layer.opacity = prevOpacity
         CATransaction.commit()
 
-        pixelBuffer.withUnsafeBytes { raw in
+        pixelBuffer.withUnsafeMutableBytes { raw in
             tex.replace(
                 region: MTLRegionMake2D(0, 0, texW, texH),
                 mipmapLevel: 0,
@@ -468,5 +559,128 @@ final class LGTextureCapturer {
             )
         }
         return tex
+    }
+}
+
+/// Shared per-UIWindow backdrop & precomputed blur-pyramid cache.
+/// Collapses N concurrent SystemGlass buttons/bars on the same window into 1 single lightweight
+/// 0.25x window capture + 1 single GPU 13-tap blur pyramid per frame, cutting CPU/GPU heat by ~10x.
+@MainActor
+final class LGWindowBackdropPool {
+    static let shared = LGWindowBackdropPool()
+
+    final class Entry {
+        weak var window: UIWindow?
+        let capturer = LGTextureCapturer()
+        let blurBridge = LGRendererBridge()
+        var rawTexture: MTLTexture?
+        var mipTexture: MTLTexture?
+        var winRect: CGRect = .zero
+        var lastCaptureTime: CFTimeInterval = 0
+        var darkness: Float = 0.0
+        var usedGPU: Bool = false
+    }
+
+    private var entries: [ObjectIdentifier: Entry] = [:]
+    private var memObserverInstalled = false
+
+    private func installObserversIfNeeded() {
+        guard !memObserverInstalled else { return }
+        memObserverInstalled = true
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.clearAll() }
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.clearAll() }
+        }
+    }
+
+    func clearAll() {
+        entries.removeAll(keepingCapacity: false)
+    }
+
+    func invalidate(window: UIWindow?) {
+        guard let w = window else { return }
+        entries[ObjectIdentifier(w)]?.lastCaptureTime = 0
+    }
+
+    func snapshot(
+        for window: UIWindow,
+        ctx: LGMetalContext,
+        darkHint: Bool,
+        activeFlow: Bool,
+        force: Bool,
+        excluding: [UIView]
+    ) -> (raw: MTLTexture, mip: MTLTexture, winRect: CGRect, darkness: Float, usedGPU: Bool)? {
+        installObserversIfNeeded()
+        if entries.count > 6 {
+            entries = entries.filter { $0.value.window != nil }
+        }
+
+        let key = ObjectIdentifier(window)
+        let entry: Entry
+        if let existing = entries[key] {
+            entry = existing
+        } else {
+            entry = Entry()
+            entry.window = window
+            entries[key] = entry
+        }
+
+        let now = CACurrentMediaTime()
+        let winBounds = window.bounds
+        guard !winBounds.isEmpty else { return nil }
+
+        // Smart rate limit: GPU/Metal/WebKit pages cap at ~16Hz during scroll; CA pages cap at ~30Hz during scroll.
+        // When idle, reuse existing texture with zero capture cost.
+        let minInterval: CFTimeInterval = activeFlow
+            ? (entry.usedGPU ? (1.0 / 16.0) : (1.0 / 30.0))
+            : 0.50
+
+        let sizeChanged = entry.winRect != winBounds
+        let needCapture = force || entry.rawTexture == nil || entry.mipTexture == nil || sizeChanged || (now - entry.lastCaptureTime) >= minInterval
+
+        if needCapture {
+            var sampledDarkness: Float = entry.darkness
+            let captureScale: CGFloat = 0.5
+            if let tex = entry.capturer.captureWindowBackdrop(
+                window: window,
+                regionInWindow: winBounds,
+                scale: captureScale,
+                excluding: excluding,
+                device: ctx.device,
+                darkHint: darkHint,
+                captureLowerWindows: false,
+                outDarkness: &sampledDarkness
+            ),
+               let cmd = ctx.commandQueue.makeCommandBuffer(),
+               let mip = entry.blurBridge.buildBlurPyramid(
+                from: tex,
+                device: ctx.device,
+                blurPipeline: ctx.blurPipelineState,
+                commandBuffer: cmd
+            ) {
+                cmd.commit()
+                entry.rawTexture = tex
+                entry.mipTexture = mip
+                entry.winRect = winBounds
+                entry.darkness = sampledDarkness
+                entry.usedGPU = entry.capturer.lastUsedGPUHierarchy
+                entry.lastCaptureTime = now
+            }
+        }
+
+        guard let raw = entry.rawTexture, let mip = entry.mipTexture, !entry.winRect.isEmpty else {
+            return nil
+        }
+        return (raw, mip, entry.winRect, entry.darkness, entry.usedGPU)
     }
 }

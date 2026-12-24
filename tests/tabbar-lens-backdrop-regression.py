@@ -22,11 +22,14 @@ assert 'fragment float4 lgGlassFragment(' in metal
 assert 'fragment float4 lgBlurPyramidFragment(' in metal
 assert 'c.rgb + fallbackBg * (1.0f - c.a)' in metal
 
-# 3. LGGlassSurface 120Hz global backdrop + surface.output chaining + 0.30s theme transition guard
+# 3. LGGlassSurface event-driven 0Hz-idle global backdrop + shared window pool + cross-window + surface.output chaining
 surface = (CORE / 'LGGlassSurface.swift').read_text()
 assert 'final class LGGlobalBackdropLoop' in surface
 assert 'var keepOutputTexture: Bool = false' in surface
 assert 'weak var compositeBackdropSurface: LGGlassSurface?' in surface
+assert 'var useSharedWindowBackdrop: Bool = false' in surface
+assert 'var captureLowerWindows: Bool = false' in surface
+assert 'func stableWindowRect(' in surface
 assert 'themeTransitionUntil' in surface
 
 # 4. LGTabBar lens chaining + selection pill hide + GlassGroup merged search
@@ -37,11 +40,20 @@ assert 'func ngSetSelectionPillHidden(_ hidden: Bool)' in tabbar
 assert 'func ngSetMergedSearchRect(_ rectInSelf: CGRect?, light: LGFingerLight? = nil, searchView: UIView? = nil)' in tabbar
 assert 'final class LGSearchGlassButton: UIView' in tabbar
 
-# 5. LGMetalContext dynamic color resolution + Metal subtree detection + I27TB capture lock
+# 5. LGMetalContext dynamic color resolution + cross-window + shared window pool + I27TB capture lock
 ctx = (CORE / 'LGMetalContext.swift').read_text()
 assert 'resolvedColor(with:' in ctx
 assert 'containsExternalMetalLayer' in ctx
+assert 'final class LGWindowBackdropPool' in ctx
+assert 'captureLowerWindows: Bool' in ctx
 assert 'I27TBSystemTabCaptureBegin()' in ctx
+
+# 5b. LiquidGlassEngine exact upstream recipe.ts values + lowered() + precomputed mip sharing
+eng = (CORE / 'LiquidGlassEngine.swift').read_text()
+assert 'static func lowered(kind: LGMaterial)' in eng
+assert 'r[Int(LG_RING_OPACITY)] = 0.06' in eng
+assert 'r[Int(LG_SHADOW_ALPHA)] = 0.3' in eng
+assert 'precomputedMipBackdrop: MTLTexture? = nil' in eng
 
 # 6. Both CI workflows run this regression
 for wf in ('.github/workflows/build-roothide.yml', '.github/workflows/build-arm64-rootless.yml'):

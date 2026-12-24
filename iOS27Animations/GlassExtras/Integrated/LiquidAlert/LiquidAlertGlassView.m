@@ -1,11 +1,16 @@
 /* 100% @glass-hq/liquid-glass Metal replacement for LiquidAlert (PopupGlass).
- * Bridges LiquidAlertGlassView & LAGlassPlatterChrome to the shared LGLiquidAlertGlassHost
- * (LGGlassSurface + 1:1 panel.ts [0.32, 0.8] spring expansion animation).
+ * Main alert cards render through the shared LGLiquidAlertGlassHost (exact upstream LGGlassSurface recipe +
+ * cross-window backdrop capture), while inner compact capsules (buttons/textfields inside the alert)
+ * use lightweight translucent liquid-glass rim chrome so multiple surfaces never stack into a dark opaque slab.
  */
 #import "LiquidAlertGlassView.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
+
+static UIView *LACreateMetalHostView(CGRect frame, CGFloat radius, CGFloat transparency, UIView *excludedHost);
+static void LAUpdateMetalHostView(UIView *host, CGRect frame, CGFloat radius, CGFloat transparency);
+static BOOL LAIsInnerCompactCapsule(UIView *view, CGRect body);
 
 static UIView *LACreateMetalHostView(CGRect frame, CGFloat radius, CGFloat transparency, UIView *excludedHost) {
     Class cls = NSClassFromString(@"LGLiquidAlertGlassHost");
@@ -42,6 +47,18 @@ static void LAUpdateMetalHostView(UIView *host, CGRect frame, CGFloat radius, CG
     }
 }
 
+static BOOL LAIsInnerCompactCapsule(UIView *view, CGRect body) {
+    if (body.size.height <= 68.0) return YES;
+    UIView *cur = view.superview;
+    int depth = 0;
+    while (cur && depth < 5) {
+        if ([cur isKindOfClass:[UIScrollView class]]) return YES;
+        cur = cur.superview;
+        depth++;
+    }
+    return NO;
+}
+
 UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
     static UIBlurEffect *lightEffect;
     static UIBlurEffect *darkEffect;
@@ -59,7 +76,6 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
 
 - (void)applyToView:(UIVisualEffectView *)view dark:(BOOL)dark transparency:(CGFloat)transparency {
     (void)dark; (void)transparency;
-    // Clear legacy UIVisualEffectView backdrop so the underlying Metal LGGlassSurface renders cleanly
     if (view) {
         view.effect = nil;
         view.backgroundColor = UIColor.clearColor;
@@ -70,19 +86,52 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
 @interface LAGlassPlatterChrome ()
 @property (nonatomic, weak) UIView *targetView;
 @property (nonatomic, strong) UIView *metalHost;
+@property (nonatomic, strong) CALayer *capsuleRimLayer;
 @end
 
 @implementation LAGlassPlatterChrome
 
 - (void)applyToView:(UIView *)view body:(CGRect)body radius:(CGFloat)radius dark:(BOOL)dark config:(LAConfig)config {
-    (void)dark;
     if (!view || CGRectIsEmpty(body)) return;
     if (self.targetView != view) {
         [self detach];
         self.targetView = view;
     }
+
+    if (LAIsInnerCompactCapsule(view, body)) {
+        // Lightweight translucent liquid-glass pill rim for buttons/fields inside an already-glassed alert card
+        if (self.metalHost) {
+            [self.metalHost removeFromSuperview];
+            self.metalHost = nil;
+        }
+        if (!self.capsuleRimLayer) {
+            CALayer *rim = [CALayer layer];
+            rim.cornerCurve = kCACornerCurveContinuous;
+            [view.layer insertSublayer:rim atIndex:0];
+            self.capsuleRimLayer = rim;
+        }
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        self.capsuleRimLayer.frame = body;
+        self.capsuleRimLayer.cornerRadius = radius;
+        self.capsuleRimLayer.backgroundColor = dark
+            ? [UIColor colorWithWhite:1.0 alpha:0.13].CGColor
+            : [UIColor colorWithWhite:1.0 alpha:0.32].CGColor;
+        self.capsuleRimLayer.borderWidth = 0.75;
+        self.capsuleRimLayer.borderColor = dark
+            ? [UIColor colorWithWhite:1.0 alpha:0.26].CGColor
+            : [UIColor colorWithWhite:1.0 alpha:0.65].CGColor;
+        [CATransaction commit];
+        return;
+    }
+
+    if (self.capsuleRimLayer) {
+        [self.capsuleRimLayer removeFromSuperlayer];
+        self.capsuleRimLayer = nil;
+    }
+
     if (!self.metalHost) {
-        self.metalHost = LACreateMetalHostView(body, radius, config.glassTransparency, view);
+        self.metalHost = LACreateMetalHostView(body, radius, config.glassTransparency, view.superview ?: view);
         if (self.metalHost) {
             self.metalHost.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
             [view insertSubview:self.metalHost atIndex:0];
@@ -98,6 +147,8 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
 - (void)detach {
     [self.metalHost removeFromSuperview];
     self.metalHost = nil;
+    [self.capsuleRimLayer removeFromSuperlayer];
+    self.capsuleRimLayer = nil;
     self.targetView = nil;
 }
 
@@ -123,13 +174,23 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
         self.clipsToBounds = NO;
         self.userInteractionEnabled = NO;
         CGFloat rad = config.cornerRadius > 0 ? config.cornerRadius : 22.0;
-        _metalHost = LACreateMetalHostView(self.bounds, rad, config.glassTransparency, self);
+        _metalHost = LACreateMetalHostView(self.bounds, rad, config.glassTransparency, nil);
         if (_metalHost) {
             _metalHost.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
             [self addSubview:_metalHost];
         }
     }
     return self;
+}
+
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    if (self.metalHost && self.superview) {
+        SEL setExcl = NSSelectorFromString(@"setExcludedHost:");
+        if ([self.metalHost respondsToSelector:setExcl]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(self.metalHost, setExcl, self.superview.superview ?: self.superview);
+        }
+    }
 }
 
 - (void)layoutSubviews {

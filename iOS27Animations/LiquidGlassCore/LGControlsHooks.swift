@@ -76,25 +76,28 @@ final class LGPanelSpringAnimator: NSObject {
 }
 
 /// Objective-C bridge host allowing PopupGlass (`LiquidAlertGlassView.m`) to render directly with
-/// the shared @glass-hq/liquid-glass Metal `LGGlassSurface` + `[0.32, 0.8]` spring open animation.
+/// the shared @glass-hq/liquid-glass Metal `LGGlassSurface` (exact upstream recipe + cross-window backdrop capture).
+/// Strictly preserves UIKit / LAPane native spring present/dismiss animations without overriding `self.transform`.
 @objc(LGLiquidAlertGlassHost)
 @MainActor
 final class LGLiquidAlertGlassHost: UIView {
     private let surface = LGGlassSurface(frame: .zero)
-    private var animator: LGPanelSpringAnimator?
-    private var hasAnimated = false
+    private var lastAppliedBounds: CGRect = .zero
 
     @objc var cornerRadiusPt: CGFloat = 20.0 {
         didSet {
-            surface.cornerRadiusValue = cornerRadiusPt
-            setNeedsLayout()
+            if abs(cornerRadiusPt - oldValue) > 0.1 {
+                surface.cornerRadiusValue = cornerRadiusPt
+                setNeedsLayout()
+            }
         }
     }
 
     @objc var transparencyPct: CGFloat = 25.0 {
         didSet {
-            let clamped = max(0.0, min(100.0, transparencyPct))
-            surface.alpha = max(0.35, 1.0 - clamped * 0.0035)
+            // Keep surface.alpha strictly at 1.0 (upstream @glass-hq/liquid-glass invariant):
+            // reducing view alpha leaks raw unblurred background pixels through the glass shader.
+            surface.alpha = 1.0
         }
     }
 
@@ -104,23 +107,46 @@ final class LGLiquidAlertGlassHost: UIView {
         isOpaque = false
         clipsToBounds = false
         isUserInteractionEnabled = false
+
+        surface.paddingPt = 24.0
+        surface.autoLiveBackdrop = false
+        surface.captureLowerWindows = true
         surface.cornerRadiusValue = cornerRadiusPt
+        surface.alpha = 1.0
         addSubview(surface)
-        animator = LGPanelSpringAnimator(target: self, surface: surface)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
+    private func resolveExcludedAlertContainer() -> UIView? {
+        var cur = superview
+        var best: UIView? = superview
+        var steps = 0
+        while let v = cur, steps < 6 {
+            if v is UIWindow { break }
+            let cname = NSStringFromClass(type(of: v))
+            if cname.contains("LAPane") || cname.contains("UIAlertControllerView") || cname.contains("Alert") {
+                best = v
+                break
+            }
+            best = v
+            cur = v.superview
+            steps += 1
+        }
+        return best
+    }
+
     @objc func setExcludedHost(_ host: UIView?) {
-        surface.excludedBar = host
+        surface.excludedBar = host ?? resolveExcludedAlertContainer()
     }
 
     @objc func playOpenIfNeeded() {
-        guard !hasAnimated else { return }
-        hasAnimated = true
-        animator?.playOpen()
+        // Native LAPane / UIAlertController drives the entrance/dismiss spring; keep backdrop aligned cleanly.
+        if window != nil && !bounds.isEmpty {
+            surface.invalidateBackdrop()
+        }
     }
 
     @objc func setGlassVisible(_ visible: Bool) {
@@ -135,21 +161,40 @@ final class LGLiquidAlertGlassHost: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
+            if surface.excludedBar == nil || surface.excludedBar === superview {
+                surface.excludedBar = resolveExcludedAlertContainer()
+            }
             surface.invalidateBackdrop()
-            playOpenIfNeeded()
         } else {
-            animator?.cancel()
             surface.pauseRendering()
-            hasAnimated = false
+            lastAppliedBounds = .zero
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            surface.invalidateBackdrop()
         }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        surface.frame = bounds
-        surface.cornerRadiusValue = cornerRadiusPt
-        DispatchQueue.main.async { [weak self] in
-            self?.surface.renderFrame(forceCapture: false)
+        guard !bounds.isEmpty else { return }
+        if surface.excludedBar == nil {
+            surface.excludedBar = resolveExcludedAlertContainer()
+        }
+        let resized = (surface.frame != bounds)
+        if resized {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            surface.frame = bounds
+            surface.cornerRadiusValue = cornerRadiusPt
+            CATransaction.commit()
+        }
+        if resized || bounds != lastAppliedBounds {
+            lastAppliedBounds = bounds
+            surface.renderFrame(forceCapture: false)
         }
     }
 }
@@ -175,12 +220,17 @@ private func lgSwizzle(_ cls: AnyClass, _ orig: Selector, _ repl: Selector) {
 @objc(LGControlsBootstrap)
 final class LGControlsBootstrap: NSObject {
     private static var didInstall = false
+    fileprivate static var lastScrollWakeTime: CFTimeInterval = 0
 
     @objc static func installIfEligible() {
         guard !didInstall else { return }
         didInstall = true
 
         _ = LUI27Config.shared
+
+        // Lightweight O(1) scroll wake observer so LGGlobalBackdropLoop sleeps at 0Hz when idle
+        // and wakes instantaneously on user scroll or inertial deceleration.
+        lgSwizzle(UIScrollView.self, #selector(setter: UIScrollView.contentOffset), #selector(UIScrollView.i27lg_setContentOffset(_:)))
 
         lgSwizzle(UISwitch.self, #selector(UISwitch.layoutSubviews), #selector(UISwitch.i27lg_layoutSubviews))
         lgSwizzle(UISwitch.self, #selector(UISwitch.didMoveToWindow), #selector(UISwitch.i27lg_didMoveToWindow))
@@ -193,6 +243,22 @@ final class LGControlsBootstrap: NSObject {
         lgSwizzle(UISegmentedControl.self, #selector(UISegmentedControl.layoutSubviews), #selector(UISegmentedControl.i27lg_layoutSubviews))
         lgSwizzle(UISegmentedControl.self, #selector(UISegmentedControl.didMoveToWindow), #selector(UISegmentedControl.i27lg_didMoveToWindow))
         lgSwizzle(UISegmentedControl.self, NSSelectorFromString("setSelectedSegmentIndex:"), #selector(UISegmentedControl.i27lg_setSelectedSegmentIndex(_:)))
+    }
+}
+
+private extension UIScrollView {
+    @objc func i27lg_setContentOffset(_ offset: CGPoint) {
+        let old = contentOffset
+        i27lg_setContentOffset(offset)
+        if abs(offset.x - old.x) > 0.25 || abs(offset.y - old.y) > 0.25 {
+            let now = CACurrentMediaTime()
+            if (now - LGControlsBootstrap.lastScrollWakeTime) >= 0.08 {
+                LGControlsBootstrap.lastScrollWakeTime = now
+                if window != nil && LGGlassSurface.hasAutoLiveSurfaces {
+                    LGGlobalBackdropLoop.shared.notifyScrollOrMotion(duration: 0.55)
+                }
+            }
+        }
     }
 }
 

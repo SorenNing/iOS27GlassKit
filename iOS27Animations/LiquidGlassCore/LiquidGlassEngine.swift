@@ -126,12 +126,12 @@ struct LGRecipeBuilder {
         r[Int(LG_RING_WIDTH)] = 4.0
         r[Int(LG_RING_BLUR)] = 5.0
         r[Int(LG_RING_OFFSET)] = 8.0
-        r[Int(LG_RING_OPACITY)] = dark ? 0.06 : 0.08
+        r[Int(LG_RING_OPACITY)] = 0.06
         r[Int(LG_RING_MASK)] = 1.0
 
-        r[Int(LG_SHADOW_OPACITY)] = dark ? lerp(0.04, 0.6, large) : lerp(0.18, 0.4, large)
-        r[Int(LG_SHADOW_RADIUS)] = dark ? lerp(4.0, 24.0, large) : lerp(12.0, 24.0, large)
-        r[Int(LG_SHADOW_ALPHA)] = dark ? 0.3 : 0.35
+        r[Int(LG_SHADOW_OPACITY)] = lerp(0.04, dark ? 0.6 : 0.4, large)
+        r[Int(LG_SHADOW_RADIUS)] = lerp(4.0, 24.0, large)
+        r[Int(LG_SHADOW_ALPHA)] = 0.3
 
         r[Int(LG_RIM_SPREAD)] = dark ? (5.0 * pi) / 12.0 : (106.0 * pi) / 180.0
         r[Int(LG_HIGHLIGHT)] = 1.0
@@ -224,6 +224,22 @@ struct LGRecipeBuilder {
         case .lens, .knob, .thumb:
             return makeLifted(kind: material, side: side, dark: dark, pixelRatio: pixelRatio)
         }
+    }
+
+    /// 1:1 original recipe.ts `lowered`: lowered lens/knob/thumb states.
+    static func lowered(kind: LGMaterial) -> [Float] {
+        var r = baseNone()
+        switch kind {
+        case .knob:
+            r[Int(LG_BLUR)] = 6.0
+            r[Int(LG_WARP_AMOUNT)] = 50.0
+            r[Int(LG_WARP_HEIGHT)] = 36.0
+        case .thumb:
+            r[Int(LG_BLUR)] = 6.0
+        default:
+            break
+        }
+        return r
     }
 
     static func mix(_ a: [Float], _ b: [Float], t: Float) -> [Float] {
@@ -416,14 +432,20 @@ final class LGRendererBridge {
         mergeSmoothingPt: CGFloat,
         viewportRect: (x: Int, y: Int, width: Int, height: Int)?,
         backdropMapTransform: SIMD4<Float>? = nil,
-        backdropDensityPt: Float? = nil
+        backdropDensityPt: Float? = nil,
+        precomputedMipBackdrop: MTLTexture? = nil
     ) -> Bool {
-        guard let mipBackdrop = buildBlurPyramid(
+        let mipBackdrop: MTLTexture
+        if let pre = precomputedMipBackdrop {
+            mipBackdrop = pre
+        } else if let built = buildBlurPyramid(
             from: originalSourceTexture,
             device: device,
             blurPipeline: blurPipeline,
             commandBuffer: commandBuffer
-        ) else {
+        ) {
+            mipBackdrop = built
+        } else {
             return false
         }
 
@@ -454,12 +476,12 @@ final class LGRendererBridge {
             resolvedDark = isDark
         }
 
-        // Build 1:1 @glass-hq/liquid-glass 71-field recipe
+        // Build 1:1 @glass-hq/liquid-glass 71-field recipe (exact upstream recipe.ts values)
         var recipe: [Float]
         if isLens {
             let kind: LGMaterial = (liftedMaterial == .knob || liftedMaterial == .thumb) ? liftedMaterial : .lens
             let lifted = LGRecipeBuilder.make(material: kind, side: shortSide, dark: resolvedDark, pixelRatio: safeScale)
-            let lowered = LGRecipeBuilder.baseNone()
+            let lowered = LGRecipeBuilder.lowered(kind: kind)
             recipe = LGRecipeBuilder.mix(lowered, lifted, t: max(0.0, min(1.0, lensLift)))
         } else {
             let matRaw = LUI27Config.shared.materialMode
@@ -490,9 +512,9 @@ final class LGRendererBridge {
         // surface point coordinates -> backdrop UV (0..1)
         u.mapTransform = backdropMapTransform ?? SIMD4<Float>(1.0 / viewW, 1.0 / viewH, 0.0, 0.0)
 
-        // Backdrop density (texels per logical point)
+        // Backdrop density (exact texels per logical point so lgLevel(radius, density) matches upstream glass.frag 1:1)
         let densityX = backdropDensityPt ?? (Float(mipBackdrop.width) / viewW)
-        u.density = max(0.5, densityX)
+        u.density = max(0.05, densityX)
         u.pixel = 1.0 / safeScale
         u.melt = Float(max(0.0, mergeSmoothingPt))
         u.soft = 0.0

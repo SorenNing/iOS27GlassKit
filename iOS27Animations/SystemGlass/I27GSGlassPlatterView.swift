@@ -2,8 +2,9 @@ import UIKit
 import QuartzCore
 
 /// 100% @glass-hq/liquid-glass Metal replacement for SystemGlass (NavigationBar buttons, Toolbars,
-/// Safari bar, Search bars, App Library). Preserves all mature SystemGlass UIKit/transition hooks
-/// while upgrading rendering from legacy UIBlurEffect + CPU rims to 71-field Metal optics at 120Hz.
+/// Safari bar, Search bars, App Library).
+/// Uses per-window shared backdrop & precomputed blur-pyramid pooling (`useSharedWindowBackdrop = true`)
+/// plus compact 12pt padding and exact upstream `@glass-hq/liquid-glass` optical recipes for zero-heat smoothness.
 @objc(I27GSGlassPlatterView)
 public final class I27GSGlassPlatterView: UIView {
     private let surface = LGGlassSurface(frame: .zero)
@@ -42,14 +43,18 @@ public final class I27GSGlassPlatterView: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
 
+        surface.paddingPt = 12.0
+        surface.autoLiveBackdrop = true
+        surface.useSharedWindowBackdrop = true
         surface.cornerRadiusValue = cornerRadius
+        surface.alpha = 1.0
         addSubview(surface)
         applyTransparency()
     }
 
     private func applyTransparency() {
-        let clamped = max(0.0, min(100.0, transparency))
-        surface.alpha = max(0.35, 1.0 - clamped * 0.0035)
+        // Keep surface.alpha strictly at 1.0 (upstream @glass-hq/liquid-glass invariant)
+        surface.alpha = 1.0
     }
 
     private func applyCornerRadius() {
@@ -94,16 +99,27 @@ public final class I27GSGlassPlatterView: UIView {
             surface.invalidateBackdrop()
         } else {
             surface.pauseRendering()
+            lastAppliedBounds = .zero
         }
     }
 
     private func findExcludedBarHost() -> UIView? {
         var cur = superview
-        while let v = cur {
+        var steps = 0
+        while let v = cur, steps < 8 {
+            if v is UIWindow { break }
             if v is UINavigationBar || v is UIToolbar || v is UISearchBar {
                 return v
             }
+            let cname = NSStringFromClass(type(of: v))
+            if cname.contains("SFCapsuleCollectionView")
+                || cname.contains("GSSafariBarHost")
+                || cname.contains("TabOverviewToolbar")
+                || cname.contains("GSUNavPillsHost") {
+                return v
+            }
             cur = v.superview
+            steps += 1
         }
         return superview
     }
@@ -131,9 +147,7 @@ public final class I27GSGlassPlatterView: UIView {
         applyCornerRadius()
         if resized || bounds != lastAppliedBounds {
             lastAppliedBounds = bounds
-            DispatchQueue.main.async { [weak self] in
-                self?.surface.renderFrame(forceCapture: false)
-            }
+            surface.renderFrame(forceCapture: false)
         }
     }
 }
