@@ -122,3 +122,8 @@ struct LGFrostUniforms {
   float blur;
   int side;            // 0 = all over, 1 = top, 2 = right, 3 = bottom, 4 = left
 };
+
+struct LGBackboardCopyUniforms {
+  lg_float4 srcRect;   // u0, v0, du, dv in sourceTexture normalized coordinates
+  lg_float4 uvLimits;  // minU, minV, maxU, maxV clamp bounds to prevent pooled texture bleed
+};

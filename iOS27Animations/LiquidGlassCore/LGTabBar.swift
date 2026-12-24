@@ -241,6 +241,7 @@ final class LGTabBar: UIView {
 
         backgroundGlassView.cornerRadiusValue = -1
         backgroundGlassView.keepOutputTexture = true
+        backgroundGlassView.useSharedWindowBackdrop = true
         addSubview(backgroundGlassView)
 
         // Resting selection pill: slightly darker than the glass in both light and dark (measured.md)

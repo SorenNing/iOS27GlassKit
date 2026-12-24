@@ -2,16 +2,18 @@ import UIKit
 import QuartzCore
 
 /// 100% @glass-hq/liquid-glass Metal replacement for Glass3D (3D Touch / ContextMenu / "..." popup panels).
-/// Uses the exact upstream `@glass-hq/liquid-glass` recipe with cross-window backdrop capture and strictly preserves
-/// UIKit's native open/collapse animations from the trigger button without overriding `self.transform`.
+/// Uses the exact upstream `@glass-hq/liquid-glass` recipe (`alpha = 1.0`) + cross-window backdrop capture +
+/// 1:1 `controls/morph.ts` 120Hz open & close liquid droplet morph animations from the real trigger button/icon.
 public final class L3GlassPlatterView: UIView {
     private let surface = LGGlassSurface(frame: .zero)
+    private var morphAnimator: LGMenuMorphAnimator?
     private var lastAppliedBounds: CGRect = .zero
+    private var hasPlayedOpen = false
+    private var didLaunchCloseOverlay = false
 
     var transparency: CGFloat = 25 {
         didSet {
-            // Keep surface.alpha strictly at 1.0 (upstream @glass-hq/liquid-glass invariant):
-            // lowering view alpha bleeds sharp unblurred text directly through the glass surface.
+            // Keep surface.alpha strictly at 1.0 (upstream @glass-hq/liquid-glass invariant)
             surface.alpha = 1.0
         }
     }
@@ -44,9 +46,13 @@ public final class L3GlassPlatterView: UIView {
         surface.paddingPt = 24.0
         surface.autoLiveBackdrop = false
         surface.captureLowerWindows = true
+        surface.allowZeroAlphaPrewarm = true
+        surface.syncPresentNextFrame = true
         surface.cornerRadiusValue = cornerRadius
         surface.alpha = 1.0
         addSubview(surface)
+
+        morphAnimator = LGMenuMorphAnimator(host: self, surface: surface)
     }
 
     private func findExcludedMenuHost() -> UIView? {
@@ -67,25 +73,73 @@ public final class L3GlassPlatterView: UIView {
         return best
     }
 
+    @objc(i27lg_triggerCloseMorph)
+    public func triggerCloseMorph() {
+        guard window != nil, hasPlayedOpen, !didLaunchCloseOverlay, !bounds.isEmpty else { return }
+        didLaunchCloseOverlay = true
+        let srcWinRect = morphAnimator?.lastSourceWindowRect ?? .zero
+        morphAnimator?.stop()
+        LGMenuCloseMorphOverlay.launch(
+            from: self,
+            menuContainer: findExcludedMenuHost(),
+            cornerRadius: max(0.0, cornerRadius),
+            sourceWindowRect: srcWinRect
+        )
+    }
+
+    public override func willMove(toWindow newWindow: UIWindow?) {
+        // Fallback if a custom popover dismisses without _UIContextMenuUIController
+        if newWindow == nil {
+            triggerCloseMorph()
+        }
+        super.willMove(toWindow: newWindow)
+    }
+
     public override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
+            didLaunchCloseOverlay = false
             surface.excludedBar = findExcludedMenuHost()
-            surface.invalidateBackdrop()
-            // Re-capture once after native open spring settles so backdrop aligns cleanly with final resting frame
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { [weak self] in
-                guard let self, self.window != nil, !self.isHidden, !self.bounds.isEmpty else { return }
-                self.surface.invalidateBackdrop()
+            surface.allowZeroAlphaPrewarm = true
+            surface.syncPresentNextFrame = true
+            if !bounds.isEmpty {
+                startOpenMorphIfNeeded()
             }
         } else {
+            morphAnimator?.stop()
             surface.pauseRendering()
             lastAppliedBounds = .zero
+            hasPlayedOpen = false
+        }
+    }
+
+    private func startOpenMorphIfNeeded() {
+        guard !hasPlayedOpen, window != nil, !bounds.isEmpty else { return }
+        hasPlayedOpen = true
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        surface.frame = bounds
+        surface.cornerRadiusValue = max(0.0, cornerRadius)
+        CATransaction.commit()
+        lastAppliedBounds = bounds
+
+        let srcLocal = LGTouchAnchorTracker.shared.recentSourceRect(convertedTo: self)
+        morphAnimator?.playOpen(
+            bounds: bounds,
+            cornerRadius: max(0.0, cornerRadius),
+            sourceLocalRect: srcLocal
+        )
+        // Re-capture once after native open settles so backdrop matches final resting position cleanly
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) { [weak self] in
+            guard let self, self.window != nil, !self.isHidden, !self.bounds.isEmpty else { return }
+            self.surface.invalidateBackdrop()
         }
     }
 
     public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            surface.syncPresentNextFrame = true
             surface.invalidateBackdrop()
         }
     }
@@ -104,9 +158,17 @@ public final class L3GlassPlatterView: UIView {
             surface.cornerRadiusValue = max(0.0, cornerRadius)
             CATransaction.commit()
         }
-        if resized || bounds != lastAppliedBounds {
+        if !hasPlayedOpen && window != nil {
+            startOpenMorphIfNeeded()
+        } else if resized || bounds != lastAppliedBounds {
             lastAppliedBounds = bounds
-            surface.renderFrame(forceCapture: false)
+            if morphAnimator?.isRunning == true {
+                morphAnimator?.updateResizedBounds(bounds, cornerRadius: max(0.0, cornerRadius))
+            } else {
+                // Submenu unfold/collapse (e.g. Photos "筛选"): re-render synchronously so rows never spill outside glass
+                surface.syncPresentNextFrame = true
+                surface.renderFrame(forceCapture: true)
+            }
         }
     }
 }

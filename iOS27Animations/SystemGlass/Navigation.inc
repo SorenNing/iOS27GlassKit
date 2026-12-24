@@ -782,6 +782,8 @@ static void gsNavStyleSegThumbViewGS(UIView *ind,UISegmentedControl *seg,CGSize 
 }
 static void gsNavClearSegmentedBgGS(UISegmentedControl *seg,CGSize outerSize){
     if(!seg)return;
+    UIView *lgSeg=[seg viewWithTag:7391499];
+    if(lgSeg && !lgSeg.hidden && lgSeg.alpha>0.01)return;
     if(outerSize.width<40.0 || outerSize.height<28.0)outerSize=gsNavSegOuterSizeGS(seg);
     if(seg.clipsToBounds)seg.clipsToBounds=NO;
     UIView *sv=seg.superview;
@@ -853,7 +855,7 @@ static void gsNavClearSegmentedBgGS(UISegmentedControl *seg,CGSize outerSize){
                 if([sImg isKindOfClass:UIView.class] && sImg!=sPri)gsNavStyleSegThumbViewGS(sImg,seg,outerSize,NO);
             }
         }else if(([sub isKindOfClass:UIImageView.class] || [sub isKindOfClass:UIVisualEffectView.class] || gsClassNameContainsGS(subCls,"Backdrop")) &&
-                 sub.bounds.size.width>=seg.bounds.size.width*0.7){
+                 sub.bounds.size.width>=seg.bounds.size.width*0.45){
             if(sub.alpha>0.01)sub.alpha=0.0;
         }
     }
@@ -883,18 +885,29 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
     BOOL hasLabel=NO,hasNativeBg=NO;
     CGFloat maxContentAlpha=0.0,maxLabelAlpha=0.0,maxImageAlpha=0.0;
     CGFloat effAlpha=btnChainAlpha;
-    UISegmentedControl *segCtrl=gsNavFindSegmentedGS(btn,4);
+    UISegmentedControl *segCtrl=gsNavFindSegmentedGS(btn,8);
     if(segCtrl){
+        UIView *lgSeg=[segCtrl viewWithTag:7391499];
+        if(lgSeg && !lgSeg.hidden && lgSeg.alpha>0.01){
+            if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
+            return anyAnim;
+        }
         effAlpha=MIN(btnChainAlpha,gsNavChainOpacityGS(segCtrl,bar,usePresentation));
         if(effAlpha<0.25){
             gsNavClearSegmentedBgGS(segCtrl,CGSizeZero);
             if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
             return anyAnim;
         }
-        if(navRectGS(segCtrl.bounds) && segCtrl.bounds.size.width>=40 && segCtrl.bounds.size.height>=20){
-            CGRect r=gsNavConvertRectGS(segCtrl,segCtrl.bounds,pillsHost,usePresentation);
-            CGSize outerSz=gsNavSegOuterSizeGS(segCtrl);
-            CGFloat targetW=outerSz.width,targetH=outerSz.height;
+        CGRect segUnion=segCtrl.bounds;
+        for(UIView *sub in segCtrl.subviews){
+            if(gsClassNameEqualsGS(object_getClass(sub),"UISegment") && navRectGS(sub.frame) && !sub.hidden && sub.alpha>0.01){
+                segUnion=CGRectUnion(segUnion,sub.frame);
+            }
+        }
+        if(navRectGS(segUnion) && segUnion.size.width>=40 && segUnion.size.height>=20){
+            CGRect r=gsNavConvertRectGS(segCtrl,segUnion,pillsHost,usePresentation);
+            CGFloat targetW=ceil(r.size.width+16.0);
+            CGFloat targetH=MAX(40.0,ceil(r.size.height+8.0));
             CGFloat cx=CGRectGetMidX(r),cy=CGRectGetMidY(r);
             CGFloat x=round(cx-targetW*0.5),y=round(cy-targetH*0.5);
             if(navRectGS(pillsHost.bounds)){
@@ -1010,7 +1023,7 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
 static void applyNavButtonGS(UIView *btn,UINavigationBar *bar,GSUNavState *state){
     if(!btn || !bar)return;
     BOOL isPhotoOverlay=[btn isKindOfClass:gsClsPhotoOverlayBtnGS()];
-    UISegmentedControl *seg=gsNavFindSegmentedGS(btn,4);
+    UISegmentedControl *seg=gsNavFindSegmentedGS(btn,8);
     BOOL isSegmented=(seg!=nil);
     if(isSegmented)gsNavClearSegmentedBgGS(seg,CGSizeZero);
     if(!isPhotoOverlay && !isSegmented)gsNavApplyLabelColorGS(btn,6);

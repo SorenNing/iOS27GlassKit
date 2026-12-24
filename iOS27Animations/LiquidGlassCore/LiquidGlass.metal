@@ -441,3 +441,98 @@ fragment float4 lgGlassFragment(LGVertexOut in [[stage_in]],
 
   return clamp(result, 0.0f, 1.0f) * u.recipe[LG_OPACITY];
 }
+
+// ============================================================================
+// 4. Unified Backboard (Desktop Dock/Folder + Notification) Clear Material Entrypoints
+//    100% identical @glass-hq/liquid-glass 71-field optics (lgField/lgFace/lgRim/lgTone),
+//    compositing over live QuartzCore backdrop outside the rounded corner SDF (zero black corners).
+// ============================================================================
+
+fragment float4 lgBackboardCopyFragment(LGVertexOut in [[stage_in]],
+                                        texture2d<float> uSource [[texture(0)]],
+                                        constant LGBackboardCopyUniforms& u [[buffer(0)]]) {
+  constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
+  float2 uv = clamp(u.srcRect.xy + in.unitUV * u.srcRect.zw, u.uvLimits.xy, u.uvLimits.zw);
+  float4 c = uSource.sample(s, uv);
+  return float4(c.rgb, 1.0f);
+}
+
+fragment float4 lgBackboardGlassFragment(LGVertexOut in [[stage_in]],
+                                         texture2d<float> uBackdrop [[texture(0)]],
+                                         texture2d<float> uContent [[texture(1)]],
+                                         constant LGGlassUniforms& u [[buffer(0)]]) {
+  constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear);
+
+  float2 p = in.unitUV * u.fragmentTransform.xy + u.fragmentTransform.zw;
+  float3 shape = lgField(p, u);
+  float dist = shape.x;
+  float2 normal = shape.yz;
+  float covered = lgUnit(0.5f - dist / u.pixel);
+
+  float4 result = float4(0.0f);
+  if (covered < 1.0f && u.recipe[LG_SHADOW_OPACITY] > 0.0f) {
+    float d = lgField(p - float2(0.0f, u.recipe[LG_SHADOW_OFFSET]), u).x;
+    float a = lgFalloff(d / max(u.recipe[LG_SHADOW_RADIUS], 1e-4f)) * u.recipe[LG_SHADOW_OPACITY];
+    result = float4(float3(u.recipe[LG_SHADOW_RED], u.recipe[LG_SHADOW_GREEN], u.recipe[LG_SHADOW_BLUE]), 1.0f)
+           * (u.recipe[LG_SHADOW_ALPHA] * a);
+  }
+
+  if (covered > 0.0f) {
+    float3 c = lgFace(p, dist, normal, uBackdrop, uContent, s, u);
+    result = mix(result, float4(lgTinted(c, u), 1.0f), covered);
+  }
+
+  if (u.recipe[LG_RING_OPACITY] > 0.0f && (covered > 0.0f || u.recipe[LG_RING_MASK] < 1.0f)) {
+    float rb = max(u.recipe[LG_RING_BLUR], 1e-4f);
+    float d = lgField(p - float2(0.0f, u.recipe[LG_RING_OFFSET]), u).x / rb;
+    float band = lgUnit(
+      lgFalloff(d * 0.70710678f) - lgFalloff((d + u.recipe[LG_RING_WIDTH] / rb) * 0.70710678f)
+    );
+    float ring = u.recipe[LG_RING_OPACITY] * band * mix(1.0f, covered, u.recipe[LG_RING_MASK]);
+    result = result * (1.0f - ring) + float4(0.0f, 0.0f, 0.0f, ring);
+  }
+
+  float hairline = lgRim(dist, normal, u);
+  if (hairline > 1e-5f) {
+    float3 behind = float3(0.0f);
+    float3 c = result.rgb;
+    float over = hairline;
+    if (result.a < 1.0f) {
+      behind = lgPage(p, 0.0f, uBackdrop, s, u);
+      float3 toned = lgTone(behind, u);
+      toned = u.recipe[LG_RIM_BIAS] < 0.0f ? min(toned, behind) : max(toned, behind);
+      toned = lgDeepen(mix(behind, toned, hairline), hairline, u);
+      if (u.tintOut != 0 && u.recipe[LG_TINT_AMOUNT] > 0.0f) {
+        float reached = lgUnit(0.5f - (dist + u.recipe[LG_RIM_OFFSET]) / u.pixel);
+        toned = mix(toned, lgTinted(toned, u), reached);
+        over = max(over, reached * u.recipe[LG_TINT_AMOUNT]);
+      }
+      c = lgDeepen(c, hairline, u) + toned * (1.0f - result.a);
+    } else {
+      c = lgDeepen(c, hairline, u);
+    }
+    float a = result.a + (1.0f - result.a) * over;
+    result = float4(c - (1.0f - a) * behind, a);
+  }
+
+  if (u.recipe[LG_HIGHLIGHT] > 0.0f && dist < u.pixel) {
+    float cosine = cos(u.recipe[LG_HIGHLIGHT_SPREAD]);
+    float soft = cos(u.recipe[LG_HIGHLIGHT_SPREAD] * 0.65f);
+    float light = 0.0f;
+    for (float up = -1.0f; up < 2.0f; up += 2.0f) {
+      light += lgShine(lgLobe(-dist, 1.0f, cosine, normal.y * up, true, u.pixel), 0.5f);
+      light += lgShine(lgLobe(-dist, 8.0f, soft, normal.y * up, false, u.pixel), 0.5f * 0.15f);
+    }
+    light = lgUnit(light * u.recipe[LG_HIGHLIGHT]);
+    float luma = dot(result.rgb, LG_LUMA);
+    float3 vivid = u.recipe[LG_HIGHLIGHT_SATURATION] * (result.rgb - luma)
+                 + u.recipe[LG_HIGHLIGHT_GAIN] * luma
+                 + u.recipe[LG_HIGHLIGHT_LIFT] * result.a;
+    result.rgb = mix(result.rgb, clamp(vivid, 0.0f, result.a), light);
+  }
+
+  float4 glass = clamp(result, 0.0f, 1.0f) * u.recipe[LG_OPACITY];
+  float2 bgUV = p * u.mapTransform.xy + u.mapTransform.zw;
+  float4 behind = uBackdrop.sample(s, bgUV, level(0.0f));
+  return float4(glass.rgb + behind.rgb * (1.0f - glass.a), 1.0f);
+}

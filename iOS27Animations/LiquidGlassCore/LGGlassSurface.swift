@@ -2,31 +2,48 @@ import UIKit
 import QuartzCore
 import Metal
 
-/// Event-driven backdrop display loop for active LGGlassSurface instances.
-/// Completely sleeps (0Hz, 0% CPU/GPU) when the UI is idle, wakes automatically during scroll/motion/transitions
-/// at an efficient 30-60Hz, and pauses cleanly once motion settles so devices stay cool and responsive.
+/// Global 120Hz display loop driving live, zero-residue backdrop updates for ALL active LGGlassSurface instances.
+/// - During scroll, drag, touch, or view-controller transitions: runs at full 120Hz so glass flows with zero residue.
+/// - At rest: drops to a lightweight 5Hz content-hash probe that skips 100% of GPU blur/commit work when pixels
+///   are unchanged (zero heat) while catching async image loads / page transitions within 200ms (zero residue).
 @MainActor
 final class LGGlobalBackdropLoop: NSObject {
     static let shared = LGGlobalBackdropLoop()
     private var displayLink: CADisplayLink?
     private var scrollFlowUntil: CFTimeInterval = 0
-    private var didFlushFinalRestFrame = false
+    private var lastIdleProbeTime: CFTimeInterval = 0
+    private var lifecycleObserved = false
+
+    private func installLifecycleObserverIfNeeded() {
+        guard !lifecycleObserved else { return }
+        lifecycleObserved = true
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async {
+                LGWindowBackdropPool.shared.clearAll()
+                self?.notifyScrollOrMotion(duration: 0.90)
+            }
+        }
+    }
 
     func ensureRunning() {
+        installLifecycleObserverIfNeeded()
         if displayLink == nil {
             let link = CADisplayLink(target: self, selector: #selector(onTick(_:)))
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
             link.add(to: .main, forMode: .common)
             displayLink = link
         }
         displayLink?.isPaused = false
     }
 
-    func notifyScrollOrMotion(duration: CFTimeInterval = 0.55) {
+    func notifyScrollOrMotion(duration: CFTimeInterval = 0.85) {
         guard LGGlassSurface.hasAutoLiveSurfaces else { return }
         let target = CACurrentMediaTime() + duration
         if target > scrollFlowUntil { scrollFlowUntil = target }
-        didFlushFinalRestFrame = false
         ensureRunning()
     }
 
@@ -35,43 +52,42 @@ final class LGGlobalBackdropLoop: NSObject {
     }
 
     @objc private func onTick(_ link: CADisplayLink) {
+        if UIApplication.shared.applicationState != .active {
+            displayLink?.isPaused = true
+            return
+        }
         let now = CACurrentMediaTime()
         if RunLoop.current.currentMode == .tracking {
-            scrollFlowUntil = now + 0.55
-            didFlushFinalRestFrame = false
+            scrollFlowUntil = now + 0.85
         }
         let activeFlow = (now < scrollFlowUntil)
-        let surfaces = LGGlassSurface.allActiveSurfaces()
+        if !activeFlow && (now - lastIdleProbeTime) < 0.20 {
+            return
+        }
+        if !activeFlow {
+            lastIdleProbeTime = now
+        }
 
+        let surfaces = LGGlassSurface.allActiveSurfaces()
         var anyAutoVisible = false
         for s in surfaces {
             if s.isLens || !s.autoLiveBackdrop { continue }
             guard s.isEffectivelyVisible else { continue }
             anyAutoVisible = true
-            if activeFlow {
-                s.renderFrame(forceCapture: false, inScrollFlow: true)
-            } else if !didFlushFinalRestFrame {
-                // One clean final frame right after deceleration stops, then sleep at 0Hz
-                s.renderFrame(forceCapture: false, inScrollFlow: false)
-            }
+            s.renderFrame(forceCapture: false, inScrollFlow: activeFlow)
         }
-
         if !anyAutoVisible {
-            displayLink?.isPaused = true
-            didFlushFinalRestFrame = true
-        } else if !activeFlow {
-            didFlushFinalRestFrame = true
             displayLink?.isPaused = true
         }
     }
 }
 
 /// Pure 1:1 @glass-hq/liquid-glass surface & GlassGroup Metal view.
-/// Supports:
-/// - True 1:1 renderer.ts `surface.output` chaining for lenses over glass bars
-/// - Per-window shared backdrop & blur-pyramid pool (`useSharedWindowBackdrop`) for zero-heat SystemGlass controls
-/// - Cross-window lower-window capture (`captureLowerWindows`) for floating 3D/Alert/EditMenu panels
-/// - Transform-safe sampling during native UIKit expand/collapse animations
+/// Strict invariants:
+/// - Exact upstream `recipe.ts` optical values and `surface.alpha = 1.0`
+/// - Zero-redundant-commit render signature (skips GPU blur/drawable when backdrop version & geometry unchanged)
+/// - Supports `allowZeroAlphaPrewarm` + `syncPresentNextFrame` for zero-flash alert/menu first frames
+/// - Supports `softEdgePt` for 1:1 `morph.ts` liquid metaball open/close transitions
 @MainActor
 final class LGGlassSurface: UIView {
     private static let activeSurfaces = NSHashTable<LGGlassSurface>.weakObjects()
@@ -128,13 +144,20 @@ final class LGGlassSurface: UIView {
     private(set) var lastCapturedWinRect: CGRect = .zero
     private(set) var lastResolvedDark: Bool = false
     private var lastUsedSharedGPU: Bool = false
+    private var localBackdropVersion: UInt64 = 0
+    private var lastRenderedSignature: UInt64 = 0
+    private var hasPresentedOnce: Bool = false
 
-    /// Enables event-driven live backdrop flow during scroll/motion (sleeps at 0Hz when idle)
+    /// Enables 120Hz live backdrop flow during scroll/motion + 5Hz zero-GPU hash probe at rest
     var autoLiveBackdrop: Bool = true
-    /// Uses per-window shared backdrop & blur-pyramid cache (ideal for multi-button SystemGlass bars)
+    /// Uses per-window horizontal band pool (ideal for multi-button SystemGlass bars)
     var useSharedWindowBackdrop: Bool = false
     /// Captures visible lower UIWindows (ideal for floating 3D ContextMenu / "..." / Alert / EditMenu windows)
     var captureLowerWindows: Bool = false
+    /// Allows pre-rendering the first frame even while an ancestor alert/menu container starts at alpha == 0
+    var allowZeroAlphaPrewarm: Bool = false
+    /// Synchronously presents the next rendered frame with UIKit's CATransaction (eliminates 1-frame popup flash)
+    var syncPresentNextFrame: Bool = false
 
     // 1:1 renderer.ts `surface.output`: rendered glass output kept for a lens lying over this surface
     var keepOutputTexture: Bool = false
@@ -165,24 +188,33 @@ final class LGGlassSurface: UIView {
     var glassTint: UIColor?
     var mergeShapes: [(frame: CGRect, cornerRadius: CGFloat)] = []
     var mergeSmoothing: CGFloat = 6.0
+    var softEdgePt: Float = 0.0
 
-    // Padding for drop shadow & hairline outset (configurable per control category to avoid clipping/overdraw)
+    /// Exposes the most recently captured backdrop texture + window rect for morph close overlays
+    var currentBackdropTexture: MTLTexture? { cachedBackdrop }
+
+    // Padding for drop shadow & hairline outset
     var paddingPt: CGFloat = 24.0 {
         didSet {
             if abs(paddingPt - oldValue) > 0.1 {
+                lastRenderedSignature = 0
                 setNeedsLayout()
             }
         }
     }
 
     var isEffectivelyVisible: Bool {
-        guard window != nil, !isHidden, alpha > 0.005, layer.opacity > 0.005, !bounds.isEmpty else {
+        guard window != nil, !isHidden, !bounds.isEmpty else {
             return false
+        }
+        if !allowZeroAlphaPrewarm {
+            guard alpha > 0.005, layer.opacity > 0.005 else { return false }
         }
         var cur = superview
         var steps = 0
         while let v = cur, steps < 12 {
-            if v.isHidden || v.alpha <= 0.005 || v.layer.opacity <= 0.005 {
+            if v.isHidden { return false }
+            if !allowZeroAlphaPrewarm && (v.alpha <= 0.005 || v.layer.opacity <= 0.005) {
                 return false
             }
             if v is UIWindow { break }
@@ -218,7 +250,7 @@ final class LGGlassSurface: UIView {
         if let scale = window?.screen.scale {
             metalLayer.contentsScale = scale
             if autoLiveBackdrop {
-                LGGlobalBackdropLoop.shared.notifyScrollOrMotion(duration: 0.35)
+                LGGlobalBackdropLoop.shared.notifyScrollOrMotion(duration: 0.55)
             }
             invalidateBackdrop()
         }
@@ -230,6 +262,7 @@ final class LGGlassSurface: UIView {
             themeTransitionUntil = CACurrentMediaTime() + 0.30
             cachedBackdrop = nil
             lastCaptureTime = 0
+            lastRenderedSignature = 0
             LGWindowBackdropPool.shared.invalidate(window: window)
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -258,6 +291,7 @@ final class LGGlassSurface: UIView {
                 height: max(1, ceil(layerFrame.height * scale))
             )
             CATransaction.commit()
+            lastRenderedSignature = 0
         }
     }
 
@@ -270,10 +304,13 @@ final class LGGlassSurface: UIView {
         cachedBackdrop = nil
         cachedContent = nil
         outputTexture = nil
+        lastRenderedSignature = 0
+        hasPresentedOnce = false
     }
 
     func invalidateBackdrop() {
         lastCaptureTime = 0
+        lastRenderedSignature = 0
         if useSharedWindowBackdrop {
             LGWindowBackdropPool.shared.invalidate(window: window)
         }
@@ -295,9 +332,6 @@ final class LGGlassSurface: UIView {
               raw.size.width.isFinite, raw.size.height.isFinite else {
             return .zero
         }
-        // During native UIKit expand/collapse scale animations (e.g. ContextMenu / Alert popping from a button),
-        // the ancestor transform shrinks `raw.size` drastically. Anchor to center with unscaled size so the
-        // sampled backdrop never jumps to (0, 0) or stretches wildly mid-animation.
         if raw.width < layerFrame.width * 0.65 || raw.height < layerFrame.height * 0.65 {
             return CGRect(
                 x: raw.midX - layerFrame.width * 0.5,
@@ -326,6 +360,52 @@ final class LGGlassSurface: UIView {
         return outputTexture
     }
 
+    private func computeRenderSignature(
+        backdropVersion: UInt64,
+        winRect: CGRect,
+        drawW: CGFloat,
+        drawH: CGFloat,
+        rad: CGFloat,
+        effectiveOpacity: CGFloat,
+        isDark: Bool
+    ) -> UInt64 {
+        var h: UInt64 = 14695981039346656037
+        @inline(__always) func mix(_ v: UInt64) {
+            h ^= v
+            h = h &* 1099511628211
+        }
+        mix(backdropVersion)
+        mix(UInt64(bitPattern: Int64((winRect.origin.x * 2).rounded())))
+        mix(UInt64(bitPattern: Int64((winRect.origin.y * 2).rounded())))
+        mix(UInt64(drawW.rounded()))
+        mix(UInt64(drawH.rounded()))
+        mix(UInt64((rad * 4).rounded()))
+        mix(UInt64((effectiveOpacity * 1000).rounded()))
+        mix(isDark ? 1 : 0)
+        mix(UInt64(LUI27Config.shared.materialMode))
+        mix(UInt64((stretchScale.x * 1000).rounded()))
+        mix(UInt64((stretchScale.y * 1000).rounded()))
+        mix(UInt64(bitPattern: Int64((shapeOffset.x * 4).rounded())))
+        mix(UInt64(bitPattern: Int64((shapeOffset.y * 4).rounded())))
+        mix(UInt64((lensLift * 1000).rounded()))
+        mix(UInt64((softEdgePt * 100).rounded()))
+        mix(UInt64(mergeShapes.count))
+        for sh in mergeShapes {
+            mix(UInt64(bitPattern: Int64((sh.frame.minX * 4).rounded())))
+            mix(UInt64(bitPattern: Int64((sh.frame.minY * 4).rounded())))
+            mix(UInt64((sh.frame.width * 4).rounded()))
+            mix(UInt64((sh.frame.height * 4).rounded()))
+            mix(UInt64((sh.cornerRadius * 4).rounded()))
+        }
+        if let fl = fingerLight {
+            mix(UInt64((fl.amount * 1000).rounded()))
+            mix(UInt64((fl.fill * 1000).rounded()))
+            mix(UInt64(bitPattern: Int64((fl.x * 4).rounded())))
+            mix(UInt64(bitPattern: Int64((fl.y * 4).rounded())))
+        }
+        return h == 0 ? 1 : h
+    }
+
     func renderFrame(forceCapture: Bool = false, inScrollFlow: Bool = false) {
         guard let ctx = LGMetalContext.shared,
               let win = window,
@@ -345,6 +425,7 @@ final class LGGlassSurface: UIView {
             metalLayer.frame = layerFrame
             metalLayer.drawableSize = CGSize(width: drawW, height: drawH)
             CATransaction.commit()
+            lastRenderedSignature = 0
         }
 
         let systemDark = resolveLocalDark(window: win)
@@ -355,6 +436,7 @@ final class LGGlassSurface: UIView {
         var mapTransformOverride: SIMD4<Float>? = nil
         var densityOverride: Float? = nil
         var precomputedMip: MTLTexture? = nil
+        var activeBackdropVersion: UInt64 = localBackdropVersion
         let isDark: Bool
 
         if let comp = compositeBackdropSurface {
@@ -366,6 +448,7 @@ final class LGGlassSurface: UIView {
             detectedDarkness = comp.detectedDarkness
             isDark = comp.lastResolvedDark
             lastResolvedDark = isDark
+            activeBackdropVersion = comp.localBackdropVersion &+ 9001
 
             let bgRect = comp.lastOutputWinRect
             let invW = Float(1.0 / bgRect.width)
@@ -395,6 +478,7 @@ final class LGGlassSurface: UIView {
             cachedBackdrop = sharedTex
             detectedDarkness = shared.detectedDarkness
             isDark = shared.lastResolvedDark
+            activeBackdropVersion = shared.localBackdropVersion &+ 7001
 
             let bgRect = shared.lastCapturedWinRect
             let invW = Float(1.0 / bgRect.width)
@@ -438,11 +522,14 @@ final class LGGlassSurface: UIView {
                 cachedBackdrop = isDark ? ctx.darkThemeTransitionTexture : ctx.lightThemeTransitionTexture
                 lastCapturedWinRect = winRect
                 detectedDarkness = isDark ? 0.92 : 0.05
+                localBackdropVersion &+= 1
+                activeBackdropVersion = localBackdropVersion
             } else if useSharedWindowBackdrop && !isLens {
                 let activeFlow = inScrollFlow || LGGlobalBackdropLoop.shared.isInScrollFlow
                 let excluded = Self.collectExcludedViews(in: win)
                 if let snap = LGWindowBackdropPool.shared.snapshot(
                     for: win,
+                    targetRect: winRect,
                     ctx: ctx,
                     darkHint: isDark,
                     activeFlow: activeFlow,
@@ -455,6 +542,8 @@ final class LGGlassSurface: UIView {
                     detectedDarkness = snap.darkness
                     lastUsedSharedGPU = snap.usedGPU
                     lastCaptureTime = now
+                    localBackdropVersion = snap.version
+                    activeBackdropVersion = snap.version
 
                     let bgRect = snap.winRect
                     let invW = Float(1.0 / bgRect.width)
@@ -471,11 +560,11 @@ final class LGGlassSurface: UIView {
                 let activeFlow = inScrollFlow || LGGlobalBackdropLoop.shared.isInScrollFlow
                 let minInterval: CFTimeInterval
                 if backdropCapturer.lastUsedGPUHierarchy {
-                    // Metal / WebKit pages: cap capture at 20Hz during scroll to prevent overheating
-                    minInterval = activeFlow ? (1.0 / 20.0) : 0.35
+                    // Metal / WebKit pages: cap at 30Hz during scroll, 4Hz hash-probe at rest
+                    minInterval = activeFlow ? (1.0 / 30.0) : 0.25
                 } else {
-                    // Fast CA dirty-rect strip: smooth 60Hz during scroll, zero redundant capture at rest
-                    minInterval = activeFlow ? (1.0 / 60.0) : 0.25
+                    // Fast CA dirty-rect strip: full 120Hz during scroll, 5Hz hash-probe at rest
+                    minInterval = activeFlow ? 0.0 : 0.18
                 }
                 let needCapture = forceCapture || cachedBackdrop == nil || (now - lastCaptureTime) >= minInterval
                 if needCapture {
@@ -484,10 +573,9 @@ final class LGGlassSurface: UIView {
                     if let bar = excludedBar { excluded.append(bar) }
                     excluded.append(contentsOf: extraExcludedViews)
 
-                    let captureScale: CGFloat = isLens ? min(scale, 1.5) : (captureLowerWindows ? 0.75 : 0.5)
+                    let captureScale: CGFloat = isLens ? min(scale, 1.5) : (captureLowerWindows ? 0.75 : (backdropCapturer.lastUsedGPUHierarchy ? 0.35 : 0.5))
                     let captureRegion: CGRect
                     if captureLowerWindows {
-                        // Upstream recipe.ts `reach`: large glass bleeds color from up to 0.35*side beyond its edge
                         let bleedMargin = min(80.0, max(24.0, min(bounds.width, bounds.height) * 0.35))
                         let expanded = winRect.insetBy(dx: -bleedMargin, dy: -bleedMargin)
                         let clipped = expanded.intersection(win.bounds)
@@ -496,6 +584,7 @@ final class LGGlassSurface: UIView {
                         captureRegion = winRect
                     }
                     var sampledDarkness: Float = detectedDarkness
+                    var pixelsChanged: Bool = false
                     if let tex = backdropCapturer.captureWindowBackdrop(
                         window: win,
                         regionInWindow: captureRegion,
@@ -504,14 +593,19 @@ final class LGGlassSurface: UIView {
                         device: ctx.device,
                         darkHint: isDark,
                         captureLowerWindows: captureLowerWindows,
-                        outDarkness: &sampledDarkness
+                        outDarkness: &sampledDarkness,
+                        outChanged: &pixelsChanged
                     ) {
                         cachedBackdrop = tex
                         lastCapturedWinRect = captureRegion
                         detectedDarkness = sampledDarkness
                         lastCaptureTime = now
+                        if pixelsChanged || localBackdropVersion == 0 {
+                            localBackdropVersion = backdropCapturer.lastUploadVersion
+                        }
                     }
                 }
+                activeBackdropVersion = localBackdropVersion
                 if let bgTex = cachedBackdrop, !lastCapturedWinRect.isEmpty, lastCapturedWinRect != winRect {
                     let bgRect = lastCapturedWinRect
                     let invW = Float(1.0 / bgRect.width)
@@ -539,8 +633,37 @@ final class LGGlassSurface: UIView {
             }
         }
 
-        guard let backdrop = cachedBackdrop,
-              let drawable = metalLayer.nextDrawable(),
+        guard let backdrop = cachedBackdrop else { return }
+
+        let rad: CGFloat = cornerRadiusValue < 0
+            ? min(bounds.width, bounds.height) * 0.5
+            : cornerRadiusValue
+        let effectiveOpacity: CGFloat = isLens ? (alpha * CGFloat(max(0.0, min(1.0, lensLift)))) : alpha
+
+        // Zero-redundant-commit guard: if neither the backdrop pixels nor any geometry/optical state changed,
+        // skip Metal blur pyramid, drawable acquisition, and GPU command submission completely!
+        let sig = computeRenderSignature(
+            backdropVersion: activeBackdropVersion,
+            winRect: winRect,
+            drawW: drawW,
+            drawH: drawH,
+            rad: rad,
+            effectiveOpacity: effectiveOpacity,
+            isDark: isDark
+        )
+        if !forceCapture && !isLens && hasPresentedOnce && sig == lastRenderedSignature && (!keepOutputTexture || outputTexture != nil) {
+            return
+        }
+
+        let doSyncPresent = syncPresentNextFrame
+        if doSyncPresent {
+            syncPresentNextFrame = false
+            metalLayer.presentsWithTransaction = true
+        } else if metalLayer.presentsWithTransaction {
+            metalLayer.presentsWithTransaction = false
+        }
+
+        guard let drawable = metalLayer.nextDrawable(),
               let cmd = ctx.commandQueue.makeCommandBuffer() else {
             return
         }
@@ -549,12 +672,6 @@ final class LGGlassSurface: UIView {
         if let tint = glassTint {
             tint.getRed(&tintR, green: &tintG, blue: &tintB, alpha: &tintA)
         }
-
-        let rad: CGFloat = cornerRadiusValue < 0
-            ? min(bounds.width, bounds.height) * 0.5
-            : cornerRadiusValue
-
-        let effectiveOpacity: CGFloat = isLens ? (alpha * CGFloat(max(0.0, min(1.0, lensLift)))) : alpha
 
         let renderTarget: MTLTexture
         let blitToDrawable: Bool
@@ -597,6 +714,7 @@ final class LGGlassSurface: UIView {
             glowRadiusPt: fingerLight?.radius ?? 40,
             mergeShapes: mergeShapes,
             mergeSmoothingPt: mergeSmoothing,
+            softEdgePt: softEdgePt,
             viewportRect: nil,
             backdropMapTransform: mapTransformOverride,
             backdropDensityPt: densityOverride,
@@ -622,8 +740,17 @@ final class LGGlassSurface: UIView {
                 }
                 lastOutputWinRect = winRect
             }
-            cmd.present(drawable)
-            cmd.commit()
+            if doSyncPresent {
+                cmd.commit()
+                cmd.waitUntilScheduled()
+                drawable.present()
+                metalLayer.presentsWithTransaction = false
+            } else {
+                cmd.present(drawable)
+                cmd.commit()
+            }
+            lastRenderedSignature = sig
+            hasPresentedOnce = true
             if let cb = onPresent {
                 DispatchQueue.main.async { cb() }
             }

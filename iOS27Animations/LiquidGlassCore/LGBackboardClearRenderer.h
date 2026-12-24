@@ -1,0 +1,46 @@
+#pragma once
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct LGBackboardRenderRequest {
+    float widthPx;
+    float heightPx;
+    float fullWidthPx;
+    float fullHeightPx;
+    float clipOffsetX;
+    float clipOffsetY;
+    float cornerRadiusPt; // < 0 means capsule (min(fullW, fullH) * 0.5)
+    float pixelsPerPoint;
+    uint64_t srcCropX;
+    uint64_t srcCropY;
+    uint64_t srcCropW;
+    uint64_t srcCropH;
+    uint64_t dstX;
+    uint64_t dstY;
+    bool coversFullDestination;
+    bool isDark;
+} LGBackboardRenderRequest;
+
+/// Renders a QuartzCore backboardd surface using the exact unified @glass-hq/liquid-glass
+/// `clear` material (71-field LiquidGlass.metal + 13-tap blur pyramid) at native 120Hz.
+BOOL LGBackboardRenderClear(id<MTLDevice> device,
+                            id<MTLLibrary> _Nullable explicitLibrary,
+                            const uint8_t * _Nullable embeddedMetallibBytes,
+                            size_t embeddedMetallibSize,
+                            id<MTLCommandBuffer> commandBuffer,
+                            id<MTLTexture> sourceTexture,
+                            id<MTLTexture> destinationTexture,
+                            const LGBackboardRenderRequest *request);
+
+void LGBackboardRendererShutdown(void);
+
+#ifdef __cplusplus
+}
+#endif

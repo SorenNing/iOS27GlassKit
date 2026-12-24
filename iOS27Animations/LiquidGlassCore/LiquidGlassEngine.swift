@@ -430,6 +430,7 @@ final class LGRendererBridge {
         glowRadiusPt: Float,
         mergeShapes: [(frame: CGRect, cornerRadius: CGFloat)],
         mergeSmoothingPt: CGFloat,
+        softEdgePt: Float = 0.0,
         viewportRect: (x: Int, y: Int, width: Int, height: Int)?,
         backdropMapTransform: SIMD4<Float>? = nil,
         backdropDensityPt: Float? = nil,
@@ -517,7 +518,7 @@ final class LGRendererBridge {
         u.density = max(0.05, densityX)
         u.pixel = 1.0 / safeScale
         u.melt = Float(max(0.0, mergeSmoothingPt))
-        u.soft = 0.0
+        u.soft = max(0.0, softEdgePt)
         u.hasContent = (isLens && itemTexture != nil) ? 1 : 0
         u.tintOut = resolvedDark ? 0 : 1
 

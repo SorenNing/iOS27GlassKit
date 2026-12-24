@@ -9,7 +9,8 @@ spec = importlib.util.spec_from_file_location('desktop_build', FEATURE / 'build.
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 _, shaders = build.check()
-assert set(shaders) == {'NG', 'GF', 'default'}
+assert set(shaders) == {'unified'}
+assert b'lgBackboardGlassFragment' in shaders['unified'] and b'lgBlurPyramidFragment' in shaders['unified']
 release = build.performance_sources()
 profile = build.performance_sources(profile=True)
 assert release.keys() == profile.keys()
@@ -41,13 +42,9 @@ for configuration in (release, profile):
     assert 'live.needsConfigSync = YES;' in generated_folder and 'GFRefresh(icon);' in generated_folder
     assert 'material == lifecycle.ownedSmallBackdropView;' in generated_folder
     assert 'CGRectEqualToRect(currentBg.frame, view.bounds)' in generated_folder
-assert b'sideWeight * sideBand' in shaders['GF']
-assert b'fragment half4 glassQuarterDown4x4(' in shaders['NG']
-assert b'fragment half4 glassQuarterBlurH(' in shaders['NG']
-assert b'fragment half4 glassQuarterBlurV(' in shaders['NG']
-assert b'fragment half4 glassQuarterDown4x4(' in shaders['GF']
-assert b'fragment half4 glassQuarterBlurH(' in shaders['GF']
-assert b'fragment half4 glassQuarterBlurV(' in shaders['GF']
+assert 'LGBackboardRenderClear' in (FEATURE / 'LGDesktopDockRenderer.mm').read_text()
+assert 'LGBackboardRenderClear' in (FEATURE / 'LGDesktopFolderRenderer.mm').read_text()
+assert 'LGBackboardRenderClear' in (ROOT / 'iOS27Animations/NotificationGlass/backboard/GFTheseusClearRenderer.mm').read_text()
 
 folder = release['I27LD_GFFolder.mm']
 assert folder.index('static void I27LDFolderQueueRefresh(BOOL reload);') < folder.index('static void I27LDFolderQueueRefresh(BOOL reload) {')

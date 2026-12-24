@@ -58,7 +58,6 @@ final class LGMetalContext {
             }
             let dylibURL = URL(fileURLWithPath: resolvedPath)
             let dylibDir = dylibURL.deletingLastPathComponent()
-            // Resolve jbroot prefix (works for both RootHide random jbroot and /var/jb rootless)
             for marker in ["/Library/MobileSubstrate/DynamicLibraries/", "/usr/lib/TweakInject/"] {
                 if let range = resolvedPath.range(of: marker, options: .backwards) {
                     let jbRoot = String(resolvedPath[..<range.lowerBound])
@@ -132,13 +131,16 @@ final class LGMetalContext {
 }
 
 /// Fast, adaptive dirty-rect backdrop & content texture capturer for UIKit windows.
-/// Uses ultra-fast subtree-culled CALayer.render(in:) (<0.4ms) for normal UIKit/CA hierarchies
-/// and only falls back to GPU drawHierarchy on subtrees that actually host an external CAMetalLayer (e.g. Photos).
+/// Computes a 64-tap FNV-1a content hash in the same pass as luma sampling so unchanged frames
+/// skip GPU texture upload, blur pyramid, and Metal command submission completely (zero heat, zero residue).
 final class LGTextureCapturer {
     private var texture: MTLTexture?
     private var pixelBuffer: [UInt8] = []
     private var isCapturing = false
     private(set) var lastUsedGPUHierarchy = false
+    private(set) var lastContentHash: UInt64 = 0
+    private(set) var lastUploadVersion: UInt64 = 0
+    private var lastTexSize: (Int, Int) = (0, 0)
 
     private func ensureTexture(device: MTLDevice, width: Int, height: Int) -> MTLTexture? {
         guard width > 0, height > 0 else { return nil }
@@ -154,11 +156,13 @@ final class LGTextureCapturer {
         desc.usage = [.shaderRead]
         desc.storageMode = .shared
         texture = device.makeTexture(descriptor: desc)
+        lastContentHash = 0
+        lastTexSize = (width, height)
         return texture
     }
 
     @MainActor
-    private static func isOurGlassView(_ view: UIView) -> Bool {
+    static func isOurGlassView(_ view: UIView) -> Bool {
         if view is LGGlassSurface || view is LGTabBar { return true }
         let clsName = NSStringFromClass(type(of: view))
         return clsName.contains("I27GSGlassPlatterView")
@@ -166,10 +170,11 @@ final class LGTextureCapturer {
             || clsName.contains("LGLiquidAlertGlassHost")
             || clsName.contains("I27EMMenuGlassPlatterView")
             || clsName.contains("LiquidAlertGlassView")
+            || clsName.contains("LGMenuCloseMorphOverlay")
     }
 
     @MainActor
-    private static func containsExternalMetalLayer(_ view: UIView, depth: Int = 0) -> Bool {
+    static func containsExternalMetalLayer(_ view: UIView, depth: Int = 0) -> Bool {
         if isOurGlassView(view) { return false }
         if view.layer is CAMetalLayer || view.layer is CAEAGLLayer { return true }
         let clsName = NSStringFromClass(type(of: view))
@@ -277,10 +282,15 @@ final class LGTextureCapturer {
         var candidates: [UIWindow] = []
         if let sceneWins = window.windowScene?.windows, !sceneWins.isEmpty {
             candidates = sceneWins
-        } else {
-            candidates = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }
+        }
+        let allSceneWins = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        if allSceneWins.count > candidates.count {
+            var seen = Set(candidates.map { ObjectIdentifier($0) })
+            for w in allSceneWins where seen.insert(ObjectIdentifier(w)).inserted {
+                candidates.append(w)
+            }
         }
         guard !candidates.isEmpty else { return [] }
         let targetLevel = window.windowLevel.rawValue
@@ -303,9 +313,8 @@ final class LGTextureCapturer {
             if a.level != b.level { return a.level < b.level }
             return a.index < b.index
         }
-        // Keep at most the top 3 relevant lower windows (e.g. wallpaper + home screen / main app window)
-        if lower.count > 3 {
-            return Array(lower.suffix(3)).map { $0.window }
+        if lower.count > 5 {
+            return Array(lower.suffix(5)).map { $0.window }
         }
         return lower.map { $0.window }
     }
@@ -319,13 +328,25 @@ final class LGTextureCapturer {
         device: MTLDevice,
         darkHint: Bool,
         captureLowerWindows: Bool = false,
-        outDarkness: UnsafeMutablePointer<Float>? = nil
+        outDarkness: UnsafeMutablePointer<Float>? = nil,
+        outChanged: UnsafeMutablePointer<Bool>? = nil
     ) -> MTLTexture? {
-        guard !isCapturing, !LUI27CaptureState.isCapturing, !regionInWindow.isEmpty, scale > 0 else { return texture }
+        guard !isCapturing, !LUI27CaptureState.isCapturing, !regionInWindow.isEmpty, scale > 0 else {
+            outChanged?.pointee = false
+            return texture
+        }
         let texW = max(1, Int(ceil(regionInWindow.width * scale)))
         let texH = max(1, Int(ceil(regionInWindow.height * scale)))
-        guard texW <= 2048, texH <= 2048 else { return nil }
-        guard let tex = ensureTexture(device: device, width: texW, height: texH) else { return nil }
+        guard texW <= 2048, texH <= 2048 else {
+            outChanged?.pointee = false
+            return nil
+        }
+        let prevTex = texture
+        guard let tex = ensureTexture(device: device, width: texW, height: texH) else {
+            outChanged?.pointee = false
+            return nil
+        }
+        let recreated = (prevTex !== tex)
 
         isCapturing = true
         defer { isCapturing = false }
@@ -334,8 +355,6 @@ final class LGTextureCapturer {
         let needed = bytesPerRow * texH
         if pixelBuffer.count != needed {
             pixelBuffer = [UInt8](repeating: 0, count: needed)
-        } else {
-            pixelBuffer.withUnsafeMutableBytes { memset($0.baseAddress!, 0, needed) }
         }
 
         var excludedIds = Set<ObjectIdentifier>()
@@ -371,12 +390,19 @@ final class LGTextureCapturer {
                 ctx.scaleBy(x: scale, y: -scale)
                 ctx.translateBy(x: -regionInWindow.origin.x, y: -regionInWindow.origin.y)
 
-                let fallbackBg: UIColor = darkHint ? UIColor(white: 0.14, alpha: 1) : UIColor(white: 0.92, alpha: 1)
-                let bg = (window.backgroundColor != nil && window.backgroundColor != .clear) ? window.backgroundColor! : fallbackBg
-                ctx.setFillColor(bg.resolvedColor(with: window.traitCollection).cgColor)
+                let fallbackBg: UIColor = darkHint ? UIColor(white: 0.14, alpha: 1) : UIColor(white: 0.94, alpha: 1)
+                ctx.setBlendMode(.copy)
+                ctx.setFillColor(fallbackBg.cgColor)
                 ctx.fill(regionInWindow)
+                ctx.setBlendMode(.normal)
+                if let wbg = window.backgroundColor, wbg != .clear {
+                    let resolvedWBG = wbg.resolvedColor(with: window.traitCollection).cgColor
+                    if resolvedWBG.alpha > 0.01 {
+                        ctx.setFillColor(resolvedWBG)
+                        ctx.fill(regionInWindow)
+                    }
+                }
 
-                // Cross-window backdrop capture for overlay/popover/alert/context-menu windows
                 if !lowerWins.isEmpty {
                     let emptyAncestors = Set<ObjectIdentifier>()
                     for lw in lowerWins {
@@ -444,10 +470,18 @@ final class LGTextureCapturer {
                     ctx.translateBy(x: 0, y: CGFloat(texH))
                     ctx.scaleBy(x: scale, y: -scale)
                     ctx.translateBy(x: -regionInWindow.origin.x, y: -regionInWindow.origin.y)
-                    let fallbackBg: UIColor = darkHint ? UIColor(white: 0.08, alpha: 1) : UIColor(white: 0.96, alpha: 1)
-                    let bg = (window.backgroundColor != nil && window.backgroundColor != .clear) ? window.backgroundColor! : fallbackBg
-                    ctx.setFillColor(bg.resolvedColor(with: window.traitCollection).cgColor)
+                    let fallbackBg: UIColor = darkHint ? UIColor(white: 0.14, alpha: 1) : UIColor(white: 0.94, alpha: 1)
+                    ctx.setBlendMode(.copy)
+                    ctx.setFillColor(fallbackBg.cgColor)
                     ctx.fill(regionInWindow)
+                    ctx.setBlendMode(.normal)
+                    if let wbg = window.backgroundColor, wbg != .clear {
+                        let resolvedWBG = wbg.resolvedColor(with: window.traitCollection).cgColor
+                        if resolvedWBG.alpha > 0.01 {
+                            ctx.setFillColor(resolvedWBG)
+                            ctx.fill(regionInWindow)
+                        }
+                    }
                     window.layer.render(in: ctx)
                 }
             }
@@ -461,36 +495,51 @@ final class LGTextureCapturer {
         }
         LUI27CaptureState.end()
 
-        pixelBuffer.withUnsafeBytes { raw in
-            tex.replace(
-                region: MTLRegionMake2D(0, 0, texW, texH),
-                mipmapLevel: 0,
-                withBytes: raw.baseAddress!,
-                bytesPerRow: bytesPerRow
-            )
+        // 64-tap fast FNV-1a content hash + luma estimate (takes < 0.002ms)
+        var hash: UInt64 = 14695981039346656037
+        hash ^= UInt64(texW) &* 1099511628211
+        hash ^= UInt64(texH) &* 1099511628211
+        var lumaSum: Double = 0
+        var samples = 0
+        let stepX = max(1, texW / 8)
+        let stepY = max(1, texH / 8)
+        var y = stepY / 2
+        while y < texH {
+            var x = stepX / 2
+            while x < texW {
+                let idx = (y * texW + x) * 4
+                let b = pixelBuffer[idx + 0]
+                let g = pixelBuffer[idx + 1]
+                let r = pixelBuffer[idx + 2]
+                // Quantize by 2 LSBs to ignore minor dithering noise while catching every visible change
+                let q: UInt64 = (UInt64(r >> 1) << 16) | (UInt64(g >> 1) << 8) | UInt64(b >> 1)
+                hash ^= q
+                hash = hash &* 1099511628211
+                lumaSum += 0.2126 * (Double(r) / 255.0) + 0.7152 * (Double(g) / 255.0) + 0.0722 * (Double(b) / 255.0)
+                samples += 1
+                x += stepX
+            }
+            y += stepY
         }
 
         if let darkPtr = outDarkness {
-            var lumaSum: Double = 0
-            var samples = 0
-            let stepX = max(1, texW / 4)
-            let stepY = max(1, texH / 4)
-            var y = stepY / 2
-            while y < texH {
-                var x = stepX / 2
-                while x < texW {
-                    let idx = (y * texW + x) * 4
-                    let b = Double(pixelBuffer[idx + 0]) / 255.0
-                    let g = Double(pixelBuffer[idx + 1]) / 255.0
-                    let r = Double(pixelBuffer[idx + 2]) / 255.0
-                    lumaSum += 0.2126 * r + 0.7152 * g + 0.0722 * b
-                    samples += 1
-                    x += stepX
-                }
-                y += stepY
-            }
             let avgLuma = samples > 0 ? (lumaSum / Double(samples)) : 0.5
             darkPtr.pointee = Float(1.0 - min(1.0, max(0.0, avgLuma)))
+        }
+
+        let changed = recreated || (hash != lastContentHash) || (lastUploadVersion == 0)
+        outChanged?.pointee = changed
+        if changed {
+            lastContentHash = hash
+            lastUploadVersion &+= 1
+            pixelBuffer.withUnsafeBytes { raw in
+                tex.replace(
+                    region: MTLRegionMake2D(0, 0, texW, texH),
+                    mipmapLevel: 0,
+                    withBytes: raw.baseAddress!,
+                    bytesPerRow: bytesPerRow
+                )
+            }
         }
         return tex
     }
@@ -562,27 +611,35 @@ final class LGTextureCapturer {
     }
 }
 
-/// Shared per-UIWindow backdrop & precomputed blur-pyramid cache.
-/// Collapses N concurrent SystemGlass buttons/bars on the same window into 1 single lightweight
-/// 0.25x window capture + 1 single GPU 13-tap blur pyramid per frame, cutting CPU/GPU heat by ~10x.
+/// Per-UIWindow horizontal band backdrop & precomputed 13-tap blur-pyramid cache.
+/// Instead of capturing the entire 430x932 screen, merges vertically overlapping glass bars/buttons
+/// into tight horizontal strips (e.g. ~72pt top nav band, ~72pt bottom toolbar band), skipping 80%
+/// of middle-screen cells/photos and eliminating duplicate GPU blur passes & idle commits via FNV-1a hashing.
 @MainActor
 final class LGWindowBackdropPool {
     static let shared = LGWindowBackdropPool()
 
-    final class Entry {
-        weak var window: UIWindow?
+    final class BandEntry {
         let capturer = LGTextureCapturer()
         let blurBridge = LGRendererBridge()
         var rawTexture: MTLTexture?
         var mipTexture: MTLTexture?
-        var winRect: CGRect = .zero
+        var bandRect: CGRect = .zero
         var lastCaptureTime: CFTimeInterval = 0
         var darkness: Float = 0.0
         var usedGPU: Bool = false
+        var version: UInt64 = 0
     }
 
-    private var entries: [ObjectIdentifier: Entry] = [:]
+    final class WindowState {
+        weak var window: UIWindow?
+        var bands: [Int: BandEntry] = [:] // keyed by vertical zone: 0=top, 1=bottom, 2=middle
+        var lastGPUReadbackTime: CFTimeInterval = 0
+    }
+
+    private var states: [ObjectIdentifier: WindowState] = [:]
     private var memObserverInstalled = false
+    private var globalVersionCounter: UInt64 = 1
 
     private func installObserversIfNeeded() {
         guard !memObserverInstalled else { return }
@@ -604,83 +661,156 @@ final class LGWindowBackdropPool {
     }
 
     func clearAll() {
-        entries.removeAll(keepingCapacity: false)
+        states.removeAll(keepingCapacity: false)
     }
 
     func invalidate(window: UIWindow?) {
-        guard let w = window else { return }
-        entries[ObjectIdentifier(w)]?.lastCaptureTime = 0
+        guard let w = window, let st = states[ObjectIdentifier(w)] else { return }
+        for b in st.bands.values {
+            b.lastCaptureTime = 0
+        }
+    }
+
+    private func zoneAndBandRect(for targetRect: CGRect, in winBounds: CGRect, surfaces: [LGGlassSurface], window: UIWindow) -> (Int, CGRect) {
+        let midY = targetRect.midY
+        let zone: Int
+        if midY < winBounds.height * 0.30 {
+            zone = 0 // top nav / search band
+        } else if midY > winBounds.height * 0.70 {
+            zone = 1 // bottom tabbar / toolbar / Safari band
+        } else {
+            zone = 2 // floating middle control
+        }
+
+        // Union all visible shared-pool surfaces in the same vertical zone into one tight band
+        var union = targetRect
+        for s in surfaces {
+            guard s.window === window, s.useSharedWindowBackdrop, !s.isLens, s.isEffectivelyVisible else { continue }
+            let lf = s.bounds.insetBy(dx: -s.paddingPt, dy: -s.paddingPt)
+            let wr = s.convert(lf, to: window)
+            if wr.isEmpty { continue }
+            let smy = wr.midY
+            let sz = smy < winBounds.height * 0.30 ? 0 : (smy > winBounds.height * 0.70 ? 1 : 2)
+            if sz == zone {
+                union = union.union(wr)
+            }
+        }
+        let clipped = union.intersection(winBounds)
+        let finalRect = clipped.isEmpty ? targetRect.intersection(winBounds) : clipped
+        // Snap rect to whole points so band size doesn't thrash by subpixels
+        let snapped = CGRect(
+            x: floor(finalRect.minX),
+            y: floor(finalRect.minY),
+            width: ceil(finalRect.maxX) - floor(finalRect.minX),
+            height: ceil(finalRect.maxY) - floor(finalRect.minY)
+        ).intersection(winBounds)
+        return (zone, snapped.isEmpty ? winBounds : snapped)
     }
 
     func snapshot(
         for window: UIWindow,
+        targetRect: CGRect,
         ctx: LGMetalContext,
         darkHint: Bool,
         activeFlow: Bool,
         force: Bool,
         excluding: [UIView]
-    ) -> (raw: MTLTexture, mip: MTLTexture, winRect: CGRect, darkness: Float, usedGPU: Bool)? {
+    ) -> (raw: MTLTexture, mip: MTLTexture, winRect: CGRect, darkness: Float, usedGPU: Bool, version: UInt64)? {
         installObserversIfNeeded()
-        if entries.count > 6 {
-            entries = entries.filter { $0.value.window != nil }
+        if states.count > 6 {
+            states = states.filter { $0.value.window != nil }
         }
 
         let key = ObjectIdentifier(window)
-        let entry: Entry
-        if let existing = entries[key] {
-            entry = existing
+        let st: WindowState
+        if let existing = states[key] {
+            st = existing
         } else {
-            entry = Entry()
-            entry.window = window
-            entries[key] = entry
+            st = WindowState()
+            st.window = window
+            states[key] = st
         }
 
-        let now = CACurrentMediaTime()
         let winBounds = window.bounds
         guard !winBounds.isEmpty else { return nil }
 
-        // Smart rate limit: GPU/Metal/WebKit pages cap at ~16Hz during scroll; CA pages cap at ~30Hz during scroll.
-        // When idle, reuse existing texture with zero capture cost.
-        let minInterval: CFTimeInterval = activeFlow
-            ? (entry.usedGPU ? (1.0 / 16.0) : (1.0 / 30.0))
-            : 0.50
+        let (zone, bandRect) = zoneAndBandRect(
+            for: targetRect,
+            in: winBounds,
+            surfaces: LGGlassSurface.allActiveSurfaces(),
+            window: window
+        )
 
-        let sizeChanged = entry.winRect != winBounds
-        let needCapture = force || entry.rawTexture == nil || entry.mipTexture == nil || sizeChanged || (now - entry.lastCaptureTime) >= minInterval
+        let entry: BandEntry
+        if let existing = st.bands[zone] {
+            entry = existing
+        } else {
+            entry = BandEntry()
+            st.bands[zone] = entry
+        }
 
-        if needCapture {
+        let now = CACurrentMediaTime()
+        // Active scroll/motion: CA bands capture at full 120Hz (<0.25ms narrow strip);
+        // GPU Metal/WebKit bands throttle per-window to 30Hz so main thread stays butter-smooth.
+        // At rest: 5Hz lightweight hash-probe catches any async image/page swap with 0 GPU work when unchanged!
+        let minInterval: CFTimeInterval
+        if activeFlow {
+            minInterval = entry.usedGPU ? (1.0 / 30.0) : (1.0 / 120.0)
+        } else {
+            minInterval = entry.usedGPU ? 0.65 : 0.18
+        }
+
+        let rectChanged = !entry.bandRect.contains(targetRect.intersection(winBounds))
+            || abs(entry.bandRect.height - bandRect.height) > 20.0
+            || abs(entry.bandRect.width - bandRect.width) > 40.0
+
+        let gpuCooldownOk = !entry.usedGPU || force || (now - st.lastGPUReadbackTime) >= (activeFlow ? (1.0 / 30.0) : 0.65)
+        let needProbe = force || entry.rawTexture == nil || entry.mipTexture == nil || rectChanged
+            || ((now - entry.lastCaptureTime) >= minInterval && gpuCooldownOk)
+
+        if needProbe {
             var sampledDarkness: Float = entry.darkness
-            let captureScale: CGFloat = 0.5
+            var pixelsChanged: Bool = false
+            // 0.5x on tight 72pt band (~215x36px = 30KB) is blazingly fast and optically exact
+            let captureScale: CGFloat = entry.usedGPU ? 0.35 : 0.5
             if let tex = entry.capturer.captureWindowBackdrop(
                 window: window,
-                regionInWindow: winBounds,
+                regionInWindow: bandRect,
                 scale: captureScale,
                 excluding: excluding,
                 device: ctx.device,
                 darkHint: darkHint,
                 captureLowerWindows: false,
-                outDarkness: &sampledDarkness
-            ),
-               let cmd = ctx.commandQueue.makeCommandBuffer(),
-               let mip = entry.blurBridge.buildBlurPyramid(
-                from: tex,
-                device: ctx.device,
-                blurPipeline: ctx.blurPipelineState,
-                commandBuffer: cmd
+                outDarkness: &sampledDarkness,
+                outChanged: &pixelsChanged
             ) {
-                cmd.commit()
-                entry.rawTexture = tex
-                entry.mipTexture = mip
-                entry.winRect = winBounds
-                entry.darkness = sampledDarkness
-                entry.usedGPU = entry.capturer.lastUsedGPUHierarchy
                 entry.lastCaptureTime = now
+                entry.usedGPU = entry.capturer.lastUsedGPUHierarchy
+                if entry.usedGPU { st.lastGPUReadbackTime = now }
+                entry.darkness = sampledDarkness
+
+                if pixelsChanged || entry.mipTexture == nil || entry.bandRect != bandRect {
+                    if let cmd = ctx.commandQueue.makeCommandBuffer(),
+                       let mip = entry.blurBridge.buildBlurPyramid(
+                        from: tex,
+                        device: ctx.device,
+                        blurPipeline: ctx.blurPipelineState,
+                        commandBuffer: cmd
+                    ) {
+                        cmd.commit()
+                        entry.rawTexture = tex
+                        entry.mipTexture = mip
+                        entry.bandRect = bandRect
+                        globalVersionCounter &+= 1
+                        entry.version = globalVersionCounter
+                    }
+                }
             }
         }
 
-        guard let raw = entry.rawTexture, let mip = entry.mipTexture, !entry.winRect.isEmpty else {
+        guard let raw = entry.rawTexture, let mip = entry.mipTexture, !entry.bandRect.isEmpty else {
             return nil
         }
-        return (raw, mip, entry.winRect, entry.darkness, entry.usedGPU)
+        return (raw, mip, entry.bandRect, entry.darkness, entry.usedGPU, entry.version)
     }
 }

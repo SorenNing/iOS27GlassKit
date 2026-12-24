@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
+CORE = HERE.parent / 'LiquidGlassCore'
 SOURCE = HERE / 'Upstream'
 DOCK = SOURCE / 'Upstream/Dock'
 FOLDER = SOURCE / 'Upstream/Folder'
@@ -53,14 +54,11 @@ def check():
                 f'Upstream source bytes changed: {path}')
     upstream = load('i27ld_upstream', SOURCE / 'tools/build.py')
     performance_sources()
-    raw, variants = upstream.shader_inputs()
-    require(set(variants) == {'NG', 'GF'}, 'Missing original shader variant')
-    gf_opt = load('i27ld_gf_shader', HERE / 'folder_fast_shader.py')
-    variants = dict(variants)
-    variants['NG'] = gf_opt.optimize_dock(variants['NG'])
-    variants['GF'] = gf_opt.optimize(variants['GF'])
-    print(f'Liquid Desktop: {len(expect)} original files verified ({PIN})', flush=True)
-    return upstream, {'default': raw, **variants}
+    unified_metal = (CORE / 'LiquidGlass.metal').read_bytes()
+    require(b'lgBackboardGlassFragment' in unified_metal and b'lgBlurPyramidFragment' in unified_metal,
+            'Unified LiquidGlass.metal missing backboard clear entrypoints')
+    print(f'Liquid Desktop: {len(expect)} original files verified ({PIN}) + unified @glass-hq/liquid-glass clear shader', flush=True)
+    return upstream, {'unified': unified_metal}
 
 
 def performance_sources(profile=False):
@@ -91,41 +89,40 @@ def stage_payload(stage, scheme, receipt, profile=False):
         for name, text in performance_sources(profile=profile).items():
             (tmp / name).write_text(text)
         libs = {}
-        for name, shader in shaders.items():
-            src, air, lib = (tmp / f'{name}.{ext}' for ext in ('metal','air','metallib'))
-            src.write_bytes(shader)
-            upstream.xcrun('metal','-target','air64-apple-ios15.0','-isysroot',sdk,'-std=ios-metal2.4',
-                           '-O2','-c',src,'-o',air)
-            upstream.xcrun('metallib',air,'-o',lib)
-            blob = libs[name] = lib.read_bytes()
-            require(blob.startswith(b'MTLB'), f'Invalid {name} Metal library')
-            if name != 'default':
-                contents = ',\n'.join(','.join(map(str, blob[i:i+24])) for i in range(0,len(blob),24))
-                (tmp / f'{name}TheseusMetallib.inc').write_text(
-                    f'#include <stddef.h>\nstatic const size_t k{name}TheseusMetallibSize = {len(blob)};\n'
-                    f'static const unsigned char k{name}TheseusMetallibBytes[] = {{\n{contents}\n}};\n')
-        require(len(set(libs.values())) == 3, 'Desktop Metal libraries must stay independent')
-        payload[RES / 'default.metallib'] = (libs['default'], 0o644)
+        air = tmp / 'LGDesktopClear.air'
+        lib = tmp / 'LGDesktopClear.metallib'
+        upstream.xcrun('metal', '-target', 'air64-apple-ios15.0', '-isysroot', sdk, '-std=ios-metal2.4',
+                       '-O2', '-I', str(CORE), '-c', str(CORE / 'LiquidGlass.metal'), '-o', air)
+        upstream.xcrun('metallib', air, '-o', lib)
+        blob = libs['unified'] = lib.read_bytes()
+        require(blob.startswith(b'MTLB'), 'Invalid unified desktop Metal library')
+        contents = ',\n'.join(','.join(map(str, blob[i:i+24])) for i in range(0, len(blob), 24))
+        (tmp / 'LGDesktopClearMetallib.inc').write_text(
+            f'#pragma once\n#include <stddef.h>\n#include <stdint.h>\n'
+            f'static const size_t kLGDesktopClearMetallibSize = {len(blob)}U;\n'
+            f'static const uint8_t kLGDesktopClearMetallibBytes[] = {{\n{contents}\n}};\n')
+        payload[RES / 'default.metallib'] = (blob, 0o644)
         payload[RES / 'Info.plist'] = (plistlib.dumps({
             'CFBundleIdentifier':'com.ning.glassswitchdock.resources','CFBundleName':'GlassSwitchDockResources',
-            'CFBundlePackageType':'BNDL','CFBundleVersion':'0.1.35',
+            'CFBundlePackageType':'BNDL','CFBundleVersion':'1.0.19',
         }),0o644)
-        includes = ['-I'+str(tmp)] + ['-I'+str(tree / folder) for tree in (DOCK,FOLDER)
+        includes = ['-I'+str(tmp), '-I'+str(CORE)] + ['-I'+str(tree / folder) for tree in (DOCK,FOLDER)
                     for folder in ('src','backboard','packaging/include')]
         adapters = {'Upstream/Folder/src/GFFolder.mm': HERE/'FolderSettings.mm',
                     'Integration/DockDefaults.m': HERE/'DockSettings.m',
                     'Upstream/Dock/src/Tweak.m': tmp/'I27LD_NGDockTweak.m',
                     'Upstream/Dock/src/NGDock.mm': tmp/'I27LD_NGDock.mm',
-                    'Upstream/Dock/backboard/NGTheseusClearRenderer.mm': tmp/'NGTheseusClearRenderer.mm',
+                    'Upstream/Dock/backboard/NGTheseusClearRenderer.mm': HERE/'LGDesktopDockRenderer.mm',
                     'Upstream/Folder/backboard/GFBackboardRender.mm': tmp/'GFBackboardRender.mm',
                     'Upstream/Dock/backboard/NGBackboardRender.mm': tmp/'NGBackboardRender.mm',
                     'Integration/Backboard.mm': tmp/'I27LD_Backboard.mm',
-                    'Upstream/Folder/backboard/GFTheseusClearRenderer.mm': tmp/'GFTheseusClearRenderer.mm'}
+                    'Upstream/Folder/backboard/GFTheseusClearRenderer.mm': HERE/'LGDesktopFolderRenderer.mm'}
         verifier = load('i27ld_verify', FOLDER/'tools/verify-package.py')
         for name, (sources, frameworks, filter_path, bundle) in upstream.TARGETS.items():
             objects = []
-            for i, rel in enumerate(sources):
-                source = adapters.get(rel, SOURCE/rel)
+            extra_srcs = [CORE/'LGBackboardClearRenderer.mm'] if name == 'LiquidDesktopBackboard' else []
+            all_sources = [adapters.get(rel, SOURCE/rel) for rel in sources] + extra_srcs
+            for i, source in enumerate(all_sources):
                 obj = tmp/f'{name}-{i}.o'
                 cxx = ['-std=c++17','-stdlib=libc++'] if source.suffix == '.mm' else []
                 upstream.xcrun('clang++' if cxx else 'clang', *target, '-O2','-fPIC','-fblocks','-fobjc-arc',
@@ -142,8 +139,7 @@ def stage_payload(stage, scheme, receipt, profile=False):
             verifier.macho(raw,scheme)
             require((b'AppLibraryPerformance\x00' in raw) == profile,
                     f'Unexpected App Library instrumentation in {out.name}')
-            for variant in ('NG','GF'):
-                require((libs[variant] in raw) == (name == 'LiquidDesktopBackboard'),f'Bad placement: {name}/{variant}')
+            require((libs['unified'] in raw) == (name == 'LiquidDesktopBackboard'), f'Bad placement: {name}/unified')
             payload[DYLIBS/out.name] = (raw,0o755)
             original_filter = (DOCK/filter_path).read_bytes()
             require(plistlib.loads(original_filter) == {'Filter':{'Bundles':[bundle]}},f'Unexpected {name} filter')
@@ -178,8 +174,8 @@ def verify_payload(root, receipt, scheme):
         raw = (prefix / DYLIBS / name).read_bytes()
         require((b'AppLibraryPerformance\x00' in raw) == profile,
                 f'Profiling marker does not match receipt: {name}')
-    require(set(report['metallibSHA256']) == {'default','NG','GF'}, 'Missing shader receipts')
-    print('Liquid Desktop source-built binaries, original filters, Metal and attribution match staging')
+    require(set(report['metallibSHA256']) == {'unified'}, 'Missing unified shader receipt')
+    print('Liquid Desktop source-built binaries, original filters, unified @glass-hq/liquid-glass clear Metal and attribution match staging')
 
 
 if __name__ == '__main__':

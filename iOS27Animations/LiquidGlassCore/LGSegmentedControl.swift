@@ -68,6 +68,7 @@ final class LGSegmentedControl: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        tag = 7391499
         backgroundColor = .clear
         isOpaque = false
         clipsToBounds = false
@@ -78,6 +79,9 @@ final class LGSegmentedControl: UIView {
 
         glassTrackView.isUserInteractionEnabled = false
         glassTrackView.cornerRadiusValue = -1
+        glassTrackView.paddingPt = 12.0
+        glassTrackView.useSharedWindowBackdrop = true
+        glassTrackView.autoLiveBackdrop = true
         glassTrackView.isHidden = true
         addSubview(glassTrackView)
 
@@ -173,17 +177,24 @@ final class LGSegmentedControl: UIView {
         }
     }
 
+    private var trackRect: CGRect {
+        let insetY: CGFloat = floatsOnGlass ? 0.0 : 1.0
+        let r = bounds.insetBy(dx: 0, dy: insetY)
+        return r.height >= 16.0 ? r : bounds
+    }
+
     private var insetPt: CGFloat {
-        let h = bounds.height > 1 ? bounds.height : 32.0
+        let h = trackRect.height > 1 ? trackRect.height : 32.0
         return h / (floatsOnGlass ? 12.0 : 16.0)
     }
 
     private func segmentRect(for index: Int) -> CGRect {
         let count = max(1, titles.count)
-        let w = bounds.width / CGFloat(count)
+        let tr = trackRect
+        let w = tr.width / CGFloat(count)
         let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let visual = isRTL ? (count - 1 - index) : index
-        return CGRect(x: CGFloat(visual) * w, y: 0, width: w, height: bounds.height)
+        return CGRect(x: tr.minX + CGFloat(visual) * w, y: tr.minY, width: w, height: tr.height)
     }
 
     private func centerX(for index: Int) -> CGFloat {
@@ -208,17 +219,17 @@ final class LGSegmentedControl: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !bounds.isEmpty else { return }
-        let trackRect = bounds.insetBy(dx: 0, dy: 2)
-        trackView.frame = trackRect
-        trackView.layer.cornerRadius = trackRect.height * 0.5
-        glassTrackView.frame = trackRect
-        labelsRow.frame = trackRect
-        tintedRow.frame = trackRect
-        lensSurface.frame = trackRect.insetBy(dx: -16, dy: -12)
+        let tr = trackRect
+        trackView.frame = tr
+        trackView.layer.cornerRadius = tr.height * 0.5
+        glassTrackView.frame = tr
+        labelsRow.frame = tr
+        tintedRow.frame = tr
+        lensSurface.frame = tr.insetBy(dx: -16, dy: -12)
 
         for i in labels.indices {
             let r = segmentRect(for: i)
-            let insetR = CGRect(x: r.minX + 6, y: 0, width: max(0, r.width - 12), height: trackRect.height)
+            let insetR = CGRect(x: r.minX - tr.minX + 6, y: 0, width: max(0, r.width - 12), height: tr.height)
             labels[i].frame = insetR
             tintedLabels[i].frame = insetR
         }
@@ -226,9 +237,7 @@ final class LGSegmentedControl: UIView {
             xSpring.jump(Float(centerX(for: selectedIndex)))
             widthSpring.jump(Float(pillWidth(for: selectedIndex)))
         }
-        DispatchQueue.main.async { [weak self] in
-            self?.stepPhysics(0)
-        }
+        stepPhysics(0)
     }
 
     // MARK: - Touch Handling (1:1 segmented.ts)
@@ -349,13 +358,14 @@ final class LGSegmentedControl: UIView {
             glassTrackView.renderFrame(forceCapture: false)
         }
 
-        let restW = CGFloat(widthSpring.value)
-        let restH = max(12.0, bounds.height - 2.0 * insetPt)
-        let k = bounds.height / (floatsOnGlass ? 48.0 : 32.0)
+        let tr = trackRect
+        let restW = max(12.0, CGFloat(widthSpring.value))
+        let restH = max(12.0, tr.height - 2.0 * insetPt)
+        let k = tr.height / (floatsOnGlass ? 48.0 : 32.0)
         let t = lgClamp(lensSizeSpring.value)
         let boxW = CGFloat(lgMix(Float(restW), Float(restW + grows.width * k), t))
         let boxH = CGFloat(lgMix(Float(restH), Float(restH + grows.height * k), t))
-        let box = CGRect(x: CGFloat(xSpring.value) - boxW * 0.5, y: bounds.midY - boxH * 0.5, width: max(1, boxW), height: max(1, boxH))
+        let box = CGRect(x: CGFloat(xSpring.value) - boxW * 0.5, y: tr.midY - boxH * 0.5, width: max(1, boxW), height: max(1, boxH))
 
         restingPill.frame = box
         restingPill.layer.cornerRadius = boxH * 0.5
