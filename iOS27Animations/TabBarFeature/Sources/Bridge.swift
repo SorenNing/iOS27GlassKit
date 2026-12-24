@@ -1236,6 +1236,9 @@ private struct TabData: Equatable {
         let style = bar.overrideUserInterfaceStyle
         let resolved = NGSystemTabEffectiveStyle(bar, style)
         if glass.overrideUserInterfaceStyle != resolved { glass.overrideUserInterfaceStyle = resolved }
+        if let btn = searchButton, btn.overrideUserInterfaceStyle != resolved {
+            btn.overrideUserInterfaceStyle = resolved
+        }
         if NGSystemTabIsDouyinBar(bar) {
             let dark = resolved == .dark || (resolved == .unspecified && bar.traitCollection.userInterfaceStyle == .dark)
             NGSystemTabStyleDouyinGlass(glass, dark)
@@ -1588,6 +1591,9 @@ private struct TabData: Equatable {
         let searchSelected = (!douyinPlusActive && searchNativeIndex != nil && index == searchNativeIndex!)
         if douyinPlusActive, let sFrame = searchFrame {
             let btn = ensureSearchButtonMounted(in: hostParent)
+            if btn.overrideUserInterfaceStyle != effectiveStyle {
+                btn.overrideUserInterfaceStyle = effectiveStyle
+            }
             let plusIcon = NGSystemTabDouyinPlusIcon(bar)
             btn.configure(
                 icon: plusIcon,
@@ -1616,6 +1622,9 @@ private struct TabData: Equatable {
             CATransaction.commit()
         } else if let searchTab, let sFrame = searchFrame, !sFrame.isEmpty {
             let btn = ensureSearchButtonMounted(in: hostParent)
+            if btn.overrideUserInterfaceStyle != effectiveStyle {
+                btn.overrideUserInterfaceStyle = effectiveStyle
+            }
             btn.configure(
                 icon: searchTab.icon,
                 selectedIcon: searchTab.selectedIcon,

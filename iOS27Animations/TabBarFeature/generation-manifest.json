@@ -564,7 +564,7 @@
     "resourceBundle": "I27TBresourceBundle"
   },
   "input_hashes": {
-    "Sources/Bridge.swift": "b4757b9c187b48eb5b4b46d011c3c539382441272246101c26054ddeedd2bd0d",
+    "Sources/Bridge.swift": "7ec65223b1cdaf504e4ba8f7cb8d26c9492f3df5d0c9a8650e691c24adf9f48b",
     "Sources/Host.h": "4160eeae370b1635d6f936d826adc86b9add89ad8da5d03a091c1bf9fb9ea625",
     "Sources/Host.m": "af439a0de255009d0b8d5dc2c7dffe5b9195eace3ca56a81cd1ae4884f74a4b6",
     "Sources/NativeGeometry.h": "a084b3fd376af8a69c7a36b43c22874a3159d9f0fd329fdf8a83ca562af1036f",
@@ -578,7 +578,7 @@
   },
   "namespace": "I27TB",
   "outputs": {
-    "Generated/I27TB_Bridge.swift": "75b45c07583834b4dd97f394e10e5b1c3dfdb014f11e4afe0f6c4f345c4c0d09",
+    "Generated/I27TB_Bridge.swift": "c24d2b929b0fdebf1c56c919b02278c416e51136c2c41fdc23db1dc077b98dad",
     "Generated/I27TB_Host.h": "52b5d82cb389d9836bec88d942f88abd1e92cb80035cb69e4309e8723d51dd31",
     "Generated/I27TB_Host.m": "4c9ca180cd3c6e6d08fd1837e22beec88c488c961fba1334e0e93c4debd84afd",
     "Generated/I27TB_NativeGeometry.h": "2b6fbb5e445a7b1ea75482ac603336ef130d3840cf4d67540277bb59233b317b",

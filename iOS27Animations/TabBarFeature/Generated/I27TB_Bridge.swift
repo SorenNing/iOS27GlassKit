@@ -1236,6 +1236,9 @@ private struct I27TBTabData: Equatable {
         let style = bar.overrideUserInterfaceStyle
         let resolved = I27TBSystemTabEffectiveStyle(bar, style)
         if glass.overrideUserInterfaceStyle != resolved { glass.overrideUserInterfaceStyle = resolved }
+        if let btn = searchButton, btn.overrideUserInterfaceStyle != resolved {
+            btn.overrideUserInterfaceStyle = resolved
+        }
         if I27TBSystemTabIsDouyinBar(bar) {
             let dark = resolved == .dark || (resolved == .unspecified && bar.traitCollection.userInterfaceStyle == .dark)
             I27TBSystemTabStyleDouyinGlass(glass, dark)
@@ -1588,6 +1591,9 @@ private struct I27TBTabData: Equatable {
         let searchSelected = (!douyinPlusActive && searchNativeIndex != nil && index == searchNativeIndex!)
         if douyinPlusActive, let sFrame = searchFrame {
             let btn = ensureSearchButtonMounted(in: hostParent)
+            if btn.overrideUserInterfaceStyle != effectiveStyle {
+                btn.overrideUserInterfaceStyle = effectiveStyle
+            }
             let plusIcon = I27TBSystemTabDouyinPlusIcon(bar)
             btn.configure(
                 icon: plusIcon,
@@ -1616,6 +1622,9 @@ private struct I27TBTabData: Equatable {
             CATransaction.commit()
         } else if let searchTab, let sFrame = searchFrame, !sFrame.isEmpty {
             let btn = ensureSearchButtonMounted(in: hostParent)
+            if btn.overrideUserInterfaceStyle != effectiveStyle {
+                btn.overrideUserInterfaceStyle = effectiveStyle
+            }
             btn.configure(
                 icon: searchTab.icon,
                 selectedIcon: searchTab.selectedIcon,

@@ -219,6 +219,9 @@ class TestSearchButton: UIView {
     var configuredTitle: String?
     var configuredAccessibility: String?
     var configuredDark = false
+    override var overrideUserInterfaceStyle: Style {
+        didSet { configuredDark = (overrideUserInterfaceStyle == .dark) }
+    }
 }
 struct LGFingerLight {
     var amount: Float = 0
