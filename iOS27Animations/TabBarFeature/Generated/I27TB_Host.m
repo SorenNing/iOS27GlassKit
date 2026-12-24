@@ -2429,7 +2429,7 @@ static UIImage *I27TBWeChatLiquidGlassIcon(NSInteger index, BOOL selected, CGFlo
     UIImage *cached = cache[key];
     if (cached) return cached;
 
-    const CGSize size = CGSizeMake(28.0, 26.0);
+    const CGSize size = CGSizeMake(28.0, 28.0);
     UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat preferredFormat];
     fmt.scale = s;
     fmt.opaque = NO;
@@ -2440,64 +2440,71 @@ static UIImage *I27TBWeChatLiquidGlassIcon(NSInteger index, BOOL selected, CGFlo
         CGContextSetShouldAntialias(c, YES);
         CGContextSetLineCap(c, kCGLineCapRound);
         CGContextSetLineJoin(c, kCGLineJoinRound);
-        const CGFloat lw = 2.25;
+        const CGFloat lw = 2.4;
         [[UIColor blackColor] setFill];
         [[UIColor blackColor] setStroke];
 
         if (index == 0) {
-            // WeChat rounded speech bubble with bottom-left tail
+            // WeChat: plump rounded speech bubble + short soft bottom-left tail
             UIBezierPath *p = [UIBezierPath bezierPath];
-            [p moveToPoint:CGPointMake(14.0, 4.0)];
-            [p addCurveToPoint:CGPointMake(23.8, 12.2) controlPoint1:CGPointMake(19.6, 4.0) controlPoint2:CGPointMake(23.8, 7.6)];
-            [p addCurveToPoint:CGPointMake(14.0, 20.4) controlPoint1:CGPointMake(23.8, 16.8) controlPoint2:CGPointMake(19.6, 20.4)];
-            [p addCurveToPoint:CGPointMake(10.0, 19.7) controlPoint1:CGPointMake(12.5, 20.4) controlPoint2:CGPointMake(11.1, 20.15)];
-            [p addQuadCurveToPoint:CGPointMake(6.3, 21.8) controlPoint:CGPointMake(7.8, 21.2)];
-            [p addQuadCurveToPoint:CGPointMake(6.7, 17.8) controlPoint:CGPointMake(6.4, 19.7)];
-            [p addCurveToPoint:CGPointMake(4.2, 12.2) controlPoint1:CGPointMake(5.0, 16.2) controlPoint2:CGPointMake(4.2, 14.3)];
-            [p addCurveToPoint:CGPointMake(14.0, 4.0) controlPoint1:CGPointMake(4.2, 7.6) controlPoint2:CGPointMake(8.4, 4.0)];
+            [p moveToPoint:CGPointMake(14.0, 4.6)];
+            [p addCurveToPoint:CGPointMake(24.6, 13.4) controlPoint1:CGPointMake(20.4, 4.6) controlPoint2:CGPointMake(24.6, 8.5)];
+            [p addCurveToPoint:CGPointMake(14.0, 22.2) controlPoint1:CGPointMake(24.6, 18.3) controlPoint2:CGPointMake(20.4, 22.2)];
+            [p addCurveToPoint:CGPointMake(9.2, 21.25) controlPoint1:CGPointMake(12.2, 22.2) controlPoint2:CGPointMake(10.6, 21.85)];
+            [p addQuadCurveToPoint:CGPointMake(5.8, 22.8) controlPoint:CGPointMake(7.2, 22.4)];
+            [p addQuadCurveToPoint:CGPointMake(6.5, 19.3) controlPoint:CGPointMake(6.1, 20.8)];
+            [p addCurveToPoint:CGPointMake(3.4, 13.4) controlPoint1:CGPointMake(4.5, 17.7) controlPoint2:CGPointMake(3.4, 15.7)];
+            [p addCurveToPoint:CGPointMake(14.0, 4.6) controlPoint1:CGPointMake(3.4, 8.5) controlPoint2:CGPointMake(7.6, 4.6)];
             [p closePath];
             p.lineWidth = lw;
             p.lineJoinStyle = kCGLineJoinRound;
-            if (selected) [p fill];
-            else [p stroke];
+            if (selected) {
+                [p fill];
+                p.lineWidth = 0.8;
+                [p stroke];
+            } else {
+                [p stroke];
+            }
         } else if (index == 1) {
-            // Contacts: rounded person on left + 3 bold rounded bars on right
-            UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(6.9, 4.2, 7.4, 7.4)];
+            // Contacts: round head + wide rounded shoulder arch + 3 bold rounded bars
+            UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(6.8, 5.6, 6.8, 6.8)];
             head.lineWidth = lw;
             UIBezierPath *body = [UIBezierPath bezierPath];
-            [body moveToPoint:CGPointMake(4.4, 19.6)];
-            [body addCurveToPoint:CGPointMake(10.6, 14.4) controlPoint1:CGPointMake(4.4, 16.3) controlPoint2:CGPointMake(7.0, 14.4)];
-            [body addCurveToPoint:CGPointMake(16.8, 19.6) controlPoint1:CGPointMake(14.2, 14.4) controlPoint2:CGPointMake(16.8, 16.3)];
-            [body addQuadCurveToPoint:CGPointMake(15.2, 21.2) controlPoint:CGPointMake(16.8, 21.2)];
-            [body addLineToPoint:CGPointMake(6.0, 21.2)];
-            [body addQuadCurveToPoint:CGPointMake(4.4, 19.6) controlPoint:CGPointMake(4.4, 21.2)];
+            [body moveToPoint:CGPointMake(3.8, 21.0)];
+            [body addCurveToPoint:CGPointMake(10.2, 15.3) controlPoint1:CGPointMake(3.8, 17.2) controlPoint2:CGPointMake(6.6, 15.3)];
+            [body addCurveToPoint:CGPointMake(16.6, 21.0) controlPoint1:CGPointMake(13.8, 15.3) controlPoint2:CGPointMake(16.6, 17.2)];
+            [body addQuadCurveToPoint:CGPointMake(14.8, 22.6) controlPoint:CGPointMake(16.6, 22.6)];
+            [body addLineToPoint:CGPointMake(5.6, 22.6)];
+            [body addQuadCurveToPoint:CGPointMake(3.8, 21.0) controlPoint:CGPointMake(3.8, 22.6)];
             [body closePath];
             body.lineWidth = lw;
             body.lineJoinStyle = kCGLineJoinRound;
             if (selected) {
-                [head fill];
+                [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(6.4, 5.2, 7.6, 7.6)] fill];
                 [body fill];
+                body.lineWidth = 0.8;
+                [body stroke];
             } else {
                 [head stroke];
                 [body stroke];
             }
             CGContextSetLineWidth(c, lw);
-            CGContextMoveToPoint(c, 19.2, 9.8);  CGContextAddLineToPoint(c, 24.4, 9.8);
-            CGContextMoveToPoint(c, 19.2, 13.6); CGContextAddLineToPoint(c, 25.2, 13.6);
-            CGContextMoveToPoint(c, 19.2, 17.4); CGContextAddLineToPoint(c, 23.6, 17.4);
+            CGContextMoveToPoint(c, 18.6, 11.2); CGContextAddLineToPoint(c, 24.4, 11.2);
+            CGContextMoveToPoint(c, 18.6, 14.8); CGContextAddLineToPoint(c, 25.2, 14.8);
+            CGContextMoveToPoint(c, 18.6, 18.4); CGContextAddLineToPoint(c, 23.4, 18.4);
             CGContextStrokePath(c);
         } else if (index == 2) {
             // Discover: bold compass circle + 45-deg diamond needle
-            UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(4.4, 3.4, 19.2, 19.2)];
+            UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(4.6, 4.6, 18.8, 18.8)];
             circle.lineWidth = lw;
             UIBezierPath *needle = [UIBezierPath bezierPath];
-            [needle moveToPoint:CGPointMake(18.5, 8.5)];
-            [needle addLineToPoint:CGPointMake(15.6, 14.6)];
-            [needle addLineToPoint:CGPointMake(9.5, 17.5)];
-            [needle addLineToPoint:CGPointMake(12.4, 11.4)];
+            [needle moveToPoint:CGPointMake(18.6, 9.4)];
+            [needle addLineToPoint:CGPointMake(15.7, 15.7)];
+            [needle addLineToPoint:CGPointMake(9.4, 18.6)];
+            [needle addLineToPoint:CGPointMake(12.3, 12.3)];
             [needle closePath];
             if (selected) {
-                [circle fill];
+                [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(4.0, 4.0, 20.0, 20.0)] fill];
                 CGContextSaveGState(c);
                 CGContextSetBlendMode(c, kCGBlendModeClear);
                 [needle fill];
@@ -2507,22 +2514,24 @@ static UIImage *I27TBWeChatLiquidGlassIcon(NSInteger index, BOOL selected, CGFlo
                 [needle fill];
             }
         } else {
-            // Me: centered rounded person silhouette
-            UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.1, 3.9, 7.8, 7.8)];
+            // Me: centered round head + wide rounded shoulder arch
+            UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.3, 5.1, 7.4, 7.4)];
             head.lineWidth = lw;
             UIBezierPath *body = [UIBezierPath bezierPath];
-            [body moveToPoint:CGPointMake(5.5, 19.6)];
-            [body addCurveToPoint:CGPointMake(14.0, 14.3) controlPoint1:CGPointMake(5.5, 16.0) controlPoint2:CGPointMake(9.1, 14.3)];
-            [body addCurveToPoint:CGPointMake(22.5, 19.6) controlPoint1:CGPointMake(18.9, 14.3) controlPoint2:CGPointMake(22.5, 16.0)];
-            [body addQuadCurveToPoint:CGPointMake(20.9, 21.2) controlPoint:CGPointMake(22.5, 21.2)];
-            [body addLineToPoint:CGPointMake(7.1, 21.2)];
-            [body addQuadCurveToPoint:CGPointMake(5.5, 19.6) controlPoint:CGPointMake(5.5, 21.2)];
+            [body moveToPoint:CGPointMake(5.6, 21.0)];
+            [body addCurveToPoint:CGPointMake(14.0, 15.2) controlPoint1:CGPointMake(5.6, 17.0) controlPoint2:CGPointMake(9.2, 15.2)];
+            [body addCurveToPoint:CGPointMake(22.4, 21.0) controlPoint1:CGPointMake(18.8, 15.2) controlPoint2:CGPointMake(22.4, 17.0)];
+            [body addQuadCurveToPoint:CGPointMake(20.4, 22.6) controlPoint:CGPointMake(22.4, 22.6)];
+            [body addLineToPoint:CGPointMake(7.6, 22.6)];
+            [body addQuadCurveToPoint:CGPointMake(5.6, 21.0) controlPoint:CGPointMake(5.6, 22.6)];
             [body closePath];
             body.lineWidth = lw;
             body.lineJoinStyle = kCGLineJoinRound;
             if (selected) {
-                [head fill];
+                [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(9.9, 4.7, 8.2, 8.2)] fill];
                 [body fill];
+                body.lineWidth = 0.8;
+                [body stroke];
             } else {
                 [head stroke];
                 [body stroke];

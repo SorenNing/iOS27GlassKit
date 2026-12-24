@@ -1744,7 +1744,10 @@ def _apply_desktop_folder_fixes(folder):
         '        @finally { --lifecycle.nativeDepth; gI27LDOwnBgSwap = NO; }\n'
         '        if (((id(*)(id,SEL))objc_msgSend)(view, bgGet) == reattach) return reattach;\n'
         '    }\n'
-        '    BOOL isReplaceableBg = (currentBg != nil && ![currentBg isKindOfClass:GFSmallBackdropView.class]);\n'
+        '    Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
+        '    BOOL isReplaceableBg = (matCls && currentBg && [currentBg isKindOfClass:matCls]) ||\n'
+        '                           (currentBg && [currentBg isKindOfClass:UIImageView.class]) ||\n'
+        '                           (sbFolderBgCls && currentBg && [currentBg isKindOfClass:sbFolderBgCls]);\n'
         '    if (!isReplaceableBg) {\n'
         '        return nil;\n'
         '    }\n'
@@ -1794,7 +1797,7 @@ def _apply_desktop_folder_fixes(folder):
         '        SEL bgGet = GFBackgroundViewSelector();\n'
         '        UIView *currentBg = ((id(*)(id,SEL))objc_msgSend)(s, bgGet);\n'
         '        Class matCls = GFMaterialClass();\n'
-        '        BOOL incomingIsStockOrNil = (bgView != state.ownedSmallBackdropView);',
+        '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]));',
     )
     folder = replace_once(
         folder,
@@ -1874,10 +1877,9 @@ def _apply_desktop_folder_fixes(folder):
         '    }\n'
         '    if (depth > 0) {\n'
         '        const char *cname = class_getName(object_getClass(node));\n'
-        '        if (cname && strcasestr(cname, "Grid") == NULL &&\n'
-        '            (strcasestr(cname, "Background") != NULL || strcasestr(cname, "Spark") != NULL ||\n'
-        '             strcasestr(cname, "SnowBoard") != NULL || strcasestr(cname, "Anemone") != NULL ||\n'
-        '             strcasestr(cname, "Theme") != NULL)) {\n'
+        '        if (cname && strcasestr(cname, "Grid") == NULL && strcasestr(cname, "Crossfade") == NULL &&\n'
+        '            (strcasestr(cname, "Spark") != NULL || strcasestr(cname, "SnowBoard") != NULL ||\n'
+        '             strcasestr(cname, "Anemone") != NULL)) {\n'
         '            if (hide) { if (!node.hidden) node.hidden = YES; if (node.alpha > 0.001) node.alpha = 0.0; }\n'
         '            else { if (node.hidden) node.hidden = NO; if (node.alpha < 0.999) node.alpha = 1.0; }\n'
         '        }\n'
@@ -1891,7 +1893,19 @@ def _apply_desktop_folder_fixes(folder):
         '    I27LDHideSparkNode(view, hide, 0);\n'
         '    if (GFSmallFolderSupportsBackgroundView(view.class)) {\n'
         '        UIView *bg = ((id(*)(id, SEL))objc_msgSend)(view, GFBackgroundViewSelector());\n'
-        '        if (bg && ![bg isKindOfClass:GFSmallBackdropView.class]) I27LDHideSparkNode(bg, hide, 0);\n'
+        '        if ([bg isKindOfClass:GFSmallBackdropView.class]) {\n'
+        '            if (hide) {\n'
+        '                if (bg.layer.contents != nil) bg.layer.contents = nil;\n'
+        '                for (UIView *sub in bg.subviews) {\n'
+        '                    if ([sub isKindOfClass:UIImageView.class]) {\n'
+        '                        if (!sub.hidden) sub.hidden = YES;\n'
+        '                        if (sub.alpha > 0.001) sub.alpha = 0.0;\n'
+        '                    }\n'
+        '                }\n'
+        '            }\n'
+        '        } else if (bg) {\n'
+        '            I27LDHideSparkNode(bg, hide, 0);\n'
+        '        }\n'
         '    }\n'
         '}\n'
         'static void I27LDSyncLargeFolderTint(UIView *view, BOOL hide) {\n'
@@ -1958,14 +1972,18 @@ def _apply_desktop_folder_fixes(folder):
                 SEL bgGet = GFBackgroundViewSelector();
                 SEL bgSet = GFSetBackgroundViewSelector();
                 UIView *curBg = ((id(*)(id,SEL))objc_msgSend)(icon, bgGet);
-                if (curBg != owned || owned.superview != icon) {
-                    if (curBg && curBg != owned) { curBg.hidden = YES; curBg.alpha = 0.0; }
+                Class matCls = GFMaterialClass();
+                Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");
+                BOOL canReattach = (!curBg || curBg == owned ||
+                                    (matCls && [curBg isKindOfClass:matCls]) ||
+                                    [curBg isKindOfClass:UIImageView.class] ||
+                                    (sbFolderBgCls && [curBg isKindOfClass:sbFolderBgCls]));
+                if (canReattach && (curBg != owned || owned.superview != icon)) {
                     if (!CGRectIsEmpty(icon.bounds)) owned.frame = icon.bounds;
                     gI27LDOwnBgSwap = YES;
                     ++state.nativeDepth;
                     @try { ((void(*)(id,SEL,id))objc_msgSend)(icon, bgSet, owned); }
                     @finally { --state.nativeDepth; gI27LDOwnBgSwap = NO; }
-                    if (owned.superview != icon) [icon insertSubview:owned atIndex:0];
                 }
             }
             if (!CGRectIsEmpty(icon.bounds) && CGAffineTransformIsIdentity(owned.transform) && !CGRectEqualToRect(owned.frame, icon.bounds)) {
@@ -3218,7 +3236,10 @@ def _add_notification_glass_to_folder(folder):
         '        @finally { --lifecycle.nativeDepth; gI27LDOwnBgSwap = NO; }\n'
         '        if (((id(*)(id,SEL))objc_msgSend)(view, bgGet) == reattach) return reattach;\n'
         '    }\n'
-        '    BOOL isReplaceableBg = (currentBg != nil && ![currentBg isKindOfClass:GFSmallBackdropView.class]);\n'
+        '    Class sbFolderBgCls = NSClassFromString(@"SBFolderIconBackgroundView");\n'
+        '    BOOL isReplaceableBg = (matCls && currentBg && [currentBg isKindOfClass:matCls]) ||\n'
+        '                           (currentBg && [currentBg isKindOfClass:UIImageView.class]) ||\n'
+        '                           (sbFolderBgCls && currentBg && [currentBg isKindOfClass:sbFolderBgCls]);\n'
         '    if (!isReplaceableBg) {\n'
         '        // Not a standard MTMaterialView or themed UIImageView folder background\n'
         '        // (e.g. Reduce Transparency solid view or indicator without background): leave untouched.\n'
@@ -3270,7 +3291,7 @@ def _add_notification_glass_to_folder(folder):
         '        SEL bgGet = GFBackgroundViewSelector();\n'
         '        UIView *currentBg = ((id(*)(id,SEL))objc_msgSend)(s, bgGet);\n'
         '        Class matCls = GFMaterialClass();\n'
-        '        BOOL incomingIsStockOrNil = (bgView != state.ownedSmallBackdropView);',
+        '        BOOL incomingIsStockOrNil = (!bgView || (matCls && [bgView isKindOfClass:matCls]));',
     )
 
     folder = replace_once(
