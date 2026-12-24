@@ -19,6 +19,7 @@ for row in rows:
 assert groups == [
     ['LiquidDesktopEnabled', 'TabBarEnabled', 'TabBarStandaloneSearchEnabled', 'TabBarAdaptiveWidthEnabled', 'TabBarHiddenTabs'],
     ['Flashlight27Enabled', 'Glass3DEnabled', 'Glass3D', 'PopupGlassEnabled', 'PopupGlass', 'GlassEditMenuEnabled', 'SystemGlassEnabled', 'SystemGlass', 'BannerAnimationEnabled', 'BannerAnimation', 'NotificationGlassEnabled', 'NotificationGlass'],
+    ['LGMaterialMode', 'LGAppearanceMode', 'LGFingerGlowEnabled', 'LGSwitchEnabled', 'LGSliderEnabled', 'LGSegmentedEnabled'],
     ['resetSettings', 'respring'],
 ], groups
 

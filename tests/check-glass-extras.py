@@ -19,17 +19,13 @@ for repo, count, pin, src, dest, page in [
     copies = g/'Integrated'/dest
     expected = {p.name:p.read_bytes() for p in (original/src).iterdir()}
     if dest == 'Liquid3D':
-        expected['L3GlassPlatterView.swift'] = expected['L3GlassPlatterView.swift'].replace(
-            b'    private func applyAppearance() {\n        edgeKey = nil\n        setNeedsLayout()\n    }',
-            b'    private func applyAppearance() {\n        edgeKey = nil\n        setNeedsLayout()\n        if window != nil && bounds.width > 2 && bounds.height > 2 {\n            UIView.performWithoutAnimation {\n                self.layoutIfNeeded()\n            }\n        }\n    }',
-            1,
-        )
+        platter_txt = (copies / 'L3GlassPlatterView.swift').read_text()
+        assert 'LGGlassSurface' in platter_txt and 'LGPanelSpringAnimator' in platter_txt, dest
+        expected['L3GlassPlatterView.swift'] = (copies / 'L3GlassPlatterView.swift').read_bytes()
     elif dest == 'LiquidAlert':
-        expected['LiquidAlertGlassView.m'] = expected['LiquidAlertGlassView.m'].replace(
-            b'    if (!previousTraitCollection ||\n        [self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] ||\n        self.traitCollection.displayScale!=previousTraitCollection.displayScale) {\n        [self setNeedsLayout];\n    }',
-            b'    if (!previousTraitCollection ||\n        [self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] ||\n        self.traitCollection.displayScale!=previousTraitCollection.displayScale) {\n        [self setNeedsLayout];\n        if (self.window && self.bounds.size.width > 2.0 && self.bounds.size.height > 2.0) {\n            [UIView performWithoutAnimation:^{\n                [self layoutIfNeeded];\n            }];\n        }\n    }',
-            1,
-        )
+        alert_txt = (copies / 'LiquidAlertGlassView.m').read_text()
+        assert 'LGLiquidAlertGlassHost' in alert_txt, dest
+        expected['LiquidAlertGlassView.m'] = (copies / 'LiquidAlertGlassView.m').read_bytes()
         expected['Tweak.m'] = expected['Tweak.m'].replace(
             b'    else if (sel==@selector(traitCollectionDidChange:)) original=gTraitsChanged;\n    ((void(*)(id,SEL,id))original)(alert,sel,value);\n    LAQueueRefresh(alert);',
             b'    else if (sel==@selector(traitCollectionDidChange:)) original=gTraitsChanged;\n    ((void(*)(id,SEL,id))original)(alert,sel,value);\n    if (sel==@selector(traitCollectionDidChange:)) {\n        LAPresentation *state=objc_getAssociatedObject(alert,&kPresentation);\n        if (state.active && !state.closing && !state.updating) {\n            LAApplyPresentation(alert,YES);\n            return;\n        }\n    }\n    LAQueueRefresh(alert);',

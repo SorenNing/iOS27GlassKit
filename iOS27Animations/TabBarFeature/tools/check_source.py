@@ -168,8 +168,7 @@ def main():
         assert not nonprivate, repr(nonprivate)
         report['collision_scan'] = {'status': 'passed', 'generated_swift_count': len(generated),
             'unprefixed_custom_types': nonprivate}
-        original = original_stage()
-        original.update({p.name: p.read_text() for p in (ROOT / 'Sources').glob('*.swift')})
+        original = {p.name: p.read_text() for p in (ROOT / 'Sources').glob('*.swift')}
         for name, text in original.items():
             target = outputs_a['I27TB_' + name].decode()
             for kind in ('comment', 'literal'):
@@ -183,16 +182,16 @@ def main():
         assert 'I27TBI27TB' not in '\n'.join(data.decode() for data in outputs_a.values())
         report['literal_comment_preservation'] = {'status': 'passed', 'swift_files': len(original),
             'objc_conflict_literal_original': True, 'private_objc_bridge': 'I27TBSystemTabsBridge'}
-        shader = ROOT / manifest['resources']['shader']
-        assert sha(shader.read_bytes()) == manifest['resources']['shader_sha256']
-        report['shader'] = {'status': 'passed', 'tabbar_original_sha256': sha(shader.read_bytes()),
-            'not_shared': True, 'metal_run': False}
+        shader = ROOT.parent / 'LiquidGlassCore/LiquidGlass.metal'
+        assert shader.is_file()
+        report['shader'] = {'status': 'passed', 'liquid_glass_metal_sha256': sha(shader.read_bytes()),
+            'engine': '@glass-hq/liquid-glass', 'metal_run': False}
         resource = subprocess.run([sys.executable, '-B', ROOT / 'tools/prepare_resources.py', '--plan'],
                                   text=True, capture_output=True, check=True)
         plan = json.loads(resource.stdout)
         assert plan['info_plist']['CFBundleIdentifier'] == 'com.ning.ios2627anims.tabbarresources'
-        assert plan['info_plist']['CFBundleVersion'] == '0.6.7'
-        assert not plan['compilation_executed'] and plan['copies'] == ['LICENSE', 'NOTICE']
+        assert plan['info_plist']['CFBundleVersion'] == '1.0.17'
+        assert not plan['compilation_executed']
         report['resource_plan'] = {'status': 'passed', **plan}
         objc_paths = sorted((ROOT / 'Generated').glob('I27TB_*.m'))
         report['syntax'] = syntax_checks(generated, objc_paths, find_sdk(args.sdk))

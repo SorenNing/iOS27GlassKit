@@ -45,6 +45,26 @@ notif_glass_toggle = {'cell':'PSSwitchCell','label':'启用通知液态玻璃','
                       'defaults':'com.ning.ios2627anims','default':False}
 notif_glass_link = {'cell':'PSLinkCell','detail':'I27NotificationGlassPage','isController':True,
                     'label':'通知液态玻璃设置','plist':'NotificationGlass'}
+lg_material_title = {'cell':'PSStaticTextCell','label':'玻璃材质'}
+lg_material_seg = {'cell':'PSSegmentCell','key':'LGMaterialMode','defaults':'com.ning.ios2627anims','default':0,
+                   'validValues':[0, 1],'validTitles':['常规 Regular', '透明 Clear'],
+                   'PostNotification':'com.ning.ios2627anims/changed'}
+lg_appearance_title = {'cell':'PSStaticTextCell','label':'外观模式'}
+lg_appearance_seg = {'cell':'PSSegmentCell','key':'LGAppearanceMode','defaults':'com.ning.ios2627anims','default':0,
+                     'validValues':[0, 1, 2],'validTitles':['自动', '浅色', '深色'],
+                     'PostNotification':'com.ning.ios2627anims/changed'}
+lg_finger_glow = {'cell':'PSSwitchCell','label':'指尖跟随光斑','key':'LGFingerGlowEnabled',
+                  'defaults':'com.ning.ios2627anims','default':True,
+                  'PostNotification':'com.ning.ios2627anims/changed'}
+lg_switch_toggle = {'cell':'PSSwitchCell','label':'启用液态开关','key':'LGSwitchEnabled',
+                    'defaults':'com.ning.ios2627anims','default':False,
+                    'PostNotification':'com.ning.ios2627anims/changed'}
+lg_slider_toggle = {'cell':'PSSwitchCell','label':'启用液态滑块','key':'LGSliderEnabled',
+                    'defaults':'com.ning.ios2627anims','default':False,
+                    'PostNotification':'com.ning.ios2627anims/changed'}
+lg_segmented_toggle = {'cell':'PSSwitchCell','label':'启用液态分段控件','key':'LGSegmentedEnabled',
+                       'defaults':'com.ning.ios2627anims','default':False,
+                       'PostNotification':'com.ning.ios2627anims/changed'}
 main['items'] = [
     {'cell':'PSGroupCell'},
     desktop_toggle, tabbar_toggle, tabbar_search_toggle, tabbar_adaptive_toggle, tabbar_hidden_link,
@@ -55,6 +75,9 @@ main['items'] = [
     {'cell': 'PSSwitchCell', 'label': '启用弹窗玻璃', 'key': 'PopupGlassEnabled', 'defaults': 'com.ning.ios2627anims', 'default': False},
     {'cell': 'PSLinkCell', 'detail': 'I27PopupGlassPage', 'isController': True, 'label': '弹窗玻璃设置', 'plist': 'PopupGlass'},
     glass_edit_menu_toggle, system_glass_toggle, system_glass_link, banner_toggle, banner_link, notif_glass_toggle, notif_glass_link,
+    {'cell':'PSGroupCell','label':'液态玻璃光学引擎与控件'},
+    lg_material_title, lg_material_seg, lg_appearance_title, lg_appearance_seg,
+    lg_finger_glow, lg_switch_toggle, lg_slider_toggle, lg_segmented_toggle,
     {'cell':'PSGroupCell'},
     next(x for x in rows if x.get('action') == 'resetSettings'),
     next(x for x in rows if x.get('action') == 'respring'),

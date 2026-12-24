@@ -48,6 +48,7 @@ with tempfile.TemporaryDirectory(prefix='ios27-arm64-verify-') as tmp:
         'GlassEditMenu_ReadConfig.plist': '/var/mobile/Library/Accessibility/iOS27Animations-editmenu.plist',
         'TabBar_ReadConfig.plist': '/var/mobile/Library/Accessibility/iOS27Animations-tabbar.plist',
         'LiquidAlert_ReadConfig.plist': '/var/mobile/Library/Accessibility/iOS27Animations-alert.plist',
+        'LiquidGlassEngine_ReadConfig.plist': '/var/mobile/Library/Accessibility/iOS27Animations-liquidglass.plist',
     }.items():
         profile = dest / 'var/jb/Library/libSandy' / name
         assert plistlib.loads(profile.read_bytes()) == {'AllowedProcesses': ['*'], 'Extensions': [{'type': 'file', 'extension_class': 'com.apple.app-sandbox.read', 'path': allowed}]}

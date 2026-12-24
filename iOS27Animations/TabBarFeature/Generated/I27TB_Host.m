@@ -75,7 +75,7 @@ static void I27TBSetMask(CALayer *layer, SEL cmd, CALayer *mask);
 static void I27TBRenderInContext(CALayer *layer, SEL cmd, CGContextRef ctx);
 static IMP I27TBFindSubclassOrigIMP(Class cls, SEL sel, IMP fallback);
 static void I27TBEnsureSubclassSnapshotHooks(Class cls);
-static void I27TB_NGLayout(UITabBar *bar, SEL cmd);
+static void I27TBLayout(UITabBar *bar, SEL cmd);
 static void I27TBWakeBarForHost(UIView *bar, double qqDuration);
 static void I27TBWindow(UITabBar *bar, SEL cmd);
 static void I27TBSelected(UITabBar *bar, SEL cmd, UITabBarItem *item);
@@ -483,6 +483,9 @@ static BOOL I27TBDouyinViewIsBackgroundChrome(UIView *view) {
            strstr(cname, "TabBarSkin") != NULL ||
            strstr(cname, "TabBarBlur") != NULL ||
            strstr(cname, "Theseus") != NULL ||
+           strstr(cname, "LGTabBar") != NULL ||
+           strstr(cname, "LGGlassSurface") != NULL ||
+           strstr(cname, "LGSearchGlassButton") != NULL ||
            strstr(cname, "NGSystemTabSearchButton") != NULL;
 }
 
@@ -4576,7 +4579,7 @@ static void (*I27TBOrigUserInteraction)(UITabBar *, SEL, BOOL);
 
 static BOOL I27TBInLayout;
 
-static void I27TB_NGLayout(UITabBar *bar, SEL cmd) {
+static void I27TBLayout(UITabBar *bar, SEL cmd) {
     I27TBOrigLayout(bar, cmd);
     if (I27TBInLayout) return;
     if (I27TBIsBaseBar(bar) && !I27TBSystemTabIsCapturing()) {
@@ -6905,7 +6908,7 @@ static void I27TBInstallDouyinHooks(void) {
         Method layM = class_getInstanceMethod(barCls, @selector(layoutSubviews));
         if (layM && method_getNumberOfArguments(layM) == 2) {
             IMP curLay = method_getImplementation(layM);
-            if (curLay && curLay != (IMP)I27TB_NGLayout && curLay != (IMP)I27TBDouyinBarLayout && !I27TBOrigDouyinBarLayout) {
+            if (curLay && curLay != (IMP)I27TBLayout && curLay != (IMP)I27TBDouyinBarLayout && !I27TBOrigDouyinBarLayout) {
                 I27TBOrigDouyinBarLayout = (void (*)(UITabBar *, SEL))curLay;
                 if (!class_addMethod(barCls, @selector(layoutSubviews), (IMP)I27TBDouyinBarLayout, method_getTypeEncoding(layM))) {
                     I27TBOrigDouyinBarLayout = (void (*)(UITabBar *, SEL))method_setImplementation(layM, (IMP)I27TBDouyinBarLayout);
@@ -7138,7 +7141,9 @@ static BOOL I27TBCustomViewIsPreservedAccessory(UIView *sub, UIView *bar) {
     if (!sub || !bar || sub == bar) return NO;
     const char *cname = class_getName(object_getClass(sub));
     if (!cname) return NO;
-    if (strstr(cname, "Theseus") != NULL || strstr(cname, "NGSystemTab") != NULL) return NO;
+    if (strstr(cname, "Theseus") != NULL || strstr(cname, "LGTabBar") != NULL ||
+        strstr(cname, "LGGlassSurface") != NULL || strstr(cname, "LGSearchGlassButton") != NULL ||
+        strstr(cname, "NGSystemTab") != NULL) return NO;
     if (strcasestr(cname, "PlayingMediaBackground") != NULL ||
         strcasestr(cname, "MediaBackground") != NULL ||
         strcasestr(cname, "MCBlurView") != NULL) {
@@ -7213,7 +7218,9 @@ static BOOL I27TBNetEaseIsBottomBlurView(UIView *view, UIView *bar) {
     if (!view || !bar || view == bar) return NO;
     const char *cname = class_getName(object_getClass(view));
     if (!cname) return NO;
-    if (strstr(cname, "Theseus") != NULL || strstr(cname, "NGSystemTab") != NULL) return NO;
+    if (strstr(cname, "Theseus") != NULL || strstr(cname, "LGTabBar") != NULL ||
+        strstr(cname, "LGGlassSurface") != NULL || strstr(cname, "LGSearchGlassButton") != NULL ||
+        strstr(cname, "NGSystemTab") != NULL) return NO;
     if (strcasestr(cname, "PlayingMediaBackground") != NULL ||
         strcasestr(cname, "MediaBackground") != NULL ||
         strcasestr(cname, "TabBarBackground") != NULL ||
@@ -7246,7 +7253,9 @@ void I27TBSystemTabSyncChildMasks(UIView *bar, BOOL hide) {
         }
         for (UIView *sub in bar.subviews) {
             const char *cname = class_getName(object_getClass(sub));
-            if (cname && (strstr(cname, "Theseus") != NULL || strstr(cname, "NGSystemTab") != NULL)) continue;
+            if (cname && (strstr(cname, "Theseus") != NULL || strstr(cname, "LGTabBar") != NULL ||
+                          strstr(cname, "LGGlassSurface") != NULL || strstr(cname, "LGSearchGlassButton") != NULL ||
+                          strstr(cname, "NGSystemTab") != NULL)) continue;
             if (I27TBCustomViewIsPreservedAccessory(sub, bar)) {
                 CALayer *prevMask = objc_getAssociatedObject(sub, &I27TBCustomChildMaskKey);
                 if (prevMask && sub.layer.mask == prevMask) {
@@ -7403,7 +7412,7 @@ BOOL I27TBSystemTabIsCustomBar(UIView *bar) {
 static BOOL I27TBCustomClassNameBlacklisted(const char *cname) {
     if (!cname || !cname[0]) return YES;
     static const char *const kAlwaysBlocked[] = {
-        "Theseus", "NGSystemTab", "_UIBarBackground", "UIVisualEffect",
+        "Theseus", "LGTabBar", "LGGlassSurface", "LGSearchGlassButton", "NGSystemTab", "_UIBarBackground", "UIVisualEffect",
         "TTKFakeTabBar",
         "UIToolbar", "Toolbar", "ToolBar", "ActionBar", "BuyBar", "CartBar",
         "Checkout", "OrderBar", "GoodsBar", "ProductBar", "DetailBar", "ShopBar",
@@ -7527,6 +7536,9 @@ static BOOL I27TBCustomViewIsChrome(UIView *view) {
     if (!cname) return NO;
     if (strstr(cname, "_UIBarBackground") != NULL ||
         strstr(cname, "Theseus") != NULL ||
+        strstr(cname, "LGTabBar") != NULL ||
+        strstr(cname, "LGGlassSurface") != NULL ||
+        strstr(cname, "LGSearchGlassButton") != NULL ||
         strstr(cname, "NGSystemTab") != NULL ||
         strcasestr(cname, "Shadow") != NULL ||
         strcasestr(cname, "Separator") != NULL ||
@@ -9386,7 +9398,9 @@ static NSInteger I27TBCustomBarVisualIsDark(UIView *bar, NSArray<UIView *> *cont
         for (UIView *sub in cur.subviews) {
             if (sub.hidden || sub.alpha <= 0.3) continue;
             const char *sc = class_getName(object_getClass(sub));
-            if (sc && (strstr(sc, "Theseus") != NULL || strstr(sc, "NGSystemTab") != NULL)) continue;
+            if (sc && (strstr(sc, "Theseus") != NULL || strstr(sc, "LGTabBar") != NULL ||
+                       strstr(sc, "LGGlassSurface") != NULL || strstr(sc, "LGSearchGlassButton") != NULL ||
+                       strstr(sc, "NGSystemTab") != NULL)) continue;
             if (sub.bounds.size.width >= bar.bounds.size.width * 0.80 && bgCandidates.count < 24) {
                 [bgCandidates addObject:sub];
             }
@@ -9991,7 +10005,7 @@ static UIView *I27TBCustomBarHit(UIView *bar, SEL cmd, CGPoint pt, UIEvent *even
 }
 
 static BOOL I27TBCustomIsBaseUITabBarHookIMP(IMP imp) {
-    return imp == (IMP)I27TBHit || imp == (IMP)I27TB_NGLayout || imp == (IMP)I27TBWindow ||
+    return imp == (IMP)I27TBHit || imp == (IMP)I27TBLayout || imp == (IMP)I27TBWindow ||
            imp == (IMP)I27TBSuperview || imp == (IMP)I27TBHidden || imp == (IMP)I27TBAlpha ||
            imp == (IMP)I27TBFrame || imp == (IMP)I27TBBounds || imp == (IMP)I27TBCenter ||
            imp == (IMP)I27TBTransform || imp == (IMP)I27TBTabBarTraitCollectionDidChange;
@@ -10266,7 +10280,7 @@ static void I27TBInstallAll(void) {
     Class cls = objc_getClass("UITabBar");
     if (!cls) { I27TBSystemTabNote(@"hit-hook-rejected", nil); return; }
     if (!I27TBInstallHit(cls)) { I27TBSystemTabNote(@"hit-hook-rejected", nil); return; }
-    I27TBInstall(cls, @selector(layoutSubviews), (IMP)I27TB_NGLayout, (IMP *)&I27TBOrigLayout, 2);
+    I27TBInstall(cls, @selector(layoutSubviews), (IMP)I27TBLayout, (IMP *)&I27TBOrigLayout, 2);
     I27TBInstall(cls, @selector(didMoveToWindow), (IMP)I27TBWindow, (IMP *)&I27TBOrigWindow, 2);
     I27TBInstall(cls, @selector(setSelectedItem:), (IMP)I27TBSelected, (IMP *)&I27TBOrigSelected, 3);
     I27TBInstall(cls, @selector(didMoveToSuperview), (IMP)I27TBSuperview, (IMP *)&I27TBOrigSuperview, 2);

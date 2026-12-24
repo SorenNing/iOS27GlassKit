@@ -6,6 +6,7 @@
 #import "../../shared/GlassEditMenuConfiguration.h"
 #import "../../shared/GlassExtrasConfiguration.h"
 #import "../../shared/SystemGlassConfiguration.h"
+#import "../../shared/LiquidGlassEngineConfig.h"
 #include <spawn.h>
 #include <unistd.h>
 
@@ -170,6 +171,21 @@ static void CG27ApplySliderTint(UIView *view) {
             (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
         return;
     }
+    if (([key isEqualToString:I27LGMaterialModeKey] ||
+         [key isEqualToString:I27LGAppearanceModeKey] ||
+         [key isEqualToString:I27LGFingerGlowKey] ||
+         [key isEqualToString:I27LGSwitchEnabledKey] ||
+         [key isEqualToString:I27LGSliderEnabledKey] ||
+         [key isEqualToString:I27LGSegmentedEnabledKey]) &&
+        [[specifier propertyForKey:@"defaults"] isEqualToString:I27LGDomain]) {
+        CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value,
+                                 (__bridge CFStringRef)I27LGDomain);
+        CFPreferencesAppSynchronize((__bridge CFStringRef)I27LGDomain);
+        NSError *lgError = nil;
+        if (!I27LGPublishSavedPreference(&lgError))
+            NSLog(@"[iOS27LiquidGlass] Settings publish failed: %@:%ld", lgError.domain, (long)lgError.code);
+        return;
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -198,6 +214,7 @@ static void CG27ApplySliderTint(UIView *view) {
     if (!page.length || [page isEqualToString:@"Root"]) {
         I27Publish3D(NO);
         I27PublishPopup(NO);
+        (void)I27LGPublishSavedPreference(NULL);
     }
     self.navigationController.navigationBar.tintColor = CG27Tint();
 }
@@ -276,6 +293,7 @@ static void CG27ApplySliderTint(UIView *view) {
     NSError *tabBarError = nil;
     if (!CG27TBPublishConfig(CG27TBDefaultConfig(), &tabBarError))
         NSLog(@"[iOS27TabBar] Reset publish failed: %@:%ld", tabBarError.domain, (long)tabBarError.code);
+    (void)I27LGPublishSavedPreference(NULL);
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
                                          (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
     [self reloadSpecifiers];

@@ -26,8 +26,7 @@ assert '[I27EMMenuBridge removeMenu:menu]' in runtime and 'class_addMethod' in r
 bridge = (MENU / 'Runtime/I27EMMenuBridge.swift').read_text()
 assert '@objc(I27EMMenuBridge)' in bridge and 'UIPasteboard' not in bridge and 'attributedText' not in bridge
 platter = (MENU / 'Runtime/I27EMMenuGlassPlatterView.swift').read_text()
-assert '.systemUltraThinMaterialDark' in platter and '.systemUltraThinMaterialLight' in platter
-assert 'Metal' not in platter and 'UIGraphicsImageRenderer' not in platter
+assert 'LGGlassSurface' in platter and 'LGPanelSpringAnimator' in platter
 controller = (app / 'Prefs/CG27RootListController.m').read_text()
 assert 'I27EMPublish(flag)' in controller and 'I27EMPublish(NO)' in controller
 path = '/var/mobile/Library/Accessibility/iOS27Animations-editmenu.plist'

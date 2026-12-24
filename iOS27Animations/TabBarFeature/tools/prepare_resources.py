@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Compile ONLY original 27TabBar Metal into its independent resources bundle.
-
-No Swift/ObjC compilation, linking, dylib, signing, packaging, syncing or install.
---plan is read-only and never invokes xcrun. Actual compilation requires Xcode.
+"""Compile @glass-hq/liquid-glass Metal shader (`LiquidGlassCore/LiquidGlass.metal`)
+into the shared `TabBarResources.bundle/default.metallib` used by all in-app glass modules.
 """
 import argparse
 import json
@@ -13,22 +11,24 @@ import subprocess
 import sys
 import tempfile
 sys.dont_write_bytecode = True
-from source_tools import ROOT, UPSTREAM, json_bytes, sha, verify_upstream
+from source_tools import ROOT, json_bytes, sha
 
-VENDOR = UPSTREAM / 'Vendor/Theseus'
-SHADER = VENDOR / 'Sources/Theseus/Shaders/TheseusShaders.metal'
+CORE_DIR = ROOT.parent / 'LiquidGlassCore'
+SHADER = CORE_DIR / 'LiquidGlass.metal'
+HEADER = CORE_DIR / 'LGShaderTypes.h'
 INSTALL_RELATIVE = 'Library/Application Support/iOS27Animations/TabBarResources.bundle'
 BUNDLE_ID = 'com.ning.ios2627anims.tabbarresources'
-VERSION = '0.6.7'
+VERSION = '1.0.17'
 MIN_IOS = '16.0'
 
 
 def commands(sdk, directory):
-    air = str(Path(directory) / 'I27TB_Theseus.air')
+    air = str(Path(directory) / 'LiquidGlass.air')
     metal = str(Path(directory) / 'default.metallib')
     return [
         ['xcrun', '--sdk', 'iphoneos', 'metal', '-target', 'air64-apple-ios' + MIN_IOS,
-         '-isysroot', str(sdk), '-std=ios-metal2.4', '-O2', '-c', str(SHADER), '-o', air],
+         '-isysroot', str(sdk), '-std=ios-metal2.4', '-O2',
+         '-I', str(CORE_DIR), '-c', str(SHADER), '-o', air],
         ['xcrun', '--sdk', 'iphoneos', 'metallib', air, '-o', metal],
     ]
 
@@ -43,9 +43,12 @@ def main():
     args = parser.parse_args()
     if args.output.name != 'TabBarResources.bundle':
         parser.error('output directory basename must be TabBarResources.bundle')
-    verify_upstream()
-    inputs = {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in
-              (SHADER, VENDOR / 'LICENSE', VENDOR / 'NOTICE')}
+    if not SHADER.is_file() or not HEADER.is_file():
+        raise FileNotFoundError(f'Missing LiquidGlassCore shader sources in {CORE_DIR}')
+    inputs = {
+        'LiquidGlassCore/LiquidGlass.metal': sha(SHADER.read_bytes()),
+        'LiquidGlassCore/LGShaderTypes.h': sha(HEADER.read_bytes()),
+    }
     info = {'CFBundleIdentifier': BUNDLE_ID, 'CFBundleName': 'TabBarResources',
             'CFBundlePackageType': 'BNDL', 'CFBundleVersion': VERSION,
             'CFBundleShortVersionString': VERSION, 'MinimumOSVersion': MIN_IOS}
@@ -53,33 +56,31 @@ def main():
         print(json.dumps({'output': str(args.output), 'install_relative': INSTALL_RELATIVE,
                           'info_plist': info, 'input_hashes': inputs,
                           'commands': commands(args.sdk or '$IPHONEOS_SDK', '$TEMP'),
-                          'copies': ['LICENSE', 'NOTICE'], 'compilation_executed': False}, indent=2))
+                          'compilation_executed': False}, indent=2))
         return
     if not shutil.which('xcrun'):
         raise SystemExit('Metal compilation requires macOS/Xcode xcrun; use --plan for read-only inspection')
     sdk = args.sdk or Path(subprocess.check_output(
         ['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], text=True).strip())
-    with tempfile.TemporaryDirectory(prefix='i27tb-metal-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='i27lg-metal-') as tmp:
         for command in commands(sdk, tmp):
             print('+ ' + ' '.join(command), flush=True)
             subprocess.run(command, check=True)
         metallib = (Path(tmp) / 'default.metallib').read_bytes()
-    if not metallib.startswith(b'MTLB') or len(metallib) <= 8192:
+    if not metallib.startswith(b'MTLB') or len(metallib) <= 4096:
         raise ValueError('Invalid/truncated Metal library')
-    verify_upstream()
-    payload = {'default.metallib': metallib, 'Info.plist': plistlib.dumps(info, sort_keys=True),
-               **{name: (VENDOR / name).read_bytes() for name in ('LICENSE', 'NOTICE')}}
-    receipt = {'schema': 1, 'input_hashes': inputs, 'install_relative': INSTALL_RELATIVE,
+    payload = {'default.metallib': metallib, 'Info.plist': plistlib.dumps(info, sort_keys=True)}
+    receipt = {'schema': 2, 'engine': '@glass-hq/liquid-glass', 'input_hashes': inputs,
+               'install_relative': INSTALL_RELATIVE,
                'outputs': {name: sha(data) for name, data in sorted(payload.items())},
-               'bundle_identifier': BUNDLE_ID, 'version': VERSION,
-               'original_shader_unchanged': True, 'swift_or_objc_compiled': False}
+               'bundle_identifier': BUNDLE_ID, 'version': VERSION}
     args.output.mkdir(parents=True, exist_ok=True)
     for name, data in payload.items():
         path = args.output / name
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)
     (args.output / 'resource-build-manifest.json').write_bytes(json_bytes(receipt))
-    print('Prepared independent TabBarResources.bundle (not installed): ' + str(args.output))
+    print('Prepared @glass-hq/liquid-glass TabBarResources.bundle: ' + str(args.output))
 
 
 if __name__ == '__main__':

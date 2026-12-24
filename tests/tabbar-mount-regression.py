@@ -220,6 +220,38 @@ class TestSearchButton: UIView {
     var configuredAccessibility: String?
     var configuredDark = false
 }
+struct LGFingerLight {
+    var amount: Float = 0
+    var fill: Float = 0
+    var x: Float = 0
+    var y: Float = 0
+    var radius: Float = 0
+}
+final class LGMetalContext {
+    static let shared: LGMetalContext? = LGMetalContext()
+}
+typealias LGGlassSurface = TheseusView
+typealias LGTabBarItem = TheseusTabBarItem
+typealias LGTabBar = TheseusTabBar
+extension TheseusTabBar {
+    func ngSetSelectionPillHidden(_ hidden: Bool) {}
+    func ngSetMergedSearchRect(_ rectInSelf: CGRect?, light: LGFingerLight? = nil, searchView: UIView? = nil) {}
+}
+final class LGSearchGlassButton: TestSearchButton {
+    var onActivate: (() -> Void)? {
+        didSet { onTap = onActivate }
+    }
+    var onFlexChanged: ((CGRect, LGFingerLight?) -> Void)?
+    override init() { super.init() }
+    init(frame: CGRect) { super.init(); self.frame = frame; self.bounds = CGRect(origin: .zero, size: frame.size) }
+    func currentDeformedRect(restingFrame: CGRect) -> CGRect { restingFrame }
+    func configure(icon: UIImage?, selectedIcon: UIImage?, accessibility: String?, badge: String?, badgeColor: UIColor?, selectedTint: UIColor, unselectedTint: UIColor, isSelected: Bool, isEnabled: Bool) {
+        isSelectedState = isSelected
+        isEnabledState = isEnabled
+        configuredAccessibility = accessibility
+        isUserInteractionEnabled = isEnabled
+    }
+}
 func I27TBIsEnabled() -> Bool { testEnabled }
 func I27TBStandaloneSearchEnabled() -> Bool { testEnabled && testStandaloneSearch }
 func I27TBAdaptiveWidthEnabled() -> Bool { testEnabled && testAdaptiveWidth }

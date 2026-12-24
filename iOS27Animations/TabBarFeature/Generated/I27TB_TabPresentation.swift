@@ -85,7 +85,7 @@ enum I27TBTabPresentation {
     static let appearanceDuration: TimeInterval = 0
     private static let gap: CGFloat = 4
 
-    static func I27TBpixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {
+    static func pixelAligned(_ rect: CGRect, scale: CGFloat) -> CGRect {
         guard scale.isFinite, scale > 0, rect.minX.isFinite, rect.minY.isFinite,
               rect.width.isFinite, rect.height.isFinite, !rect.isNull else { return rect }
         let minX = (rect.minX * scale).rounded() / scale

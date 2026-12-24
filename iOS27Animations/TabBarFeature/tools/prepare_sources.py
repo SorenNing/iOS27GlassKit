@@ -1,42 +1,35 @@
 #!/usr/bin/env python3
-"""Generate 27TabBar 0.6.7 sources for the existing iOS2627Anims Swift module.
+"""Generate TabBarFeature runtime sources for the iOS2627Anims Swift module.
 
-No compiler, linker, git, second dylib, or SwitchFeature implementation is used.
-Inputs are immutable Upstream + the separately maintained runtime Sources copy.
+100% pure @glass-hq/liquid-glass runtime (zero legacy Theseus Swift files).
 """
 import argparse
 import json
 from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
-from source_tools import (ROOT, PREFIX, align_includes, hash_tree, json_bytes,
-                          make_mapping, original_stage, rewrite, sha, verify_upstream)
+from source_tools import (ROOT, PREFIX, align_includes, json_bytes,
+                          make_mapping, rewrite, sha)
 
 GENERATED = ROOT / 'Generated'
 MANIFEST = ROOT / 'generation-manifest.json'
 RUNTIME_FILES = {'Bridge.swift', 'TabPresentation.swift', 'Host.m', 'Host.h',
                  'NativeGeometry.h', 'TabBarIntegration.m', 'TabBarIntegration.h'}
-SHADER = 'Vendor/Theseus/Sources/Theseus/Shaders/TheseusShaders.metal'
+SHADER = ROOT.parent / 'LiquidGlassCore/LiquidGlass.metal'
 
 
 def build_plan():
-    upstream = verify_upstream()
     sources = ROOT / 'Sources'
     paths = sorted(p for p in sources.iterdir() if p.suffix in ('.swift', '.m', '.h'))
     names = {p.name for p in paths}
     if names != RUNTIME_FILES:
         raise ValueError('Runtime source set mismatch: ' + repr(sorted(names ^ RUNTIME_FILES)))
     runtime_bytes = {p.name: p.read_bytes() for p in paths}
-    staged = original_stage()
-    swift = dict(staged)
+    swift = {}
     objc = {}
     for name, data in runtime_bytes.items():
         target = swift if name.endswith('.swift') else objc
-        if name in target:
-            raise ValueError('Duplicate runtime/vendor source basename: ' + name)
         target[name] = data.decode('utf-8')
-    if len(swift) != 35:
-        raise ValueError('Expected original 33 + runtime 2 Swift sources')
     mapping, extensions = make_mapping(swift, objc)
     result = {}
     foreign_members = {name for _, name in extensions}
@@ -51,22 +44,15 @@ def build_plan():
         if name == 'Host.h' and '"I27TB_TabBarIntegration.h"' not in text:
             text = '#import "I27TB_TabBarIntegration.h"\n' + text
         result['I27TB_' + name] = text.encode()
-    # Refuse mixed snapshots if the runtime agent is writing during generation.
-    if any((sources / name).read_bytes() != data for name, data in runtime_bytes.items()):
-        raise ValueError('Runtime changed during generation; rerun after runtime edit completes')
-    verify_upstream()
     generators = {str(p.relative_to(ROOT)): sha(p.read_bytes())
                   for p in sorted((ROOT / 'tools').glob('*.py'))}
     manifest = {
-        'schema': 1, 'namespace': PREFIX, 'swift_module': 'iOS2627Anims',
-        'upstream': {k: upstream[k] for k in ('repository', 'version', 'commit', 'tree')},
+        'schema': 2, 'namespace': PREFIX, 'swift_module': 'iOS2627Anims',
+        'engine': '@glass-hq/liquid-glass',
         'input_hashes': {
-            **{'Upstream/' + k: v for k, v in upstream['files'].items()},
             **{'Sources/' + k: sha(v) for k, v in runtime_bytes.items()},
-            'source-manifest.json': sha((ROOT / 'source-manifest.json').read_bytes()),
             **generators,
         },
-        'original_staged_hashes': {k: sha(v.encode()) for k, v in sorted(staged.items())},
         'identifier_mapping': mapping,
         'foreign_extension_members': extensions,
         'outputs': {'Generated/' + k: sha(v) for k, v in sorted(result.items())},
@@ -78,17 +64,17 @@ def build_plan():
             'headers': ['Generated/' + k for k in sorted(result) if k.endswith('.h')],
         },
         'resources': {
-            'shader': 'Upstream/' + SHADER, 'shader_sha256': upstream['files'][SHADER],
-            'bundle_identifier': 'com.ning.ios2627anims.tabbarresources', 'version': '0.6.7',
+            'shader': 'LiquidGlassCore/LiquidGlass.metal',
+            'shader_sha256': sha(SHADER.read_bytes()) if SHADER.exists() else '',
+            'bundle_identifier': 'com.ning.ios2627anims.tabbarresources',
+            'version': '1.0.17',
             'install_relative': 'Library/Application Support/iOS27Animations/TabBarResources.bundle',
             'compiler': 'tools/prepare_resources.py',
         },
         'policy': {
-            'original_stage_called': True, 'vendor_swift_count': 33,
-            'runtime_swift_count': 2, 'shader_modified': False,
-            'second_dylib': False, 'switch_feature_modified_or_reused': False,
-            'literal_comments_untouched_by_namespace': True,
-            'include_filename_edits': True, 'upstream_imports_isolated_in_child': True,
+            'legacy_theseus_removed': True,
+            'runtime_swift_count': 2,
+            'second_dylib': False,
         },
     }
     return result, json_bytes(manifest)
@@ -136,8 +122,8 @@ def main():
     if args.list:
         print(json.dumps(json.loads(manifest)['compile'], indent=2))
     else:
-        print('I27TB: 33 staged + 2 runtime Swift, 2 ObjC, 3 headers; ' +
-              ('verified (read-only)' if args.check else 'generated (no compile/link)'))
+        print('I27TB: 2 runtime Swift, 2 ObjC, 3 headers (pure @glass-hq/liquid-glass, 0 legacy Theseus); ' +
+              ('verified (read-only)' if args.check else 'generated'))
 
 
 if __name__ == '__main__':

@@ -483,6 +483,9 @@ static BOOL NGDouyinViewIsBackgroundChrome(UIView *view) {
            strstr(cname, "TabBarSkin") != NULL ||
            strstr(cname, "TabBarBlur") != NULL ||
            strstr(cname, "Theseus") != NULL ||
+           strstr(cname, "LGTabBar") != NULL ||
+           strstr(cname, "LGGlassSurface") != NULL ||
+           strstr(cname, "LGSearchGlassButton") != NULL ||
            strstr(cname, "NGSystemTabSearchButton") != NULL;
 }
 
@@ -7138,7 +7141,9 @@ static BOOL NGCustomViewIsPreservedAccessory(UIView *sub, UIView *bar) {
     if (!sub || !bar || sub == bar) return NO;
     const char *cname = class_getName(object_getClass(sub));
     if (!cname) return NO;
-    if (strstr(cname, "Theseus") != NULL || strstr(cname, "NGSystemTab") != NULL) return NO;
+    if (strstr(cname, "Theseus") != NULL || strstr(cname, "LGTabBar") != NULL ||
+        strstr(cname, "LGGlassSurface") != NULL || strstr(cname, "LGSearchGlassButton") != NULL ||
+        strstr(cname, "NGSystemTab") != NULL) return NO;
     if (strcasestr(cname, "PlayingMediaBackground") != NULL ||
         strcasestr(cname, "MediaBackground") != NULL ||
         strcasestr(cname, "MCBlurView") != NULL) {
@@ -7213,7 +7218,9 @@ static BOOL NGNetEaseIsBottomBlurView(UIView *view, UIView *bar) {
     if (!view || !bar || view == bar) return NO;
     const char *cname = class_getName(object_getClass(view));
     if (!cname) return NO;
-    if (strstr(cname, "Theseus") != NULL || strstr(cname, "NGSystemTab") != NULL) return NO;
+    if (strstr(cname, "Theseus") != NULL || strstr(cname, "LGTabBar") != NULL ||
+        strstr(cname, "LGGlassSurface") != NULL || strstr(cname, "LGSearchGlassButton") != NULL ||
+        strstr(cname, "NGSystemTab") != NULL) return NO;
     if (strcasestr(cname, "PlayingMediaBackground") != NULL ||
         strcasestr(cname, "MediaBackground") != NULL ||
         strcasestr(cname, "TabBarBackground") != NULL ||
@@ -7246,7 +7253,9 @@ void NGSystemTabSyncChildMasks(UIView *bar, BOOL hide) {
         }
         for (UIView *sub in bar.subviews) {
             const char *cname = class_getName(object_getClass(sub));
-            if (cname && (strstr(cname, "Theseus") != NULL || strstr(cname, "NGSystemTab") != NULL)) continue;
+            if (cname && (strstr(cname, "Theseus") != NULL || strstr(cname, "LGTabBar") != NULL ||
+                          strstr(cname, "LGGlassSurface") != NULL || strstr(cname, "LGSearchGlassButton") != NULL ||
+                          strstr(cname, "NGSystemTab") != NULL)) continue;
             if (NGCustomViewIsPreservedAccessory(sub, bar)) {
                 CALayer *prevMask = objc_getAssociatedObject(sub, &NGCustomChildMaskKey);
                 if (prevMask && sub.layer.mask == prevMask) {
@@ -7403,7 +7412,7 @@ BOOL NGSystemTabIsCustomBar(UIView *bar) {
 static BOOL NGCustomClassNameBlacklisted(const char *cname) {
     if (!cname || !cname[0]) return YES;
     static const char *const kAlwaysBlocked[] = {
-        "Theseus", "NGSystemTab", "_UIBarBackground", "UIVisualEffect",
+        "Theseus", "LGTabBar", "LGGlassSurface", "LGSearchGlassButton", "NGSystemTab", "_UIBarBackground", "UIVisualEffect",
         "TTKFakeTabBar",
         "UIToolbar", "Toolbar", "ToolBar", "ActionBar", "BuyBar", "CartBar",
         "Checkout", "OrderBar", "GoodsBar", "ProductBar", "DetailBar", "ShopBar",
@@ -7527,6 +7536,9 @@ static BOOL NGCustomViewIsChrome(UIView *view) {
     if (!cname) return NO;
     if (strstr(cname, "_UIBarBackground") != NULL ||
         strstr(cname, "Theseus") != NULL ||
+        strstr(cname, "LGTabBar") != NULL ||
+        strstr(cname, "LGGlassSurface") != NULL ||
+        strstr(cname, "LGSearchGlassButton") != NULL ||
         strstr(cname, "NGSystemTab") != NULL ||
         strcasestr(cname, "Shadow") != NULL ||
         strcasestr(cname, "Separator") != NULL ||
@@ -9386,7 +9398,9 @@ static NSInteger NGCustomBarVisualIsDark(UIView *bar, NSArray<UIView *> *control
         for (UIView *sub in cur.subviews) {
             if (sub.hidden || sub.alpha <= 0.3) continue;
             const char *sc = class_getName(object_getClass(sub));
-            if (sc && (strstr(sc, "Theseus") != NULL || strstr(sc, "NGSystemTab") != NULL)) continue;
+            if (sc && (strstr(sc, "Theseus") != NULL || strstr(sc, "LGTabBar") != NULL ||
+                       strstr(sc, "LGGlassSurface") != NULL || strstr(sc, "LGSearchGlassButton") != NULL ||
+                       strstr(sc, "NGSystemTab") != NULL)) continue;
             if (sub.bounds.size.width >= bar.bounds.size.width * 0.80 && bgCandidates.count < 24) {
                 [bgCandidates addObject:sub];
             }

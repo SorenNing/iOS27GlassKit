@@ -9,7 +9,7 @@ extension Bundle {
         guard let path = NGTabResourceBundlePath() else { return nil }
         return Bundle(path: path)
     }()
-    static let hasTabMetalResources = resourceBundle?.url(forResource: "default", withExtension: "metallib") != nil
+    static let hasTabMetalResources = (LGMetalContext.shared != nil)
 }
 
 private let ngIsWeChatHost: Bool = {
@@ -225,8 +225,8 @@ private struct TabData: Equatable {
         isSearch = false
     }
 
-    func makeItem() -> TheseusTabBarItem {
-        var item = TheseusTabBarItem(icon: icon, selectedIcon: selectedIcon, title: title)
+    func makeItem() -> LGTabBarItem {
+        var item = LGTabBarItem(icon: icon, selectedIcon: selectedIcon, title: title)
         item.ngLabel = accessibility
         item.ngBadge = badge
         item.ngBadgeColor = badgeColor
@@ -244,14 +244,14 @@ private struct TabData: Equatable {
 
 @MainActor private final class SystemTabsState {
     weak var native: UIView?
-    let glass = TheseusTabBar(frame: .zero)
+    let glass = LGTabBar(frame: .zero)
     let nativeMask = CALayer()
     private var isDetached = false
     private var fallbackWork: DispatchWorkItem?
     private var activationWork: DispatchWorkItem?
     var data: [TabData] = []
     var mainData: [TabData] = []
-    var searchButton: UIView?
+    var searchButton: LGSearchGlassButton?
     var searchNativeIndex: Int?
     var isDouyinPlusAction = false
     var searchHostFrame: CGRect = .zero
@@ -351,25 +351,15 @@ private struct TabData: Equatable {
     }
 
     private func setMainSelectionPillHidden(_ hidden: Bool) {
-        for child in glass.subviews {
-            if let tv = child as? TheseusView {
-                if tv.isHidden != hidden { tv.isHidden = hidden }
-                if !hidden && tv.alpha < 0.99 { tv.alpha = 1 }
-                return
-            }
-            for grand in child.subviews {
-                if let tv = grand as? TheseusView {
-                    if tv.isHidden != hidden { tv.isHidden = hidden }
-                    if !hidden && tv.alpha < 0.99 { tv.alpha = 1 }
-                    return
-                }
-            }
-        }
+        glass.ngSetSelectionPillHidden(hidden)
     }
 
     private func teardownSearchButton() {
+        glass.ngSetMergedSearchRect(nil)
         if let search = searchButton {
-            NGSystemTabTeardownSearchButton(search)
+            search.onFlexChanged = nil
+            search.onActivate = nil
+            search.removeFromSuperview()
             searchButton = nil
         }
         searchNativeIndex = nil
@@ -384,7 +374,7 @@ private struct TabData: Equatable {
         }
     }
 
-    private func ensureSearchButtonMounted(in parent: UIView) -> UIView {
+    private func ensureSearchButtonMounted(in parent: UIView) -> LGSearchGlassButton {
         if let existing = searchButton {
             if existing.superview !== parent {
                 existing.removeFromSuperview()
@@ -396,7 +386,8 @@ private struct TabData: Equatable {
             }
             return existing
         }
-        let created = NGSystemTabCreateSearchButton { [weak self] in
+        let created = LGSearchGlassButton(frame: .zero)
+        created.onActivate = { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.isDouyinPlusAction {
@@ -411,6 +402,20 @@ private struct TabData: Equatable {
                 }
                 guard let idx = self.searchNativeIndex else { return }
                 _ = self.activate(idx)
+            }
+        }
+        created.onFlexChanged = { [weak self, weak created] localRect, light in
+            MainActor.assumeIsolated {
+                guard let self, let btn = created else { return }
+                let sFrame = btn.frame
+                let gFrame = self.glass.frame
+                let searchInGlass = CGRect(
+                    x: (sFrame.minX - gFrame.minX) + localRect.minX,
+                    y: (sFrame.minY - gFrame.minY) + localRect.minY,
+                    width: localRect.width,
+                    height: localRect.height
+                )
+                self.glass.ngSetMergedSearchRect(searchInGlass, light: light, searchView: btn)
             }
         }
         searchButton = created
@@ -1387,7 +1392,7 @@ private struct TabData: Equatable {
         while cursor < queue.count, cursor < 4096 {
             let view = queue[cursor]
             cursor += 1
-            if let surface = view as? TheseusView {
+            if let surface = view as? LGGlassSurface {
                 surface.continuousUpdate = false
                 surface.pauseRendering()
             }
@@ -1415,7 +1420,7 @@ private struct TabData: Equatable {
             cursor += 1
             view.layer.removeAllAnimations()
             for gesture in view.gestureRecognizers ?? [] { gesture.isEnabled = false }
-            if let surface = view as? TheseusView {
+            if let surface = view as? LGGlassSurface {
                 surface.continuousUpdate = false
                 surface.pauseRendering()
             }
@@ -1527,16 +1532,16 @@ private struct TabData: Equatable {
             unselected = NGSystemTabDouyinTintColor(false, isDark)
         } else if isCustom {
             selectedTint = NGSystemTabPreferredSelectedTint(bar, effectiveStyle, selectedControl)
-            unselected = NGSystemTabPreferredUnselectedTint(bar, effectiveStyle) ?? TheseusTabBar.nativeUnselectedTint
+            unselected = NGSystemTabPreferredUnselectedTint(bar, effectiveStyle) ?? LGTabBar.nativeUnselectedTint
         } else if ngIsWeChatHost {
             selectedTint = bar.traitCollection.userInterfaceStyle == .dark ? .white : .black
-            unselected = ngBarUnselectedTint(bar) ?? TheseusTabBar.nativeUnselectedTint
+            unselected = ngBarUnselectedTint(bar) ?? LGTabBar.nativeUnselectedTint
         } else if NGSystemTabIsQQHost() {
             selectedTint = NGSystemTabPreferredSelectedTint(bar, effectiveStyle, selectedControl)
-            unselected = NGSystemTabPreferredUnselectedTint(bar, effectiveStyle) ?? TheseusTabBar.nativeUnselectedTint
+            unselected = NGSystemTabPreferredUnselectedTint(bar, effectiveStyle) ?? LGTabBar.nativeUnselectedTint
         } else {
             selectedTint = bar.tintColor
-            unselected = ngBarUnselectedTint(bar) ?? TheseusTabBar.nativeUnselectedTint
+            unselected = ngBarUnselectedTint(bar) ?? LGTabBar.nativeUnselectedTint
         }
         if glass.selectedTintColor != selectedTint { glass.selectedTintColor = selectedTint }
         if glass.unselectedTintColor != unselected { glass.unselectedTintColor = unselected }
@@ -1584,20 +1589,16 @@ private struct TabData: Equatable {
         if douyinPlusActive, let sFrame = searchFrame {
             let btn = ensureSearchButtonMounted(in: hostParent)
             let plusIcon = NGSystemTabDouyinPlusIcon(bar)
-            NGSystemTabConfigureSearchButton(
-                btn,
-                plusIcon,
-                plusIcon,
-                nil,
-                "拍摄",
-                nil,
-                nil,
-                selectedTint,
-                selectedTint,
-                false,
-                true,
-                isDark,
-                effectiveStyle
+            btn.configure(
+                icon: plusIcon,
+                selectedIcon: plusIcon,
+                accessibility: "拍摄",
+                badge: nil,
+                badgeColor: nil,
+                selectedTint: selectedTint,
+                unselectedTint: selectedTint,
+                isSelected: false,
+                isEnabled: true
             )
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -1610,23 +1611,21 @@ private struct TabData: Equatable {
                 btn.alpha = glass.alpha
                 btn.isUserInteractionEnabled = glass.isUserInteractionEnabled
             }
+            let baseInGlass = CGRect(x: sFrame.minX - frame.minX, y: sFrame.minY - frame.minY, width: sFrame.width, height: sFrame.height)
+            glass.ngSetMergedSearchRect(btn.currentDeformedRect(restingFrame: baseInGlass), light: nil, searchView: btn)
             CATransaction.commit()
         } else if let searchTab, let sFrame = searchFrame, !sFrame.isEmpty {
             let btn = ensureSearchButtonMounted(in: hostParent)
-            NGSystemTabConfigureSearchButton(
-                btn,
-                searchTab.icon,
-                searchTab.selectedIcon,
-                searchTab.title,
-                searchTab.accessibility,
-                searchTab.badge,
-                searchTab.badgeColor,
-                selectedTint,
-                unselected,
-                searchSelected,
-                searchTab.enabled,
-                isDark,
-                effectiveStyle
+            btn.configure(
+                icon: searchTab.icon,
+                selectedIcon: searchTab.selectedIcon,
+                accessibility: searchTab.accessibility,
+                badge: searchTab.badge,
+                badgeColor: searchTab.badgeColor,
+                selectedTint: selectedTint,
+                unselectedTint: unselected,
+                isSelected: searchSelected,
+                isEnabled: searchTab.enabled
             )
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -1639,6 +1638,8 @@ private struct TabData: Equatable {
                 btn.alpha = glass.alpha
                 btn.isUserInteractionEnabled = glass.isUserInteractionEnabled
             }
+            let baseInGlass = CGRect(x: sFrame.minX - frame.minX, y: sFrame.minY - frame.minY, width: sFrame.width, height: sFrame.height)
+            glass.ngSetMergedSearchRect(btn.currentDeformedRect(restingFrame: baseInGlass), light: nil, searchView: btn)
             CATransaction.commit()
         }
 
@@ -1892,7 +1893,7 @@ private struct TabData: Equatable {
             let (view, depth) = queue[cursor]
             cursor += 1
             guard (view is UIWindow || view.window != nil), !view.isHidden, !view.layer.isHidden, view.alpha > 0.01,
-                  !(view is TheseusTabBar) else { continue }
+                  !(view is LGTabBar) else { continue }
             if let bar = view as? UITabBar {
                 update(bar)
                 continue
