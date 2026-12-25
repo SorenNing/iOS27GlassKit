@@ -31,7 +31,16 @@ static const char *kLNCAColorMatrixEncoding = "{CAColorMatrix=ffffffffffffffffff
 
 static char kLNGlassLayerKey;
 static char kLNMaterialHiddenKey;
+static char kLNPlatterGlassKey;
+static char kLNPlatterWantsHiddenKey;
 static char kLNShadeKey;
+
+static IMP gOrigMatSetHidden = NULL;
+static IMP gOrigMatSetAlpha = NULL;
+static IMP gOrigMatSetFrame = NULL;
+static IMP gOrigMatSetBounds = NULL;
+static IMP gOrigMatSetCenter = NULL;
+static IMP gOrigMatSetTransform = NULL;
 static char kLNShadeDimAlphaKey;
 static char kLNQuickOverlayHiddenKey;
 static char kLNLegibilityOrigKey;
@@ -304,6 +313,7 @@ static NSDictionary<NSString *, id<CAAction>> *LNNoActions(void) {
 // MARK: - LNCompositorGlassLayer (Pure 100% @glass-hq/liquid-glass Zero-IPC 120Hz Backboardd Layer)
 
 @interface LNCompositorGlassLayer : CALayer
+@property (nonatomic, weak) UIView *hostView;
 @property (nonatomic, strong) CALayer *backdropLayer;
 @property (nonatomic, copy) NSString *groupName;
 @property (nonatomic, assign) CGSize lastSize;
@@ -849,21 +859,78 @@ static UIView *LNFindMaterialView(UIView *view) {
     return LNFindMaterialInSubtree(view, 0);
 }
 
-static void LNHideLegacyMaterialChrome(UIView *material, BOOL hide) {
-    if (!material) return;
-    if (hide) {
-        if (material.hidden && material.alpha <= 0.001) return;
-    } else {
-        NSNumber *prev = objc_getAssociatedObject(material, &kLNMaterialHiddenKey);
-        if (!prev || ![prev boolValue]) return;
-    }
-    objc_setAssociatedObject(material, &kLNMaterialHiddenKey, @(hide), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+static void LNSyncPlatterGlassFromMaterial(UIView *material, LNCompositorGlassLayer *glass) {
+    if (!material || !glass) return;
+    NSNumber *wantsObj = objc_getAssociatedObject(material, &kLNPlatterWantsHiddenKey);
+    const BOOL wantsHidden = wantsObj ? [wantsObj boolValue] : NO;
+    const float targetOpacity = (float)fmin(1.0, fmax(0.0, material.alpha));
 
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    material.hidden = hide;
-    material.alpha = hide ? 0.0 : 1.0;
+    if (glass.hidden != wantsHidden) {
+        glass.hidden = wantsHidden;
+    }
+    if (fabsf(glass.opacity - targetOpacity) > 0.004f) {
+        glass.opacity = targetOpacity;
+    }
+    UIView *host = glass.hostView;
+    if (host && host.window && [material isDescendantOfView:host]) {
+        CGRect converted = [host convertRect:material.bounds fromView:material];
+        if (converted.size.width >= 12.0 && converted.size.height >= 12.0 &&
+            isfinite(converted.origin.x) && isfinite(converted.origin.y) &&
+            isfinite(converted.size.width) && isfinite(converted.size.height)) {
+            if (!CGRectEqualToRect(glass.frame, converted)) {
+                const BOOL hostClipped = (host.clipsToBounds || host.layer.masksToBounds);
+                const CGFloat scale = (host.window.screen.scale >= 1.0) ? host.window.screen.scale : 3.0;
+                const BOOL isCapsule = glass.lastCompact || glass.lastPasscode;
+                [glass updateWithBounds:converted
+                           cornerRadius:glass.lastRadius
+                              isCapsule:isCapsule
+                                 isDark:glass.lastDark
+                              isCompact:glass.lastCompact
+                             isPasscode:glass.lastPasscode
+                            hostClipped:hostClipped
+                            screenScale:scale];
+            }
+        }
+    }
     [CATransaction commit];
+}
+
+static void LNHideLegacyMaterialChrome(UIView *material, BOOL hide) {
+    if (!material) return;
+    if (hide) {
+        if (!objc_getAssociatedObject(material, &kLNPlatterWantsHiddenKey)) {
+            objc_setAssociatedObject(material, &kLNPlatterWantsHiddenKey, @(material.hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        objc_setAssociatedObject(material, &kLNMaterialHiddenKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (!material.hidden) {
+            [CATransaction begin];
+            [CATransaction setDisableActions:YES];
+            if (gOrigMatSetHidden) {
+                ((void (*)(id, SEL, BOOL))gOrigMatSetHidden)(material, @selector(setHidden:), YES);
+            } else {
+                material.hidden = YES;
+            }
+            [CATransaction commit];
+        }
+    } else {
+        NSNumber *prev = objc_getAssociatedObject(material, &kLNMaterialHiddenKey);
+        if (!prev || ![prev boolValue]) return;
+        NSNumber *wantsObj = objc_getAssociatedObject(material, &kLNPlatterWantsHiddenKey);
+        BOOL restoreHidden = wantsObj ? [wantsObj boolValue] : NO;
+        objc_setAssociatedObject(material, &kLNPlatterGlassKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(material, &kLNPlatterWantsHiddenKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(material, &kLNMaterialHiddenKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        if (gOrigMatSetHidden) {
+            ((void (*)(id, SEL, BOOL))gOrigMatSetHidden)(material, @selector(setHidden:), restoreHidden);
+        } else {
+            material.hidden = restoreHidden;
+        }
+        [CATransaction commit];
+    }
 }
 
 static void LNSyncQuickActionSublayers(UIView *button, BOOL hide) {
@@ -910,18 +977,23 @@ static LNCompositorGlassLayer *LNAttachGlassToHost(UIView *host,
     LNCompositorGlassLayer *glass = objc_getAssociatedObject(host, &kLNGlassLayerKey);
     if (!glass) {
         glass = [[LNCompositorGlassLayer alloc] init];
+        glass.zPosition = -1.0;
         objc_setAssociatedObject(host, &kLNGlassLayerKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [LNTrackedHosts() addObject:host];
     }
+    glass.hostView = host;
 
+    // Never call removeFromSuperlayer when already attached to host.layer:
+    // detaching a CABackdropLayer destroys its QuartzCore compositor surface for 1 frame (flicker).
     if (glass.superlayer != host.layer) {
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
         [host.layer insertSublayer:glass atIndex:0];
-    } else if (host.layer.sublayers.firstObject != glass) {
-        [glass removeFromSuperlayer];
-        [host.layer insertSublayer:glass atIndex:0];
+        [CATransaction commit];
     }
 
     if (material) {
+        objc_setAssociatedObject(material, &kLNPlatterGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         LNHideLegacyMaterialChrome(material, YES);
     }
 
@@ -936,6 +1008,9 @@ static LNCompositorGlassLayer *LNAttachGlassToHost(UIView *host,
                  isPasscode:isPasscode
                 hostClipped:hostClipped
                 screenScale:screenScale];
+    if (material) {
+        LNSyncPlatterGlassFromMaterial(material, glass);
+    }
     return glass;
 }
 
@@ -1379,9 +1454,58 @@ static void LNBannerActions(id self, SEL _cmd, id transitionContext) {
     }
 }
 
+static void LNMatSetHidden(UIView *self, SEL _cmd, BOOL hidden) {
+    LNCompositorGlassLayer *glass = objc_getAssociatedObject(self, &kLNPlatterGlassKey);
+    if (glass) {
+        objc_setAssociatedObject(self, &kLNPlatterWantsHiddenKey, @(hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (gOrigMatSetHidden) ((void (*)(id, SEL, BOOL))gOrigMatSetHidden)(self, _cmd, YES);
+        LNSyncPlatterGlassFromMaterial(self, glass);
+        return;
+    }
+    if (gOrigMatSetHidden) ((void (*)(id, SEL, BOOL))gOrigMatSetHidden)(self, _cmd, hidden);
+}
+
+static void LNMatSetAlpha(UIView *self, SEL _cmd, CGFloat alpha) {
+    if (gOrigMatSetAlpha) ((void (*)(id, SEL, CGFloat))gOrigMatSetAlpha)(self, _cmd, alpha);
+    LNCompositorGlassLayer *glass = objc_getAssociatedObject(self, &kLNPlatterGlassKey);
+    if (glass) LNSyncPlatterGlassFromMaterial(self, glass);
+}
+
+static void LNMatSetFrame(UIView *self, SEL _cmd, CGRect frame) {
+    if (gOrigMatSetFrame) ((void (*)(id, SEL, CGRect))gOrigMatSetFrame)(self, _cmd, frame);
+    LNCompositorGlassLayer *glass = objc_getAssociatedObject(self, &kLNPlatterGlassKey);
+    if (glass) LNSyncPlatterGlassFromMaterial(self, glass);
+}
+
+static void LNMatSetBounds(UIView *self, SEL _cmd, CGRect bounds) {
+    if (gOrigMatSetBounds) ((void (*)(id, SEL, CGRect))gOrigMatSetBounds)(self, _cmd, bounds);
+    LNCompositorGlassLayer *glass = objc_getAssociatedObject(self, &kLNPlatterGlassKey);
+    if (glass) LNSyncPlatterGlassFromMaterial(self, glass);
+}
+
+static void LNMatSetCenter(UIView *self, SEL _cmd, CGPoint center) {
+    if (gOrigMatSetCenter) ((void (*)(id, SEL, CGPoint))gOrigMatSetCenter)(self, _cmd, center);
+    LNCompositorGlassLayer *glass = objc_getAssociatedObject(self, &kLNPlatterGlassKey);
+    if (glass) LNSyncPlatterGlassFromMaterial(self, glass);
+}
+
+static void LNMatSetTransform(UIView *self, SEL _cmd, CGAffineTransform transform) {
+    if (gOrigMatSetTransform) ((void (*)(id, SEL, CGAffineTransform))gOrigMatSetTransform)(self, _cmd, transform);
+    LNCompositorGlassLayer *glass = objc_getAssociatedObject(self, &kLNPlatterGlassKey);
+    if (glass) LNSyncPlatterGlassFromMaterial(self, glass);
+}
+
 // MARK: - Hook Installer & Window Scanner
 
 static void LNInstallAllHooks(void) {
+    Class matCls = LNMaterialViewClass();
+    LNSwizzleMethod(matCls, @selector(setHidden:), (IMP)LNMatSetHidden, &gOrigMatSetHidden);
+    LNSwizzleMethod(matCls, @selector(setAlpha:), (IMP)LNMatSetAlpha, &gOrigMatSetAlpha);
+    LNSwizzleMethod(matCls, @selector(setFrame:), (IMP)LNMatSetFrame, &gOrigMatSetFrame);
+    LNSwizzleMethod(matCls, @selector(setBounds:), (IMP)LNMatSetBounds, &gOrigMatSetBounds);
+    LNSwizzleMethod(matCls, @selector(setCenter:), (IMP)LNMatSetCenter, &gOrigMatSetCenter);
+    LNSwizzleMethod(matCls, @selector(setTransform:), (IMP)LNMatSetTransform, &gOrigMatSetTransform);
+
     Class shortLook = NSClassFromString(@"NCNotificationShortLookView");
     LNSwizzleMethod(shortLook, @selector(layoutSubviews), (IMP)LNShortLookLayout, &gOrigShortLookLayout);
     LNSwizzleMethod(shortLook, @selector(didMoveToWindow), (IMP)LNShortLookWindow, &gOrigShortLookWindow);

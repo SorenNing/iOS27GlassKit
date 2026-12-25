@@ -526,6 +526,22 @@ private func lgSwizzle(_ cls: AnyClass, _ orig: Selector, _ repl: Selector) {
     }
 }
 
+private func lgHookVoidMethod(_ cls: AnyClass, _ sel: Selector, after: @escaping (AnyObject) -> Void) {
+    guard let method = class_getInstanceMethod(cls, sel) else { return }
+    let origIMP = method_getImplementation(method)
+    typealias OrigFn = @convention(c) (AnyObject, Selector) -> Void
+    let orig = unsafeBitCast(origIMP, to: OrigFn.self)
+    let block: @convention(block) (AnyObject) -> Void = { obj in
+        orig(obj, sel)
+        after(obj)
+    }
+    let newIMP = imp_implementationWithBlock(block)
+    let types = method_getTypeEncoding(method)
+    if !class_addMethod(cls, sel, newIMP, types) {
+        method_setImplementation(method, newIMP)
+    }
+}
+
 @objc(LGControlsBootstrap)
 final class LGControlsBootstrap: NSObject {
     private static var didInstall = false
@@ -544,62 +560,62 @@ final class LGControlsBootstrap: NSObject {
 
         // Exact UIKit context menu dismissal start hook (drives 1:1 morph.ts close animation on the real menu container!)
         if let ctxUICls = NSClassFromString("_UIContextMenuUIController") {
-            let sel = NSSelectorFromString("dismissalTransitionWillBegin")
-            if let method = class_getInstanceMethod(ctxUICls, sel) {
-                let origIMP = method_getImplementation(method)
-                typealias OrigFn = @convention(c) (AnyObject, Selector) -> Void
-                let orig = unsafeBitCast(origIMP, to: OrigFn.self)
-                let block: @convention(block) (AnyObject) -> Void = { obj in
-                    orig(obj, sel)
-                    if Thread.isMainThread {
-                        Self.triggerContextMenuCloseMorph(controller: obj)
-                    }
+            lgHookVoidMethod(ctxUICls, NSSelectorFromString("dismissalTransitionWillBegin")) { obj in
+                if Thread.isMainThread {
+                    Self.triggerContextMenuCloseMorph(controller: obj)
                 }
-                method_setImplementation(method, imp_implementationWithBlock(block))
             }
         }
 
         // M07 Alert separator polish: soften harsh stock divider bars inside liquid glass alerts
         if let sepCls = NSClassFromString("_UIInterfaceActionVibrantSeparatorView") {
-            let sel = #selector(UIView.layoutSubviews)
-            if let method = class_getInstanceMethod(sepCls, sel) {
-                let origIMP = method_getImplementation(method)
-                typealias OrigFn = @convention(c) (AnyObject, Selector) -> Void
-                let orig = unsafeBitCast(origIMP, to: OrigFn.self)
-                let block: @convention(block) (AnyObject) -> Void = { obj in
-                    orig(obj, sel)
-                    if let v = obj as? UIView {
-                        var cur = v.superview
-                        var steps = 0
-                        while let p = cur, steps < 8 {
-                            if p.subviews.contains(where: { $0 is LGLiquidAlertGlassHost }) {
-                                v.alpha = 0.22
-                                break
-                            }
-                            cur = p.superview
-                            steps += 1
+            lgHookVoidMethod(sepCls, #selector(UIView.layoutSubviews)) { obj in
+                if let v = obj as? UIView {
+                    var cur = v.superview
+                    var steps = 0
+                    while let p = cur, steps < 8 {
+                        if p.subviews.contains(where: { $0 is LGLiquidAlertGlassHost }) {
+                            v.alpha = 0.22
+                            break
                         }
+                        cur = p.superview
+                        steps += 1
                     }
                 }
-                method_setImplementation(method, imp_implementationWithBlock(block))
             }
         }
 
-        // M07 Popover liquid glass backing (`_UIPopoverView`)
+        // M07 Popover liquid glass backing (`_UIPopoverView` layoutSubviews + didMoveToWindow, sync zero-flash)
         if let popCls = NSClassFromString("_UIPopoverView") {
-            let sel = #selector(UIView.layoutSubviews)
-            if let method = class_getInstanceMethod(popCls, sel) {
-                let origIMP = method_getImplementation(method)
-                typealias OrigFn = @convention(c) (AnyObject, Selector) -> Void
-                let orig = unsafeBitCast(origIMP, to: OrigFn.self)
-                let block: @convention(block) (AnyObject) -> Void = { obj in
-                    orig(obj, sel)
+            for sel in [#selector(UIView.layoutSubviews), #selector(UIView.didMoveToWindow)] {
+                lgHookVoidMethod(popCls, sel) { obj in
                     guard Thread.isMainThread, let pop = obj as? UIView else { return }
-                    Task { @MainActor in
-                        Self.syncPopoverGlass(popoverView: pop)
+                    _ = pop.perform(#selector(UIView.i27lg_syncPopoverGlass))
+                }
+            }
+        }
+
+        // M07 Suppress muddy stock `_UIDimmingKnockoutBackdropView` / `_UICutoutShadowView` when hosted alongside our liquid glass
+        for clsName in ["_UIDimmingKnockoutBackdropView", "_UICutoutShadowView"] {
+            if let cls = NSClassFromString(clsName) {
+                lgHookVoidMethod(cls, #selector(UIView.layoutSubviews)) { obj in
+                    guard Thread.isMainThread, let v = obj as? UIView else { return }
+                    var cur = v.superview
+                    var steps = 0
+                    while let p = cur, steps < 4 {
+                        let hasGlass = p.subviews.contains { sub in
+                            if sub is LGLiquidAlertGlassHost || sub is LGGlassSurface { return true }
+                            let cn = NSStringFromClass(type(of: sub))
+                            return cn.contains("L3GlassPlatterView") || cn.contains("I27EMMenuGlassPlatterView")
+                        }
+                        if hasGlass {
+                            if v.alpha > 0.001 { v.alpha = 0.0 }
+                            break
+                        }
+                        cur = p.superview
+                        steps += 1
                     }
                 }
-                method_setImplementation(method, imp_implementationWithBlock(block))
             }
         }
 
@@ -616,61 +632,7 @@ final class LGControlsBootstrap: NSObject {
         lgSwizzle(UISegmentedControl.self, NSSelectorFromString("setSelectedSegmentIndex:"), #selector(UISegmentedControl.i27lg_setSelectedSegmentIndex(_:)))
     }
 
-    private static var popoverGlassKey: UInt8 = 0
-
-    @MainActor
-    private static func syncPopoverGlass(popoverView: UIView) {
-        guard LGBackboardUIBridge.shared.isAvailable,
-              popoverView.window != nil,
-              !popoverView.isHidden,
-              popoverView.bounds.width >= 60,
-              popoverView.bounds.height >= 44 else {
-            return
-        }
-        // Only style standard content popovers that do not already carry a dedicated glass platter
-        if popoverView.subviews.contains(where: { $0 is LGLiquidAlertGlassHost || $0 is LGGlassSurface }) {
-            if let existing = objc_getAssociatedObject(popoverView, &popoverGlassKey) as? LGGlassSurface {
-                existing.frame = popoverView.bounds
-                existing.renderFrame(forceCapture: false)
-            }
-            return
-        }
-        // Locate content frame (excluding arrow) if `_contentView` exists
-        var targetRect = popoverView.bounds
-        let contentSel = NSSelectorFromString("contentView")
-        if popoverView.responds(to: contentSel),
-           let cv = popoverView.perform(contentSel)?.takeUnretainedValue() as? UIView,
-           !cv.bounds.isEmpty {
-            let converted = popoverView.convert(cv.bounds, from: cv)
-            if converted.width >= 44 && converted.height >= 44 {
-                targetRect = converted
-            }
-        }
-
-        for sub in popoverView.subviews {
-            let cname = NSStringFromClass(type(of: sub))
-            if cname.contains("PopoverStandardChromeView") || cname.contains("PopoverShapeLayerChromeView") {
-                sub.alpha = 0.0
-            }
-        }
-
-        let surface: LGGlassSurface
-        if let existing = objc_getAssociatedObject(popoverView, &popoverGlassKey) as? LGGlassSurface {
-            surface = existing
-        } else {
-            surface = LGGlassSurface(frame: targetRect)
-            surface.cornerRadiusValue = 22.0
-            surface.autoLiveBackdrop = false
-            surface.captureLowerWindows = true
-            surface.alpha = 1.0
-            popoverView.insertSubview(surface, at: 0)
-            objc_setAssociatedObject(popoverView, &popoverGlassKey, surface, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-        }
-        surface.frame = targetRect
-        surface.cornerRadiusValue = 22.0
-        popoverView.sendSubviewToBack(surface)
-        surface.renderFrame(forceCapture: false)
-    }
+    fileprivate static var popoverGlassKey: UInt8 = 0
 
     private static func triggerContextMenuCloseMorph(controller: AnyObject) {
         let menuSel = NSSelectorFromString("menuView")
@@ -691,6 +653,62 @@ final class LGControlsBootstrap: NSObject {
                 for sub in subs { stack.append(sub) }
             }
         }
+    }
+}
+
+private extension UIView {
+    @objc func i27lg_syncPopoverGlass() {
+        guard LGBackboardUIBridge.shared.isAvailable,
+              window != nil,
+              !isHidden,
+              bounds.width >= 60,
+              bounds.height >= 44 else {
+            return
+        }
+        let existing = objc_getAssociatedObject(self, &LGControlsBootstrap.popoverGlassKey) as? LGGlassSurface
+        // Skip popovers that already carry a dedicated alert/menu glass host created by another module
+        if subviews.contains(where: { $0 is LGLiquidAlertGlassHost || ($0 is LGGlassSurface && $0 !== existing) }) {
+            return
+        }
+        // Locate content frame (excluding arrow) if `contentView` exists
+        var targetRect = bounds
+        let contentSel = NSSelectorFromString("contentView")
+        if responds(to: contentSel),
+           let cv = perform(contentSel)?.takeUnretainedValue() as? UIView,
+           !cv.bounds.isEmpty {
+            let converted = convert(cv.bounds, from: cv)
+            if converted.width >= 44 && converted.height >= 44 {
+                targetRect = converted
+            }
+        }
+
+        for sub in subviews {
+            let cname = NSStringFromClass(type(of: sub))
+            if cname.contains("PopoverStandardChromeView") || cname.contains("PopoverShapeLayerChromeView") {
+                if sub.alpha > 0.001 { sub.alpha = 0.0 }
+            }
+        }
+
+        let surface: LGGlassSurface
+        if let existing {
+            surface = existing
+        } else {
+            surface = LGGlassSurface(frame: targetRect)
+            surface.cornerRadiusValue = 22.0
+            surface.autoLiveBackdrop = false
+            surface.captureLowerWindows = true
+            surface.alpha = 1.0
+            insertSubview(surface, at: 0)
+            objc_setAssociatedObject(self, &LGControlsBootstrap.popoverGlassKey, surface, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        if surface.frame != targetRect {
+            surface.frame = targetRect
+        }
+        surface.cornerRadiusValue = 22.0
+        if subviews.first !== surface {
+            sendSubviewToBack(surface)
+        }
+        surface.renderFrame(forceCapture: false)
     }
 }
 
