@@ -281,7 +281,7 @@ final class LGGlassSurface: UIView {
     }
 
     // MARK: - Native Backboardd Layers (Primary Zero-Copy 120Hz Path — 100% Pure Upstream Shader, Zero Fake Shadow)
-    private static let nativeBackboardPadPt: CGFloat = 10.0 // Exact match to LN_UI_GLASS_PAD_PT
+    private static let nativeBackboardPadPt: CGFloat = 15.0 // Exact upstream recipe.ts outset(regular) = ceil(4*1.7 + 8) = 15pt
     private struct NativeGlassUnit {
         let backdropLayer: CALayer
         let groupName: String

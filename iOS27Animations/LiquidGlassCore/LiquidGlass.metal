@@ -472,9 +472,7 @@ fragment float4 lgBackboardGlassFragment(LGVertexOut in [[stage_in]],
   float4 result = float4(0.0f);
   if (covered < 1.0f && u.recipe[LG_SHADOW_OPACITY] > 0.0f) {
     float d = lgField(p - float2(0.0f, u.recipe[LG_SHADOW_OFFSET]), u).x;
-    float edgeDist = min(min(p.x, u.fragmentTransform.x - p.x), min(p.y, u.fragmentTransform.y - p.y));
-    float edgeFade = smoothstep(0.0f, 3.0f, edgeDist);
-    float a = lgFalloff(d / max(u.recipe[LG_SHADOW_RADIUS], 1e-4f)) * u.recipe[LG_SHADOW_OPACITY] * edgeFade;
+    float a = lgFalloff(d / max(u.recipe[LG_SHADOW_RADIUS], 1e-4f)) * u.recipe[LG_SHADOW_OPACITY];
     result = float4(float3(u.recipe[LG_SHADOW_RED], u.recipe[LG_SHADOW_GREEN], u.recipe[LG_SHADOW_BLUE]), 1.0f)
            * (u.recipe[LG_SHADOW_ALPHA] * a);
   }

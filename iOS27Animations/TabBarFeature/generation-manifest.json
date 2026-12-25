@@ -596,7 +596,7 @@
     "compiler": "tools/prepare_resources.py",
     "install_relative": "Library/Application Support/iOS27Animations/TabBarResources.bundle",
     "shader": "LiquidGlassCore/LiquidGlass.metal",
-    "shader_sha256": "a7ea93e58749ecaf4b23648eb88bd743909724d14c536ec1b5490d3c862e554a",
+    "shader_sha256": "9903f4e4027f7559150d47d35ff1aa7143cb21e7872c930bf8ada378a2e94cdf",
     "version": "1.0.25"
   },
   "schema": 2,
