@@ -184,8 +184,6 @@ static void CG27ApplySliderTint(UIView *view) {
         NSError *lgError = nil;
         if (!I27LGPublishSavedPreference(&lgError))
             NSLog(@"[iOS27LiquidGlass] Settings publish failed: %@:%ld", lgError.domain, (long)lgError.code);
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-            CFSTR("com.ning.liquidnotification/changed"), NULL, NULL, YES);
         return;
     }
 }

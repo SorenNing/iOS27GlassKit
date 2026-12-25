@@ -13,7 +13,7 @@ struct ScopedLock {
     ~ScopedLock() { os_unfair_lock_unlock(lock); }
 };
 
-static constexpr uint32_t kMipCacheSlots = 64;
+static constexpr uint32_t kMipCacheSlots = 24;
 static constexpr NSUInteger kMaxPyramidDim = 1024;
 static constexpr NSUInteger kMaxPyramidLevels = 7;
 static constexpr MTLPixelFormat kPyramidFormat = MTLPixelFormatBGRA8Unorm;
@@ -149,19 +149,26 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     const NSUInteger w = reqW < 16u ? 16u : (reqW > kMaxPyramidDim ? kMaxPyramidDim : reqW);
     const NSUInteger h = reqH < 16u ? 16u : (reqH > kMaxPyramidDim ? kMaxPyramidDim : reqH);
     const uint64_t tick = ++gMipUseTick;
-    int lruIdx = -1;
+    int fallbackMatch = -1;
+    uint32_t lruIdx = 0;
     uint64_t lruTick = UINT64_MAX;
     for (uint32_t i = 0; i < kMipCacheSlots; ++i) {
-        if (gMipCache[i].lastCmdKey == cmdKey) continue; // NEVER alias a texture already in-flight on this commandBuffer!
         if (gMipCache[i].tex && gMipCache[i].w == w && gMipCache[i].h == h) {
-            gMipCache[i].lastUse = tick;
-            gMipCache[i].lastCmdKey = cmdKey;
-            return gMipCache[i].tex;
+            if (gMipCache[i].lastCmdKey != cmdKey) {
+                gMipCache[i].lastUse = tick;
+                gMipCache[i].lastCmdKey = cmdKey;
+                return gMipCache[i].tex;
+            }
+            if (fallbackMatch < 0) fallbackMatch = (int)i;
         }
-        if (gMipCache[i].lastUse < lruTick) {
+        if (gMipCache[i].lastCmdKey != cmdKey && gMipCache[i].lastUse < lruTick) {
             lruTick = gMipCache[i].lastUse;
-            lruIdx = (int)i;
+            lruIdx = i;
         }
+    }
+    if (lruTick == UINT64_MAX && fallbackMatch >= 0) {
+        gMipCache[fallbackMatch].lastUse = tick;
+        return gMipCache[fallbackMatch].tex;
     }
     const NSUInteger maxDim = w > h ? w : h;
     NSUInteger levels = 1;
@@ -174,7 +181,7 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     desc.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
     desc.storageMode = MTLStorageModePrivate;
     id<MTLTexture> tex = [device newTextureWithDescriptor:desc];
-    if (tex && lruIdx >= 0) {
+    if (tex) {
         gMipCache[lruIdx].tex = tex;
         gMipCache[lruIdx].w = w;
         gMipCache[lruIdx].h = h;
@@ -200,20 +207,7 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
     const float fullH = fmaxf((req->fullHeightPx > 0.5f ? req->fullHeightPx : req->heightPx) / scale, viewH);
     const float clipOffX = req->clipOffsetX / scale;
     const float clipOffY = req->clipOffsetY / scale;
-    const float maxInset = fmaxf(0.0f, fminf(fullW, fullH) * 0.5f - 2.0f);
-    const float inset = (req->insetPt > 0.0f) ? fminf(req->insetPt, maxInset) : 0.0f;
-    const float shapeW = fmaxf(fullW - 2.0f * inset, 2.0f);
-    const float shapeH = fmaxf(fullH - 2.0f * inset, 2.0f);
-    float side = fminf(shapeW, shapeH);
-    const int multiCount = (req->shapeCount >= 2 && req->shapeCount <= 3) ? req->shapeCount : 0;
-    if (multiCount >= 2) {
-        float minShapeSide = side;
-        for (int i = 0; i < multiCount; ++i) {
-            float s = 2.0f * fminf(fmaxf(req->shapes[i][2], 1.0f), fmaxf(req->shapes[i][3], 1.0f));
-            if (s < minShapeSide) minShapeSide = s;
-        }
-        side = fmaxf(minShapeSide, 2.0f);
-    }
+    const float side = fminf(fullW, fullH);
     const bool dark = req->isDark;
 
     // Base `none` defaults from recipe.ts
@@ -306,8 +300,8 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
         r[LG_RING_OPACITY] = 0.06f;
         r[LG_RING_MASK] = 1.0f;
 
-        // Exact upstream recipe.ts shadow when sufficient outer padding is available (no hard clip)
-        r[LG_SHADOW_OPACITY] = (inset >= 5.0f) ? Lerp(0.04f, dark ? 0.6f : 0.4f, large) : 0.0f;
+        // Drop shadow outside CABackdropLayer bounds is rendered by the host UIView layer.shadowPath
+        r[LG_SHADOW_OPACITY] = 0.0f;
         r[LG_SHADOW_RADIUS] = Lerp(4.0f, 24.0f, large);
         r[LG_SHADOW_ALPHA] = 0.3f;
 
@@ -345,13 +339,6 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
         r[LG_HIGHLIGHT_LIFT] = 0.2f;
     }
 
-    // Subtle press highlight feedback (passcode / quick actions only; 0.0 = 100% unmodified upstream)
-    if (req->highlightBoost > 0.001f) {
-        const float boost = Clamp01(req->highlightBoost);
-        r[LG_FACE_VEIL] = Clamp01(r[LG_FACE_VEIL] + 0.14f * boost);
-        r[LG_HIGHLIGHT] = 1.0f + 0.35f * boost;
-    }
-
     // Exact `toneMatrix(white, black, saturation, veil)`
     const float luma[3] = { 0.2126f, 0.7152f, 0.0722f };
     auto fillTone = [&](simd_float4 out[3], float white, float black, float sat, float veil) {
@@ -380,189 +367,24 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
 
     u->density = fmaxf(0.05f, (float)activePyrW / viewW);
     u->pixel = pixel;
-    u->melt = (multiCount >= 2) ? (req->meltPt > 0.1f ? req->meltPt : 6.0f) : 0.0f;
+    u->melt = 0.0f;
     u->soft = 0.0f;
+    u->count = 1;
     u->hasContent = 0;
     u->tintOut = dark ? 0 : 1;
 
-    if (multiCount >= 2) {
-        u->count = multiCount;
-        for (int i = 0; i < multiCount; ++i) {
-            const float hw = fmaxf(req->shapes[i][2], 1.0f);
-            const float hh = fmaxf(req->shapes[i][3], 1.0f);
-            const float cx = req->shapes[i][0] - clipOffX;
-            const float cy = req->shapes[i][1] - clipOffY;
-            const float maxRad = fminf(hw, hh);
-            const float rad = (req->shapeRadii[i] < 0.0f)
-                ? maxRad : fminf(fmaxf(req->shapeRadii[i], 0.0f), maxRad);
-            u->shapes[i] = simd_make_float4(cx, cy, hw, hh);
-            u->radii[i] = simd_make_float4(rad, rad, rad, rad);
-        }
-    } else {
-        u->count = 1;
-        const float hw = shapeW * 0.5f;
-        const float hh = shapeH * 0.5f;
-        const float cx = fullW * 0.5f - clipOffX;
-        const float cy = fullH * 0.5f - clipOffY;
-        const float maxRad = fminf(hw, hh);
-        const float rad = (req->cornerRadiusPt < 0.0f) ? maxRad : fminf(fmaxf(req->cornerRadiusPt, 0.0f), maxRad);
+    const float hw = fullW * 0.5f;
+    const float hh = fullH * 0.5f;
+    const float cx = hw - clipOffX;
+    const float cy = hh - clipOffY;
+    const float maxRad = fminf(hw, hh);
+    const float rad = (req->cornerRadiusPt < 0.0f) ? maxRad : fminf(fmaxf(req->cornerRadiusPt, 0.0f), maxRad);
 
-        u->shapes[0] = simd_make_float4(cx, cy, hw, hh);
-        u->radii[0] = simd_make_float4(rad, rad, rad, rad);
-    }
-}
-
-static void UnpackLensPairQ8(double packedVal, float biasPt, float *outA, float *outB) {
-    int32_t packed = (int32_t)llround(packedVal);
-    if (packed <= 0) {
-        *outA = 0.0f;
-        *outB = 0.0f;
-        return;
-    }
-    int32_t qa = ((packed >> 12) & 0xFFF) - 2048;
-    int32_t qb = (packed & 0xFFF) - 2048;
-    *outA = ((float)qa) * 0.125f + biasPt;
-    *outB = ((float)qb) * 0.125f + biasPt;
+    u->shapes[0] = simd_make_float4(cx, cy, hw, hh);
+    u->radii[0] = simd_make_float4(rad, rad, rad, rad);
 }
 
 } // namespace
-
-BOOL LGBackboardRenderLens(id<MTLDevice> device,
-                           id<MTLLibrary> explicitLibrary,
-                           const uint8_t *embeddedMetallibBytes,
-                           size_t embeddedMetallibSize,
-                           id<MTLCommandBuffer> commandBuffer,
-                           id<MTLTexture> sourceTexture,
-                           id<MTLTexture> destinationTexture,
-                           const LGBackboardLensRequest *request) {
-    if (!device || !commandBuffer || !sourceTexture || !destinationTexture || !request) return NO;
-    const NSUInteger origSrcW = sourceTexture.width;
-    const NSUInteger origSrcH = sourceTexture.height;
-    const NSUInteger dstTexW = destinationTexture.width;
-    const NSUInteger dstTexH = destinationTexture.height;
-    if (!origSrcW || !origSrcH || !dstTexW || !dstTexH) return NO;
-    if (request->dstW < 4ULL || request->dstH < 4ULL) return NO;
-    if (request->dstX + request->dstW > dstTexW || request->dstY + request->dstH > dstTexH) return NO;
-
-    const double *lv = request->lens;
-    const float wPt = (float)lv[1];
-    const float hPt = (float)lv[2];
-    if (!isfinite(wPt) || !isfinite(hPt) || wPt < 2.0f || hPt < 2.0f) return NO;
-
-    const float radiusPt = isfinite(lv[3]) ? (float)lv[3] : -1.0f;
-    const bool isRegular = (lv[4] >= 0.5);
-    const bool isDark = (lv[5] >= 0.5);
-    const float insetPt = (isfinite(lv[6]) && lv[6] > 0.0) ? fminf((float)lv[6], 24.0f) : 0.0f;
-    float scale = (isfinite(lv[7]) && lv[7] >= 1.0 && lv[7] <= 4.0) ? (float)lv[7] : 3.0f;
-    const float meltPt = (isfinite(lv[8]) && lv[8] > 0.1) ? (float)lv[8] : 6.0f;
-    const float highlightBoost = (isfinite(lv[12]) && lv[12] > 0.0) ? Clamp01((float)lv[12]) : 0.0f;
-
-    const float dW = (float)request->dstW;
-    const float dH = (float)request->dstH;
-    // Ironclad full-screen framebuffer rejection + widget-size upper bound
-    const NSUInteger dstMin = dstTexW < dstTexH ? dstTexW : dstTexH;
-    const NSUInteger dstMax = dstTexW > dstTexH ? dstTexW : dstTexH;
-    if (dstMin >= 1050u && dstMax >= 1900u) return NO;
-    const float expectedW = wPt * scale;
-    const float expectedH = hPt * scale;
-    const float maxAllowedW = fmaxf(expectedW * 1.45f + 128.0f, 192.0f);
-    const float maxAllowedH = fmaxf(expectedH * 1.45f + 128.0f, 192.0f);
-    if (dW > maxAllowedW || dH > maxAllowedH ||
-        (float)dstTexW > maxAllowedW || (float)dstTexH > maxAllowedH) {
-        return NO;
-    }
-
-    // Match proven GFTheseusResolveSurfaceRects mapping:
-    // default to active local destination rect (handles slight QuartzCore blur expansion),
-    // track uniform downscale animations, and preserve full geometry on screen-edge scroll clips.
-    const float sx = dW / wPt;
-    const float sy = dH / hPt;
-    const float minAxisScale = fminf(sx, sy);
-    const float maxAxisScale = fmaxf(sx, sy);
-    if (!isfinite(minAxisScale) || !isfinite(maxAxisScale) || maxAxisScale < 0.15f) {
-        return NO;
-    }
-    const float geomScale = scale;
-    scale = fminf(maxAxisScale, geomScale);
-    float fullW = dW;
-    float fullH = dH;
-    float clipOffX = 0.0f;
-    float clipOffY = 0.0f;
-    if (request->hasWorldOrigin) {
-        const bool fullAxis = maxAxisScale >= 0.96f * geomScale && maxAxisScale <= 1.04f * geomScale;
-        if (fullAxis && minAxisScale < maxAxisScale * 0.96f) {
-            if (dW + 2.0f < expectedW) fullW = expectedW;
-            if (dH + 2.0f < expectedH) fullH = expectedH;
-            if (request->dstWorldX <= 4 && fullW > dW + 1.0f) clipOffX = fullW - dW;
-            if (request->dstWorldY <= 4 && fullH > dH + 1.0f) clipOffY = fullH - dH;
-            if (fullW != dW || fullH != dH) scale = geomScale;
-        }
-    }
-    if (!isfinite(scale) || scale < 0.15f || scale > 4.0f) {
-        return NO;
-    }
-
-    const uint64_t cropW = (request->srcCropW > 0 && request->srcCropX + request->srcCropW <= origSrcW)
-        ? request->srcCropW : (origSrcW < request->dstW ? origSrcW : request->dstW);
-    const uint64_t cropH = (request->srcCropH > 0 && request->srcCropY + request->srcCropH <= origSrcH)
-        ? request->srcCropH : (origSrcH < request->dstH ? origSrcH : request->dstH);
-    const uint64_t cropX = (request->srcCropX + cropW <= origSrcW) ? request->srcCropX : 0ULL;
-    const uint64_t cropY = (request->srcCropY + cropH <= origSrcH) ? request->srcCropY : 0ULL;
-
-    LGBackboardRenderRequest req{};
-    memset(&req, 0, sizeof(req));
-    req.widthPx = dW;
-    req.heightPx = dH;
-    req.fullWidthPx = fullW;
-    req.fullHeightPx = fullH;
-    req.clipOffsetX = clipOffX;
-    req.clipOffsetY = clipOffY;
-    req.cornerRadiusPt = radiusPt;
-    req.pixelsPerPoint = scale;
-    req.insetPt = insetPt;
-    req.srcCropX = cropX;
-    req.srcCropY = cropY;
-    req.srcCropW = cropW;
-    req.srcCropH = cropH;
-    req.dstX = request->dstX;
-    req.dstY = request->dstY;
-    req.coversFullDestination = request->coversFullDestination;
-    req.isDark = isDark;
-    req.isRegular = isRegular;
-    req.highlightBoost = highlightBoost;
-    req.meltPt = meltPt;
-
-    // Optional multi-capsule SDF merging (2..3 shapes, e.g. TabBar + standalone Search)
-    const int reqShapes = (int)llround(lv[13]);
-    if (reqShapes >= 2 && reqShapes <= 3) {
-        int unpacked = 0;
-        const float centerX = (fullW / scale) * 0.5f;
-        const float centerY = (fullH / scale) * 0.5f;
-        for (int i = 0; i < reqShapes; ++i) {
-            double pXY = lv[14 + i * 2];
-            double pZW = lv[15 + i * 2];
-            if (pXY >= 1.0 && pZW >= 1.0) {
-                float bx = 0.0f, by = 0.0f, bhw = 0.0f, bhh = 0.0f;
-                UnpackLensPairQ8(pXY, 0.0f, &bx, &by);
-                UnpackLensPairQ8(pZW, 256.0f, &bhw, &bhh);
-                if (bhw >= 1.0f && bhh >= 1.0f) {
-                    req.shapes[unpacked][0] = centerX + bx;
-                    req.shapes[unpacked][1] = centerY + by;
-                    req.shapes[unpacked][2] = bhw;
-                    req.shapes[unpacked][3] = bhh;
-                    req.shapeRadii[unpacked] = fminf(bhw, bhh);
-                    ++unpacked;
-                }
-            }
-        }
-        if (unpacked >= 2) {
-            req.shapeCount = unpacked;
-        }
-    }
-
-    return LGBackboardRenderGlass(device, explicitLibrary, embeddedMetallibBytes, embeddedMetallibSize,
-                                  commandBuffer, sourceTexture, destinationTexture, &req);
-}
 
 BOOL LGBackboardRenderGlass(id<MTLDevice> device,
                             id<MTLLibrary> explicitLibrary,

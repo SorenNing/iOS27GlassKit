@@ -6,7 +6,6 @@ extern "C" void GFTheseusSetActiveStyle(uint64_t packedStyle);
 #import <os/lock.h>
 #import <dispatch/dispatch.h>
 #include <atomic>
-#include <math.h>
 #include <notify.h>
 #include <string.h>
 #include <stdio.h>
@@ -395,10 +394,6 @@ static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
 
     const NSUInteger srcW = source.width, srcH = source.height;
     const NSUInteger dstW = destination.width, dstH = destination.height;
-    const NSUInteger dstMin = dstW < dstH ? dstW : dstH;
-    const NSUInteger dstMax = dstW > dstH ? dstW : dstH;
-    if (dstMin >= 1050u && dstMax >= 1900u) return;
-
     const ptrdiff_t minTexOff = layout.sourceTextureOffset < layout.destinationTextureOffset
         ? layout.sourceTextureOffset : layout.destinationTextureOffset;
     GFSurfaceRect srcRect{}, dstRect{};
@@ -407,9 +402,6 @@ static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
                                    destSurface, dstW, dstH,
                                    minTexOff, &srcRect, &dstRect,
                                    &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
-    const uint64_t actMin = dstRect.w < dstRect.h ? dstRect.w : dstRect.h;
-    const uint64_t actMax = dstRect.w > dstRect.h ? dstRect.w : dstRect.h;
-    if (dstRect.w < 8ULL || dstRect.h < 8ULL || (actMin >= 1050ULL && actMax >= 1900ULL)) return;
 
     const MTLTextureUsage srcUsage = source.usage;
     if (srcUsage != MTLTextureUsageUnknown && !(srcUsage & MTLTextureUsageShaderRead)) return;
@@ -431,107 +423,6 @@ static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
                                               &srcRect, &dstRect,
                                               isRegular, route.isDark,
                                               pixelsPerPoint, cornerRadiusPt);
-}
-
-static const double *LookupFilterVector20(const void *filter, uint32_t keyAtom) {
-    if (!filter || !keyAtom) return nullptr;
-    uintptr_t tableAddr = 0;
-    memcpy(&tableAddr, (const char *)filter + 0x28, sizeof(tableAddr));
-    if (tableAddr < 0x10000u) return nullptr;
-    uint32_t count = 0;
-    memcpy(&count, (const char *)tableAddr + 0x10, sizeof(count));
-    if (count == 0u || count > 32u) return nullptr;
-    const uintptr_t *items = (const uintptr_t *)(tableAddr + 0x18);
-    for (uint32_t i = 0; i < count; ++i) {
-        const uintptr_t item = items[i];
-        if (item < 0x10000u) continue;
-        uint32_t atom = 0;
-        memcpy(&atom, (const char *)item + 0x10, sizeof(atom));
-        if (atom != keyAtom) continue;
-        uintptr_t vec = 0;
-        memcpy(&vec, (const char *)item + 0x18, sizeof(vec));
-        if (vec < 0x10000u) return nullptr;
-        uint32_t vecCount = 0;
-        memcpy(&vecCount, (const char *)vec + 0x10, sizeof(vecCount));
-        if (vecCount != 20u) return nullptr;
-        return (const double *)(vec + 0x18);
-    }
-    return nullptr;
-}
-
-static void ExecuteLensRender(const RenderCall &a, uint32_t inputLensAtom, uint32_t inputColorMatrixAtom) {
-    if (!gConfigured) {
-        RunStockPass(a);
-        return;
-    }
-    const GFBackboardRenderLayout &layout = gBindings.layout;
-    if (layout.commandBufferOffset < 0 || layout.sourceTextureOffset < 0 ||
-        layout.destinationTextureOffset < 0 || layout.contextDestinationOffset < 0) {
-        RunStockPass(a);
-        return;
-    }
-
-    const double *lens20 = LookupFilterVector20(a.filter, inputLensAtom);
-    if (!lens20 || lens20[0] != LN_LENS_MAGIC_DOUBLE) {
-        RunStockPass(a);
-        return;
-    }
-    const double *colorMatrix20 = LookupFilterVector20(a.filter, inputColorMatrixAtom);
-
-    // Run stock pass at scale=0 to let QuartzCore allocate and bind the destination surface.
-    RunStockPass(a);
-
-    id<MTLTexture> source = ReadObjCField(a.surface, layout.sourceTextureOffset);
-    void *destSurface = ReadField<void *>(a.context, layout.contextDestinationOffset);
-    id<MTLTexture> destination = (uintptr_t)destSurface >= 0x10000u
-        ? ReadObjCField(destSurface, layout.destinationTextureOffset) : nil;
-    id<MTLCommandBuffer> command = ReadObjCField(a.context, layout.commandBufferOffset);
-
-    if ((uintptr_t)destSurface < 0x10000u || !destination || !command || !source) return;
-    id<MTLDevice> device = source.device;
-    if (!device || destination.device != device || command.device != device) return;
-
-    const NSUInteger srcW = source.width, srcH = source.height;
-    const NSUInteger dstW = destination.width, dstH = destination.height;
-    const NSUInteger dstMin = dstW < dstH ? dstW : dstH;
-    const NSUInteger dstMax = dstW > dstH ? dstW : dstH;
-    if (dstMin >= 1050u && dstMax >= 1900u) return;
-
-    const ptrdiff_t minTexOff = layout.sourceTextureOffset < layout.destinationTextureOffset
-        ? layout.sourceTextureOffset : layout.destinationTextureOffset;
-    GFSurfaceRect srcRect{}, dstRect{};
-    int32_t srcWorldX = 0, srcWorldY = 0, dstWorldX = 0, dstWorldY = 0;
-    const ptrdiff_t boundsOff = ResolveSurfaceBoundsPair(a.surface, srcW, srcH,
-                                                         destSurface, dstW, dstH,
-                                                         minTexOff, &srcRect, &dstRect,
-                                                         &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
-    const uint64_t actMin = dstRect.w < dstRect.h ? dstRect.w : dstRect.h;
-    const uint64_t actMax = dstRect.w > dstRect.h ? dstRect.w : dstRect.h;
-    if (dstRect.w < 8ULL || dstRect.h < 8ULL || (actMin >= 1050ULL && actMax >= 1900ULL)) return;
-    const double wPt = lens20[1], hPt = lens20[2];
-    if (!isfinite(wPt) || !isfinite(hPt) || wPt < 2.0 || hPt < 2.0 || wPt > 1600.0 || hPt > 1600.0) return;
-    const double gScale = (isfinite(lens20[7]) && lens20[7] >= 1.0 && lens20[7] <= 4.0) ? lens20[7] : 3.0;
-    const double maxAllowedW = fmax(wPt * gScale * 1.45 + 128.0, 192.0);
-    const double maxAllowedH = fmax(hPt * gScale * 1.45 + 128.0, 192.0);
-    if ((double)dstRect.w > maxAllowedW || (double)dstRect.h > maxAllowedH ||
-        (double)dstW > maxAllowedW || (double)dstH > maxAllowedH) return;
-
-    const MTLTextureUsage srcUsage = source.usage;
-    if (srcUsage != MTLTextureUsageUnknown && !(srcUsage & MTLTextureUsageShaderRead)) return;
-    const MTLTextureUsage dstUsage = destination.usage;
-    if (dstUsage != MTLTextureUsageUnknown && !(dstUsage & MTLTextureUsageRenderTarget)) return;
-    if (!gBindings.stopEncoders) return;
-
-    gBindings.stopEncoders(a.context);
-    command = ReadObjCField(a.context, layout.commandBufferOffset);
-    if (!command || command.device != device) return;
-    const MTLCommandBufferStatus cmdStatus = command.status;
-    if (cmdStatus != MTLCommandBufferStatusNotEnqueued &&
-        cmdStatus != MTLCommandBufferStatusEnqueued) return;
-
-    (void)GFTheseusRenderLensToDestination(device, nil, command, source, destination,
-                                           &srcRect, &dstRect, lens20, colorMatrix20,
-                                           boundsOff >= 0, srcWorldX, srcWorldY, dstWorldX, dstWorldY);
 }
 
 } // namespace
@@ -592,28 +483,6 @@ void GFBackboardRenderUIGlass14(void *self, void *filter, uintptr_t opaque2, voi
     @autoreleasepool {
         ExecuteUIGlassRender({self, filter, opaque2, context, opacity, sourceSurface, scale,
                               0, opaque5, opaque6, opaque7, true, opaqueD2}, route);
-    }
-}
-
-void GFBackboardRenderLens13(void *self, void *filter, uintptr_t opaque2, void *context,
-                             float opacity, void *sourceSurface, float scale, uintptr_t flags,
-                             uintptr_t opaque6, uintptr_t opaque7, uintptr_t opaque8,
-                             uint32_t inputLensAtom, uint32_t inputColorMatrixAtom) {
-    @autoreleasepool {
-        ExecuteLensRender({self, filter, opaque2, context, opacity, sourceSurface, scale,
-                           flags, opaque6, opaque7, opaque8, false, 0.0},
-                          inputLensAtom, inputColorMatrixAtom);
-    }
-}
-
-void GFBackboardRenderLens14(void *self, void *filter, uintptr_t opaque2, void *context,
-                             float opacity, void *sourceSurface, float scale, double opaqueD2,
-                             uintptr_t opaque5, uintptr_t opaque6, uintptr_t opaque7,
-                             uint32_t inputLensAtom, uint32_t inputColorMatrixAtom) {
-    @autoreleasepool {
-        ExecuteLensRender({self, filter, opaque2, context, opacity, sourceSurface, scale,
-                           0, opaque5, opaque6, opaque7, true, opaqueD2},
-                          inputLensAtom, inputColorMatrixAtom);
     }
 }
 

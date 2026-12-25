@@ -39,7 +39,7 @@ for p in root.rglob('*.plist'):
 entry = plistlib.loads((prefs / 'layout/Library/PreferenceLoader/Preferences/iOS2627AnimsPrefs.plist').read_bytes())['entry']
 assert entry['label'] == 'iOS27features' and entry['icon'] == 'icon.png'
 control = dict(line.split(': ', 1) for line in (original / 'control').read_text().splitlines() if ': ' in line)
-assert control['Version'] == os.environ.get('PACKAGE_VERSION', '1.0.23') and control['Architecture'] == os.environ.get('PACKAGE_ARCH', 'iphoneos-arm64e')
+assert control['Version'] == os.environ.get('PACKAGE_VERSION', '1.0.24') and control['Architecture'] == os.environ.get('PACKAGE_ARCH', 'iphoneos-arm64e')
 assert control['Package'] == 'com.ning.ios2627anims'
 assert control['Name'] == 'iOS27features' and 'Icon' not in control
 assert control['Author'] == 'Ning' and control['Maintainer'] == 'Ning'

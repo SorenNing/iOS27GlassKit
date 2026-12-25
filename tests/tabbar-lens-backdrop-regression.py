@@ -86,23 +86,7 @@ assert 'dismissalTransitionWillBegin' in hooks
 assert 'i27lg.morphCloseTransform' in hooks
 assert 'MainActor.assumeIsolated' not in hooks
 
-# 9. Zero-IPC 20-float CAFilter matrix lens + Notification M03 shade contracts (1.0.21+)
-assert 'fragment float4 lgLensGlassFragment(' in metal
-assert 'fragment float4 lgLensBlurFragment(' in metal
-assert 'fragment float4 lgLensReduceFragment(' in metal
-assert 'BOOL LGBackboardRenderLens(' in bb_h
-assert 'BOOL LGBackboardRenderLens(' in bb_mm
-assert 'LN_LENS_FILTER_NAME' in ipc_h
-assert 'registerLensFilter()' in reg_mm
-assert 'GFBackboardRenderLens13(' in ren_mm
-assert 'GFTheseusRenderLensToDestination(' in clr_mm
-assert 'func makeLensFilter(' in surface
-notif_mm = (NOTIF / 'src/LNNotification.mm').read_text()
-assert '@implementation LNNotificationShade' in notif_mm
-assert 'darkenFront:' in notif_mm
-assert 'LNCompositorGlassLayer' in notif_mm
-
-# 10. Both CI workflows run this regression
+# 9. Both CI workflows run this regression
 for wf in ('.github/workflows/build-roothide.yml', '.github/workflows/build-arm64-rootless.yml'):
     assert 'tests/tabbar-lens-backdrop-regression.py' in (ROOT / wf).read_text(), wf
 

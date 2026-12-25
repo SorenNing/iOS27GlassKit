@@ -9,7 +9,9 @@
 #define LN_BACKBOARD_READY_NOTIFY    "com.ning.liquidnotification/BackboardReady"
 #define LN_BACKBOARD_SAFEMODE_NOTIFY "com.ning.liquidnotification/BackboarddSafeMode"
 
-// Legacy bounded slots (kept for backwards compatibility)
+// Bounded active slots:
+// - Slots 0..159: Notification Cards, Summary, Action Pills, Toggle/Clear-All (styleMode 1)
+// - Slots 160..191: Lock Screen Flashlight & Camera CSQuickActionsButton orbs (styleMode 2)
 #define LN_MAX_SLOTS                 192U
 #define LN_QUICK_ACTION_SLOT_BASE    160U
 #define LN_STATE_SLOT_PREFIX         "com.ning.liquidnotification.geometry.v1."
@@ -28,89 +30,6 @@
 #define LN_UI_READY_STATE            "com.ning.lgui.backboard.ready"
 #define LN_UI_GROUP_NAMESPACE        @"com.ning.lgui.glass"
 #define LN_UI_RADIUS_COUNT           17U
-#define LN_UI_BACKBOARD_PAD_PT       12.0f
-
-// Zero-IPC real-time parameter matrix lens filter (arbitrary radius, live optics, up to 3 metaball bubbles)
-// Carried via standard CAFilter properties `inputLens` and `inputColorMatrix` (20-float CAColorMatrix -> 20-double CA::Render::Vector).
-#define LN_LENS_FILTER_NAME          "com.ning.lgui.lens"
-#define LN_LENS_INPUT_KEY            "inputLens"
-#define LN_LENS_COLOR_KEY            "inputColorMatrix"
-#define LN_LENS_MAGIC                26.0625f
-#define LN_LENS_MAGIC_DOUBLE         26.0625
-#define LN_LENS_MAX_BUBBLES          3U
-
-// Layout of the 20-float `inputLens` vector (CAColorMatrix) — Pure @glass-hq/liquid-glass wire protocol:
-//  [0]  magic          = 26.0625f (exact binary float)
-//  [1]  widthPt        (full backdrop layer width in pt, including 2*insetPt)
-//  [2]  heightPt       (full backdrop layer height in pt, including 2*insetPt)
-//  [3]  radiusPt       (< 0 = capsule min(shapeW,shapeH)*0.5; >= 0 = exact cornerRadius in pt)
-//  [4]  isRegular      (>= 0.5 = exact upstream `regular(side, dark, pixelRatio)`; < 0.5 = exact upstream `clear(side, pixelRatio)`)
-//  [5]  isDark         (>= 0.5 = dark appearance; < 0.5 = light appearance)
-//  [6]  insetPt        (outer expansion padding in pt on all 4 sides for unclipped upstream lgRim/shadow)
-//  [7]  pixelsPerPoint (screen scale: 2.0 or 3.0; preserves exact geometry even when clipped at screen edges)
-//  [8]  meltPt         (smooth-min merge radius in pt when shapeCount >= 2, e.g. 6.0)
-//  [9]  refractScale   (0 or 1.0 = exact unmodified upstream recipe.ts values)
-//  [10] blurScale      (0 or 1.0 = exact unmodified upstream recipe.ts values)
-//  [11] rimScale       (0 or 1.0 = exact unmodified upstream recipe.ts values)
-//  [12] highlightBoost (0.0 = exact upstream; > 0 = subtle press highlight feedback)
-//  [13] shapeCount     (0 or 1 = single shape; 2..3 = merged multi-capsule shapes below)
-//  [14] shapes[0].xy   packed Q8 (cx_pt relative to backdrop center, cy_pt relative to backdrop center, bias=0)
-//  [15] shapes[0].zw   packed Q8 (hw_pt, hh_pt, bias=256)
-//  [16] shapes[1].xy   packed Q8
-//  [17] shapes[1].zw   packed Q8
-//  [18] shapes[2].xy   packed Q8
-//  [19] shapes[2].zw   packed Q8
-typedef struct LNLensWireMatrix {
-    float m[20];
-} LNLensWireMatrix;
-
-static inline float LNLensPackPairQ8(float aPt, float bPt, float biasPt) {
-    int32_t qa = (int32_t)lroundf((aPt - biasPt) * 8.0f);
-    int32_t qb = (int32_t)lroundf((bPt - biasPt) * 8.0f);
-    if (qa < -2047) qa = -2047;
-    if (qa > 2047) qa = 2047;
-    if (qb < -2047) qb = -2047;
-    if (qb > 2047) qb = 2047;
-    int32_t packed = ((qa + 2048) << 12) + (qb + 2048);
-    return (float)packed;
-}
-
-static inline void LNLensUnpackPairQ8(double packedVal, float biasPt, float *outA, float *outB) {
-    int32_t packed = (int32_t)llround(packedVal);
-    if (packed <= 0) {
-        if (outA) *outA = 0.0f;
-        if (outB) *outB = 0.0f;
-        return;
-    }
-    int32_t qa = ((packed >> 12) & 0xFFF) - 2048;
-    int32_t qb = (packed & 0xFFF) - 2048;
-    if (outA) *outA = ((float)qa) * 0.125f + biasPt;
-    if (outB) *outB = ((float)qb) * 0.125f + biasPt;
-}
-
-static inline LNLensWireMatrix LNLensMakeIdentityColorMatrix(void) {
-    LNLensWireMatrix c = {{
-        1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-        0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
-        0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 1.0f, 0.0f
-    }};
-    return c;
-}
-
-static inline LNLensWireMatrix LNLensMakeToneColorMatrix(float white, float black, float saturation, float veil) {
-    const float lr = 0.2126f, lg = 0.7152f, lb = 0.0722f;
-    const float keep = 1.0f - veil;
-    const float offset = keep * black + veil;
-    const float span = white - black - saturation;
-    LNLensWireMatrix c = {{
-        keep * (lr * span + saturation), keep * (lg * span),              keep * (lb * span),              0.0f, offset,
-        keep * (lr * span),              keep * (lg * span + saturation), keep * (lb * span),              0.0f, offset,
-        keep * (lr * span),              keep * (lg * span),              keep * (lb * span + saturation), 0.0f, offset,
-        0.0f,                            0.0f,                            0.0f,                            1.0f, 0.0f
-    }};
-    return c;
-}
 
 static inline float LNUIGlassRadiusForIndex(uint32_t idx) {
     static const float kRadii[LN_UI_RADIUS_COUNT] = {
