@@ -421,9 +421,10 @@ static NSDictionary<NSString *, id<CAAction>> *LNNoActions(void) {
     const uint64_t readyState = LNReadBackboardReadyState(NO);
     const BOOL isRegular = LNIsRegularMaterial();
     const CGFloat effScale = (screenScale >= 1.0 && screenScale <= 4.0) ? screenScale : 3.0;
-    // 2.0pt outer pad covers 100% of upstream lgRim (1.6px outer hairline) while staying inside 8pt screen margins;
-    // 6.0pt on unclipped Regular cards also allows upstream lgBackboardGlassFragment soft outer shadow with zero clip.
-    const CGFloat pad = hostClipped ? 0.0 : ((isRegular && !isCompact && !isPasscode) ? 6.0 : 2.0);
+    // Match proven LiquidDesktop/GFFolder contract: exact card bounds + hardware continuous cornerRadius
+    // (pad = 0, masksToBounds = YES) so QuartzCore always allocates a tight local offscreen surface.
+    (void)hostClipped;
+    const CGFloat pad = 0.0;
 
     const BOOL geomSame =
         fabs(self.lastSize.width - bounds.size.width) < 0.25 &&
@@ -473,7 +474,11 @@ static NSDictionary<NSString *, id<CAAction>> *LNNoActions(void) {
             if (!self.lensFilterInstalled) {
                 id lensFilter = LNCreateFilter(@LN_LENS_FILTER_NAME, @"lgLens");
                 if (lensFilter) {
-                    [lensFilter setValue:@(0.01) forKey:@"inputRadius"];
+                    // NEVER set inputRadius=0.01 unconditionally: only in probe fallback mode
+                    // (proven GFFolder.mm contract so QuartzCore never bypasses offscreen allocation!).
+                    if (readyState == LN_READY_PROBE_FALLBACK) {
+                        [lensFilter setValue:@(0.01) forKey:@"inputRadius"];
+                    }
                     [lensFilter setValue:vecVal forKey:@LN_LENS_INPUT_KEY];
                     self.backdropLayer.filters = @[ lensFilter ];
                     self.lensFilterInstalled = YES;
@@ -973,6 +978,9 @@ static LNCompositorGlassLayer *LNAttachGlassToHost(UIView *host,
         targetBounds = host.bounds;
     }
     if (targetBounds.size.width < 12.0 || targetBounds.size.height < 12.0) return nil;
+    // Never attach notification glass to a full-screen container or oversized root view
+    if (targetBounds.size.width > 480.0 || targetBounds.size.height > 680.0) return nil;
+    if (host.window && targetBounds.size.height >= host.window.bounds.size.height * 0.80) return nil;
 
     LNCompositorGlassLayer *glass = objc_getAssociatedObject(host, &kLNGlassLayerKey);
     if (!glass) {

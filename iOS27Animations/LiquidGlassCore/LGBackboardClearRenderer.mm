@@ -459,26 +459,47 @@ BOOL LGBackboardRenderLens(id<MTLDevice> device,
 
     const float dW = (float)request->dstW;
     const float dH = (float)request->dstH;
-    // Detect uniform live scale animations (e.g. morph open/close) vs edge clipping when scrolling offscreen.
+    // Ironclad full-screen framebuffer rejection + widget-size upper bound
+    const NSUInteger dstMin = dstTexW < dstTexH ? dstTexW : dstTexH;
+    const NSUInteger dstMax = dstTexW > dstTexH ? dstTexW : dstTexH;
+    if (dstMin >= 1050u && dstMax >= 1900u) return NO;
+    const float expectedW = wPt * scale;
+    const float expectedH = hPt * scale;
+    const float maxAllowedW = fmaxf(expectedW * 1.45f + 128.0f, 192.0f);
+    const float maxAllowedH = fmaxf(expectedH * 1.45f + 128.0f, 192.0f);
+    if (dW > maxAllowedW || dH > maxAllowedH ||
+        (float)dstTexW > maxAllowedW || (float)dstTexH > maxAllowedH) {
+        return NO;
+    }
+
+    // Match proven GFTheseusResolveSurfaceRects mapping:
+    // default to active local destination rect (handles slight QuartzCore blur expansion),
+    // track uniform downscale animations, and preserve full geometry on screen-edge scroll clips.
     const float sx = dW / wPt;
     const float sy = dH / hPt;
-    float fullW = wPt * scale;
-    float fullH = hPt * scale;
+    const float minAxisScale = fminf(sx, sy);
+    const float maxAxisScale = fmaxf(sx, sy);
+    if (!isfinite(minAxisScale) || !isfinite(maxAxisScale) || maxAxisScale < 0.15f) {
+        return NO;
+    }
+    const float geomScale = scale;
+    scale = fminf(maxAxisScale, geomScale);
+    float fullW = dW;
+    float fullH = dH;
     float clipOffX = 0.0f;
     float clipOffY = 0.0f;
-    if (fabsf(sx - sy) < 0.08f && sx >= 0.35f && sx <= 4.2f) {
-        // Uniformly scaled (either unclipped native 2x/3x or spring scale animation)
-        scale = fminf(4.0f, fmaxf(0.5f, 0.5f * (sx + sy)));
-        fullW = dW;
-        fullH = dH;
-    } else {
-        // Clipped along one or more screen edges during scrolling: keep exact unclipped geometry!
-        if (fullW < dW) fullW = dW;
-        if (fullH < dH) fullH = dH;
-        if (request->hasWorldOrigin) {
-            if (request->dstWorldX <= 2 && fullW > dW + 1.0f) clipOffX = fullW - dW;
-            if (request->dstWorldY <= 2 && fullH > dH + 1.0f) clipOffY = fullH - dH;
+    if (request->hasWorldOrigin) {
+        const bool fullAxis = maxAxisScale >= 0.96f * geomScale && maxAxisScale <= 1.04f * geomScale;
+        if (fullAxis && minAxisScale < maxAxisScale * 0.96f) {
+            if (dW + 2.0f < expectedW) fullW = expectedW;
+            if (dH + 2.0f < expectedH) fullH = expectedH;
+            if (request->dstWorldX <= 4 && fullW > dW + 1.0f) clipOffX = fullW - dW;
+            if (request->dstWorldY <= 4 && fullH > dH + 1.0f) clipOffY = fullH - dH;
+            if (fullW != dW || fullH != dH) scale = geomScale;
         }
+    }
+    if (!isfinite(scale) || scale < 0.15f || scale > 4.0f) {
+        return NO;
     }
 
     const uint64_t cropW = (request->srcCropW > 0 && request->srcCropX + request->srcCropW <= origSrcW)

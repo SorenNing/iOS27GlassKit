@@ -6,6 +6,7 @@ extern "C" void GFTheseusSetActiveStyle(uint64_t packedStyle);
 #import <os/lock.h>
 #import <dispatch/dispatch.h>
 #include <atomic>
+#include <math.h>
 #include <notify.h>
 #include <string.h>
 #include <stdio.h>
@@ -394,6 +395,10 @@ static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
 
     const NSUInteger srcW = source.width, srcH = source.height;
     const NSUInteger dstW = destination.width, dstH = destination.height;
+    const NSUInteger dstMin = dstW < dstH ? dstW : dstH;
+    const NSUInteger dstMax = dstW > dstH ? dstW : dstH;
+    if (dstMin >= 1050u && dstMax >= 1900u) return;
+
     const ptrdiff_t minTexOff = layout.sourceTextureOffset < layout.destinationTextureOffset
         ? layout.sourceTextureOffset : layout.destinationTextureOffset;
     GFSurfaceRect srcRect{}, dstRect{};
@@ -402,6 +407,9 @@ static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
                                    destSurface, dstW, dstH,
                                    minTexOff, &srcRect, &dstRect,
                                    &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
+    const uint64_t actMin = dstRect.w < dstRect.h ? dstRect.w : dstRect.h;
+    const uint64_t actMax = dstRect.w > dstRect.h ? dstRect.w : dstRect.h;
+    if (dstRect.w < 8ULL || dstRect.h < 8ULL || (actMin >= 1050ULL && actMax >= 1900ULL)) return;
 
     const MTLTextureUsage srcUsage = source.usage;
     if (srcUsage != MTLTextureUsageUnknown && !(srcUsage & MTLTextureUsageShaderRead)) return;
@@ -485,6 +493,10 @@ static void ExecuteLensRender(const RenderCall &a, uint32_t inputLensAtom, uint3
 
     const NSUInteger srcW = source.width, srcH = source.height;
     const NSUInteger dstW = destination.width, dstH = destination.height;
+    const NSUInteger dstMin = dstW < dstH ? dstW : dstH;
+    const NSUInteger dstMax = dstW > dstH ? dstW : dstH;
+    if (dstMin >= 1050u && dstMax >= 1900u) return;
+
     const ptrdiff_t minTexOff = layout.sourceTextureOffset < layout.destinationTextureOffset
         ? layout.sourceTextureOffset : layout.destinationTextureOffset;
     GFSurfaceRect srcRect{}, dstRect{};
@@ -493,6 +505,16 @@ static void ExecuteLensRender(const RenderCall &a, uint32_t inputLensAtom, uint3
                                                          destSurface, dstW, dstH,
                                                          minTexOff, &srcRect, &dstRect,
                                                          &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
+    const uint64_t actMin = dstRect.w < dstRect.h ? dstRect.w : dstRect.h;
+    const uint64_t actMax = dstRect.w > dstRect.h ? dstRect.w : dstRect.h;
+    if (dstRect.w < 8ULL || dstRect.h < 8ULL || (actMin >= 1050ULL && actMax >= 1900ULL)) return;
+    const double wPt = lens20[1], hPt = lens20[2];
+    if (!isfinite(wPt) || !isfinite(hPt) || wPt < 2.0 || hPt < 2.0 || wPt > 1600.0 || hPt > 1600.0) return;
+    const double gScale = (isfinite(lens20[7]) && lens20[7] >= 1.0 && lens20[7] <= 4.0) ? lens20[7] : 3.0;
+    const double maxAllowedW = fmax(wPt * gScale * 1.45 + 128.0, 192.0);
+    const double maxAllowedH = fmax(hPt * gScale * 1.45 + 128.0, 192.0);
+    if ((double)dstRect.w > maxAllowedW || (double)dstRect.h > maxAllowedH ||
+        (double)dstW > maxAllowedW || (double)dstH > maxAllowedH) return;
 
     const MTLTextureUsage srcUsage = source.usage;
     if (srcUsage != MTLTextureUsageUnknown && !(srcUsage & MTLTextureUsageShaderRead)) return;

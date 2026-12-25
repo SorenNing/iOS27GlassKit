@@ -153,9 +153,23 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
 
     const uint64_t sW = sRect.w, sH = sRect.h;
     const uint64_t dW = dRect.w, dH = dRect.h;
-    // Reject degenerate slivers only (never reject full-screen source textures)
+    // Reject degenerate slivers and full-screen display framebuffers
     if (dW < 8ULL || dH < 8ULL) return NO;
-    if (dW >= 1150ULL && dH >= 2100ULL) return NO;
+    const uint64_t dstMin = dstTexW < dstTexH ? dstTexW : dstTexH;
+    const uint64_t dstMax = dstTexW > dstTexH ? dstTexW : dstTexH;
+    if (dstMin >= 1050ULL && dstMax >= 1900ULL) return NO;
+    const uint64_t actMin = dW < dH ? dW : dH;
+    const uint64_t actMax = dW > dH ? dW : dH;
+    if (actMin >= 1050ULL && actMax >= 1900ULL) return NO;
+    const uint64_t diffW = sW >= dW ? (sW - dW) : (dW - sW);
+    const uint64_t diffH = sH >= dH ? (sH - dH) : (dH - sH);
+    const uint64_t minW = sW < dW ? sW : dW;
+    const uint64_t minH = sH < dH ? sH : dH;
+    const uint64_t maxPairW = sW > dW ? sW : dW;
+    const uint64_t maxPairH = sH > dH ? sH : dH;
+    if (diffW > 192ULL || diffH > 192ULL ||
+        (maxPairW > minW + 96ULL && maxPairW * 2ULL > minW * 3ULL) ||
+        (maxPairH > minH + 96ULL && maxPairH * 2ULL > minH * 3ULL)) return NO;
 
     const uint64_t cropW = sW < dW ? sW : dW;
     const uint64_t cropH = sH < dH ? sH : dH;
@@ -226,12 +240,45 @@ BOOL GFTheseusRenderLensToDestination(id<MTLDevice> device,
 
     const uint64_t sW = sRect.w, sH = sRect.h;
     const uint64_t dW = dRect.w, dH = dRect.h;
-    if (dW < 4ULL || dH < 4ULL) return NO;
+    if (dW < 8ULL || dH < 8ULL) return NO;
 
-    // Never reject full-screen source textures: QuartzCore legitimately supplies a full-screen
-    // backing surface for local backdrop subrects. Use exact world-origin delta when available!
-    const uint64_t cropW = sW < dW ? sW : dW;
-    const uint64_t cropH = sH < dH ? sH : dH;
+    // Ironclad Guard 1: NEVER overwrite a full-screen display framebuffer (portrait or landscape)
+    const uint64_t dstMin = dstTexW < dstTexH ? dstTexW : dstTexH;
+    const uint64_t dstMax = dstTexW > dstTexH ? dstTexW : dstTexH;
+    if (dstMin >= 1050ULL && dstMax >= 1900ULL) return NO;
+    const uint64_t actMin = dW < dH ? dW : dH;
+    const uint64_t actMax = dW > dH ? dW : dH;
+    if (actMin >= 1050ULL && actMax >= 1900ULL) return NO;
+
+    // Ironclad Guard 2: Validate destination dimensions against expected widget geometry in lens20
+    const float wPt = (float)lens20[1];
+    const float hPt = (float)lens20[2];
+    if (!isfinite(wPt) || !isfinite(hPt) || wPt < 2.0f || hPt < 2.0f || wPt > 1600.0f || hPt > 1600.0f) {
+        return NO;
+    }
+    const float geomScale = (isfinite(lens20[7]) && lens20[7] >= 1.0 && lens20[7] <= 4.0) ? (float)lens20[7] : 3.0f;
+    const float expectedW = wPt * geomScale;
+    const float expectedH = hPt * geomScale;
+    const float maxAllowedW = fmaxf(expectedW * 1.45f + 128.0f, 192.0f);
+    const float maxAllowedH = fmaxf(expectedH * 1.45f + 128.0f, 192.0f);
+    if ((float)dW > maxAllowedW || (float)dH > maxAllowedH ||
+        (float)dstTexW > maxAllowedW || (float)dstTexH > maxAllowedH) {
+        return NO;
+    }
+
+    // Ironclad Guard 3: Require coherent local source/destination surface pair (same proven rule as LiquidDesktop)
+    const uint64_t diffW = sW >= dW ? (sW - dW) : (dW - sW);
+    const uint64_t diffH = sH >= dH ? (sH - dH) : (dH - sH);
+    const uint64_t minW = sW < dW ? sW : dW;
+    const uint64_t minH = sH < dH ? sH : dH;
+    const uint64_t maxPairW = sW > dW ? sW : dW;
+    const uint64_t maxPairH = sH > dH ? sH : dH;
+    const bool closeW = (diffW <= 192ULL) && (maxPairW <= minW + 96ULL || maxPairW * 2ULL <= minW * 3ULL);
+    const bool closeH = (diffH <= 192ULL) && (maxPairH <= minH + 96ULL || maxPairH * 2ULL <= minH * 3ULL);
+    if (!closeW || !closeH) return NO;
+
+    const uint64_t cropW = minW;
+    const uint64_t cropH = minH;
     uint64_t cropX = sRect.x + (sW - cropW) / 2ULL;
     uint64_t cropY = sRect.y + (sH - cropH) / 2ULL;
     if (hasWorldOrigin) {

@@ -214,7 +214,12 @@ final class LGBackboardUIBridge {
             bubbles: bubbles
         )
         filter.setValue("lgLens", forKey: "name")
-        filter.setValue(NSNumber(value: 0.01), forKey: "inputRadius")
+        // NEVER set inputRadius=0.01 unconditionally: on iOS 17 QuartzCore skips offscreen allocation
+        // when inputRadius is ~0 and hands the full-screen framebuffer to render_gaussian_blur!
+        // Match proven GFFolder.mm contract: only set inputRadius=0.01 in probe fallback mode.
+        if needsProbeRadius {
+            filter.setValue(NSNumber(value: 0.01), forKey: "inputRadius")
+        }
         filter.setValue(vecVal, forKey: "inputLens")
         return filter
     }
@@ -633,6 +638,11 @@ final class LGGlassSurface: UIView {
 
     private func renderNativeBackboard() {
         guard let win = window, !bounds.isEmpty else { return }
+        // Never attach native backboard glass to a full-screen container
+        if bounds.width >= win.bounds.width * 0.96 && bounds.height >= win.bounds.height * 0.82 {
+            teardownNativeUnits()
+            return
+        }
         let isDark = resolveEffectiveDark(window: win)
         lastResolvedDark = isDark
         detectedDarkness = isDark ? 0.90 : 0.10
@@ -761,11 +771,13 @@ final class LGGlassSurface: UIView {
                 nativeUnits[0].lastBubbleHash = bHash
             }
         } else {
-            let pad: CGFloat = isRegular ? 8.0 : 2.0
+            // Match proven LiquidDesktop/GFFolder contract: exact bounds + hardware continuous cornerRadius
+            // (pad=0, masksToBounds=true) so QuartzCore always allocates a tight local offscreen surface.
+            let pad: CGFloat = 0.0
             for i in 0..<targetShapes.count {
                 let shape = targetShapes[i]
                 let unit = nativeUnits[i]
-                let bdFrame = shape.frame.insetBy(dx: -pad, dy: -pad)
+                let bdFrame = shape.frame
                 let frameChanged = abs(unit.lastFrame.origin.x - bdFrame.origin.x) > 0.25
                     || abs(unit.lastFrame.origin.y - bdFrame.origin.y) > 0.25
                     || abs(unit.lastFrame.width - bdFrame.width) > 0.25
@@ -776,7 +788,9 @@ final class LGGlassSurface: UIView {
 
                 if !unit.hasFilter || frameChanged || radChanged || padChanged || matChanged {
                     unit.backdropLayer.frame = bdFrame
-                    unit.backdropLayer.cornerRadius = 0
+                    unit.backdropLayer.cornerRadius = shape.radius
+                    unit.backdropLayer.cornerCurve = .continuous
+                    unit.backdropLayer.masksToBounds = true
 
                     if !unit.hasFilter {
                         if let filter = bb.makeLensFilter(
