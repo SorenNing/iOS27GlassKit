@@ -189,23 +189,15 @@ final class LGButtonFlexBehavior: NSObject, UIGestureRecognizerDelegate {
             isPressed = true
             pressStart = pt
             lastTouchPt = pt
-            flex.touch(
-                dx: 0,
-                dy: 0,
-                size: (Float(max(24, btn.bounds.width)), Float(max(24, btn.bounds.height))),
-                scale: 0.08
+            flex.press(
+                at: pt,
+                width: Float(max(24, btn.bounds.width)),
+                height: Float(max(24, btn.bounds.height))
             )
             startLink()
         case .changed:
             lastTouchPt = pt
-            let dx = Float(pt.x - pressStart.x)
-            let dy = Float(pt.y - pressStart.y)
-            flex.touch(
-                dx: dx,
-                dy: dy,
-                size: (Float(max(24, btn.bounds.width)), Float(max(24, btn.bounds.height))),
-                scale: 0.08
-            )
+            flex.move(at: pt)
             startLink()
         default:
             isPressed = false

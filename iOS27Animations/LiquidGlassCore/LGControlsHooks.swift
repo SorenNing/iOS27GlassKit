@@ -609,7 +609,9 @@ final class LGControlsBootstrap: NSObject {
         menuView.layer.removeAnimation(forKey: "position")
         menuView.superview?.layer.removeAnimation(forKey: "transform")
         // Attach <GlassHighlight> sliding liquid highlight tracker to the menu view
-        LGMenuHighlightTracker.attach(to: menuView)
+        Task { @MainActor in
+            LGMenuHighlightTracker.attach(to: menuView)
+        }
     }
 
     private static func triggerContextMenuCloseMorph(controller: AnyObject) {
