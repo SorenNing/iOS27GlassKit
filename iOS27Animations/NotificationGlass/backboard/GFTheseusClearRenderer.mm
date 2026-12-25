@@ -153,10 +153,9 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
 
     const uint64_t sW = sRect.w, sH = sRect.h;
     const uint64_t dW = dRect.w, dH = dRect.h;
-    // Reject degenerate slivers and full-screen framebuffers
-    if (dW < 16ULL || dH < 16ULL) return NO;
-    if (dW >= 1120ULL && dH >= 2000ULL) return NO;
-    if (sW >= 1120ULL && sH >= 2000ULL && (dW < 900ULL || dH < 1600ULL)) return NO;
+    // Reject degenerate slivers only (never reject full-screen source textures)
+    if (dW < 8ULL || dH < 8ULL) return NO;
+    if (dW >= 1150ULL && dH >= 2100ULL) return NO;
 
     const uint64_t cropW = sW < dW ? sW : dW;
     const uint64_t cropH = sH < dH ? sH : dH;
@@ -202,7 +201,12 @@ BOOL GFTheseusRenderLensToDestination(id<MTLDevice> device,
                                       const GFSurfaceRect *sourceRect,
                                       const GFSurfaceRect *destinationRect,
                                       const double *lens20,
-                                      const double *colorMatrix20) {
+                                      const double *colorMatrix20,
+                                      bool hasWorldOrigin,
+                                      int32_t srcWorldX,
+                                      int32_t srcWorldY,
+                                      int32_t dstWorldX,
+                                      int32_t dstWorldY) {
     if (!device || !commandBuffer || !sourceTexture || !destinationTexture || !lens20) return NO;
     const uint64_t srcTexW = sourceTexture.width;
     const uint64_t srcTexH = sourceTexture.height;
@@ -222,24 +226,39 @@ BOOL GFTheseusRenderLensToDestination(id<MTLDevice> device,
 
     const uint64_t sW = sRect.w, sH = sRect.h;
     const uint64_t dW = dRect.w, dH = dRect.h;
-    if (dW < 8ULL || dH < 8ULL) return NO;
-    if (dW >= 1120ULL && dH >= 2000ULL) return NO;
-    if (sW >= 1120ULL && sH >= 2000ULL && (dW < 900ULL || dH < 1600ULL)) return NO;
+    if (dW < 4ULL || dH < 4ULL) return NO;
 
+    // Never reject full-screen source textures: QuartzCore legitimately supplies a full-screen
+    // backing surface for local backdrop subrects. Use exact world-origin delta when available!
     const uint64_t cropW = sW < dW ? sW : dW;
     const uint64_t cropH = sH < dH ? sH : dH;
-    const uint64_t cropX = sRect.x + (sW - cropW) / 2ULL;
-    const uint64_t cropY = sRect.y + (sH - cropH) / 2ULL;
+    uint64_t cropX = sRect.x + (sW - cropW) / 2ULL;
+    uint64_t cropY = sRect.y + (sH - cropH) / 2ULL;
+    if (hasWorldOrigin) {
+        const int64_t relX = (int64_t)dstWorldX - (int64_t)srcWorldX;
+        const int64_t relY = (int64_t)dstWorldY - (int64_t)srcWorldY;
+        const int64_t maxRelX = (int64_t)(sW - cropW);
+        const int64_t maxRelY = (int64_t)(sH - cropH);
+        const int64_t clampedX = relX < 0 ? 0 : (relX > maxRelX ? maxRelX : relX);
+        const int64_t clampedY = relY < 0 ? 0 : (relY > maxRelY ? maxRelY : relY);
+        cropX = sRect.x + (uint64_t)clampedX;
+        cropY = sRect.y + (uint64_t)clampedY;
+    }
 
     LGBackboardLensRequest req{};
     req.srcActiveW = sW;
     req.srcActiveH = sH;
     req.srcCropX = cropX;
     req.srcCropY = cropY;
+    req.srcCropW = cropW;
+    req.srcCropH = cropH;
     req.dstX = dRect.x;
     req.dstY = dRect.y;
     req.dstW = dW;
     req.dstH = dH;
+    req.hasWorldOrigin = hasWorldOrigin;
+    req.dstWorldX = dstWorldX;
+    req.dstWorldY = dstWorldY;
     req.coversFullDestination = (dRect.x == 0ULL && dRect.y == 0ULL && dW == dstTexW && dH == dstTexH);
     memcpy(req.lens, lens20, sizeof(req.lens));
     if (colorMatrix20) {

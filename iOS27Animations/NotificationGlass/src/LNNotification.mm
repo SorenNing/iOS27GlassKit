@@ -45,11 +45,6 @@ static BOOL gLNMilkyEnabled = NO;
 static int gLNLocalMaterialMode = 0;   // 0 = Follow Global, 1 = Regular, 2 = Clear
 static int gLNGlobalMaterialMode = 0;  // 0 = Regular, 1 = Clear (from LGMaterialMode)
 static int gLNGlobalAppearanceMode = 0;// 0 = Auto, 1 = Light, 2 = Dark (from LGAppearanceMode)
-static int gLNJellyPct = 60;
-static int gLNRefractPct = 60;
-static int gLNMilkyPct = 45;
-static int gLNBlurPct = 30;
-static int gLNRimPct = 60;
 
 static int gLNReadyToken = -1;
 static uint64_t gLNReadyState = 0ULL;
@@ -190,11 +185,6 @@ static void LNReloadPreferences(void) {
     gLNLocalMaterialMode = LNReadIntPref(defaults, @"MaterialMode", 0);
     gLNGlobalMaterialMode = LNReadIntPref(suite, @"LGMaterialMode", 0);
     gLNGlobalAppearanceMode = LNReadIntPref(suite, @"LGAppearanceMode", 0);
-    gLNJellyPct = LNReadIntPref(defaults, @"JellyStrength", 60);
-    gLNRefractPct = LNReadIntPref(defaults, @"RefractionStrength", 60);
-    gLNMilkyPct = LNReadIntPref(defaults, @"MilkyOpacity", 45);
-    gLNBlurPct = LNReadIntPref(defaults, @"BlurStrength", 30);
-    gLNRimPct = LNReadIntPref(defaults, @"RimDarkness", 60);
     gLNPrefsLoaded = YES;
 }
 
@@ -290,28 +280,52 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
     return [NSValue valueWithBytes:&cm objCType:kLNCAColorMatrixEncoding];
 }
 
-// MARK: - LNCompositorGlassLayer (Zero-IPC 120Hz Backboardd Lens + Crisp Specular Rim)
+static NSDictionary<NSString *, id<CAAction>> *LNNoActions(void) {
+    static NSDictionary<NSString *, id<CAAction>> *dict = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        id nullAct = [NSNull null];
+        dict = @{
+            @"bounds": nullAct,
+            @"position": nullAct,
+            @"frame": nullAct,
+            @"filters": nullAct,
+            @"sublayers": nullAct,
+            @"cornerRadius": nullAct,
+            @"hidden": nullAct,
+            @"opacity": nullAct,
+            @"transform": nullAct,
+            @"contents": nullAct
+        };
+    });
+    return dict;
+}
+
+// MARK: - LNCompositorGlassLayer (Pure 100% @glass-hq/liquid-glass Zero-IPC 120Hz Backboardd Layer)
 
 @interface LNCompositorGlassLayer : CALayer
 @property (nonatomic, strong) CALayer *backdropLayer;
-@property (nonatomic, strong) CALayer *tintLayer;
-@property (nonatomic, strong) CAGradientLayer *rimLayer;
-@property (nonatomic, strong) CAShapeLayer *rimMask;
 @property (nonatomic, copy) NSString *groupName;
 @property (nonatomic, assign) CGSize lastSize;
 @property (nonatomic, assign) CGFloat lastRadius;
+@property (nonatomic, assign) CGFloat lastPad;
+@property (nonatomic, assign) CGFloat lastScale;
 @property (nonatomic, assign) BOOL lastDark;
+@property (nonatomic, assign) BOOL lastRegular;
 @property (nonatomic, assign) BOOL lastCompact;
 @property (nonatomic, assign) BOOL lastPasscode;
 @property (nonatomic, assign) uint64_t lastReadyState;
-@property (nonatomic, assign) uint64_t lastPrefsHash;
+@property (nonatomic, assign) BOOL lensFilterInstalled;
 @property (nonatomic, assign) CGFloat highlightBoost;
+@property (nonatomic, assign) CGFloat lastHighlightBoost;
 - (void)updateWithBounds:(CGRect)bounds
             cornerRadius:(CGFloat)radius
                isCapsule:(BOOL)isCapsule
                   isDark:(BOOL)isDark
                isCompact:(BOOL)isCompact
-              isPasscode:(BOOL)isPasscode;
+              isPasscode:(BOOL)isPasscode
+             hostClipped:(BOOL)hostClipped
+             screenScale:(CGFloat)screenScale;
 - (void)setHighlightBoost:(CGFloat)boost animated:(BOOL)animated;
 @end
 
@@ -323,10 +337,8 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
         self.masksToBounds = NO;
         self.allowsGroupOpacity = NO;
         self.backgroundColor = UIColor.clearColor.CGColor;
-        self.shadowColor = UIColor.blackColor.CGColor;
-        self.shadowOffset = CGSizeMake(0.0, 5.0);
-        self.shadowRadius = 14.0;
-        self.shadowOpacity = 0.14f;
+        self.shadowOpacity = 0.0f;
+        self.actions = LNNoActions();
 
         uint64_t gid = gLNGroupCounter.fetch_add(1ULL, std::memory_order_relaxed);
         _groupName = [NSString stringWithFormat:@"com.ning.lgui.n%d.%llu", getpid(), (unsigned long long)gid];
@@ -337,6 +349,7 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
             bd.masksToBounds = YES;
             bd.cornerCurve = kCACornerCurveContinuous;
             bd.allowsEdgeAntialiasing = YES;
+            bd.actions = LNNoActions();
             LNSafeSetLayerValue(bd, @"scale", "setScale:", @(1.0));
             LNSafeSetLayerValue(bd, @"enabled", "setEnabled:", @YES);
             LNSafeSetLayerValue(bd, @"ignoresScreenClip", "setIgnoresScreenClip:", @NO);
@@ -353,37 +366,35 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
             _backdropLayer = bd;
             [self addSublayer:bd];
         }
-
-        _tintLayer = [CALayer layer];
-        _tintLayer.masksToBounds = YES;
-        _tintLayer.cornerCurve = kCACornerCurveContinuous;
-        _tintLayer.allowsEdgeAntialiasing = YES;
-        [self addSublayer:_tintLayer];
-
-        _rimLayer = [CAGradientLayer layer];
-        _rimLayer.startPoint = CGPointMake(0.08, 0.0);
-        _rimLayer.endPoint = CGPointMake(0.92, 1.0);
-        _rimLayer.locations = @[ @(0.0), @(0.35), @(0.65), @(1.0) ];
-
-        _rimMask = [CAShapeLayer layer];
-        _rimMask.fillColor = UIColor.clearColor.CGColor;
-        _rimMask.strokeColor = UIColor.whiteColor.CGColor;
-        _rimMask.lineWidth = 1.25;
-        _rimLayer.mask = _rimMask;
-        [self addSublayer:_rimLayer];
+        _lastScale = 3.0;
+        _lastPad = -1.0;
+        _lastHighlightBoost = -1.0;
     }
     return self;
 }
 
-- (uint64_t)currentPrefsHash {
-    return ((uint64_t)(LNIsRegularMaterial() ? 1 : 0))
-         | ((uint64_t)(gLNGlobalAppearanceMode & 0x3) << 2)
-         | ((uint64_t)(gLNLocalMaterialMode & 0x3) << 4)
-         | ((uint64_t)(gLNJellyPct & 0xFF) << 8)
-         | ((uint64_t)(gLNRefractPct & 0xFF) << 16)
-         | ((uint64_t)(gLNMilkyPct & 0xFF) << 24)
-         | ((uint64_t)(gLNBlurPct & 0xFF) << 32)
-         | ((uint64_t)(gLNRimPct & 0xFF) << 40);
+- (NSValue *)buildLensVectorWithFullW:(CGFloat)fullW
+                                fullH:(CGFloat)fullH
+                               radius:(CGFloat)clampedR
+                            isRegular:(BOOL)isRegular
+                               isDark:(BOOL)isDark
+                                  pad:(CGFloat)pad
+                          screenScale:(CGFloat)scale
+                       highlightBoost:(CGFloat)boost {
+    LNLensWireMatrix lv{};
+    memset(&lv, 0, sizeof(lv));
+    lv.m[0] = LN_LENS_MAGIC;
+    lv.m[1] = (float)fullW;
+    lv.m[2] = (float)fullH;
+    lv.m[3] = (float)clampedR;
+    lv.m[4] = isRegular ? 1.0f : 0.0f;
+    lv.m[5] = isDark ? 1.0f : 0.0f;
+    lv.m[6] = (float)pad;
+    lv.m[7] = (float)((scale >= 1.0 && scale <= 4.0) ? scale : 3.0);
+    lv.m[8] = 6.0f;
+    lv.m[12] = (float)fmin(1.0, fmax(0.0, boost));
+    lv.m[13] = 0.0f;
+    return LNBoxColorMatrix(&lv);
 }
 
 - (void)updateWithBounds:(CGRect)bounds
@@ -391,129 +402,88 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
                isCapsule:(BOOL)isCapsule
                   isDark:(BOOL)isDark
                isCompact:(BOOL)isCompact
-              isPasscode:(BOOL)isPasscode {
+              isPasscode:(BOOL)isPasscode
+             hostClipped:(BOOL)hostClipped
+             screenScale:(CGFloat)screenScale {
     if (bounds.size.width < 2.0 || bounds.size.height < 2.0) return;
     const CGFloat halfShort = fmin(bounds.size.width, bounds.size.height) * 0.5;
     const CGFloat clampedR = isCapsule ? halfShort : fmin(fmax(radius, 0.0), halfShort);
     const uint64_t readyState = LNReadBackboardReadyState(NO);
-    const uint64_t prefsHash = [self currentPrefsHash];
+    const BOOL isRegular = LNIsRegularMaterial();
+    const CGFloat effScale = (screenScale >= 1.0 && screenScale <= 4.0) ? screenScale : 3.0;
+    // 2.0pt outer pad covers 100% of upstream lgRim (1.6px outer hairline) while staying inside 8pt screen margins;
+    // 6.0pt on unclipped Regular cards also allows upstream lgBackboardGlassFragment soft outer shadow with zero clip.
+    const CGFloat pad = hostClipped ? 0.0 : ((isRegular && !isCompact && !isPasscode) ? 6.0 : 2.0);
 
     const BOOL geomSame =
         fabs(self.lastSize.width - bounds.size.width) < 0.25 &&
         fabs(self.lastSize.height - bounds.size.height) < 0.25 &&
         fabs(self.lastRadius - clampedR) < 0.25 &&
+        fabs(self.lastPad - pad) < 0.1 &&
+        fabs(self.lastScale - effScale) < 0.1 &&
+        fabs(self.lastHighlightBoost - self.highlightBoost) < 0.01 &&
         self.lastDark == isDark &&
+        self.lastRegular == isRegular &&
         self.lastCompact == isCompact &&
         self.lastPasscode == isPasscode &&
         self.lastReadyState == readyState &&
-        self.lastPrefsHash == prefsHash &&
         CGRectEqualToRect(self.frame, bounds);
     if (geomSame) return;
 
     self.lastSize = bounds.size;
     self.lastRadius = clampedR;
+    self.lastPad = pad;
+    self.lastScale = effScale;
     self.lastDark = isDark;
+    self.lastRegular = isRegular;
     self.lastCompact = isCompact;
     self.lastPasscode = isPasscode;
     self.lastReadyState = readyState;
-    self.lastPrefsHash = prefsHash;
+    self.lastHighlightBoost = self.highlightBoost;
 
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
 
     self.frame = bounds;
-    CGRect localBounds = CGRectMake(0.0, 0.0, bounds.size.width, bounds.size.height);
 
-    // Soft natural elevation shadow (never a dark muddy slab)
-    const CGFloat minSide = fmin(bounds.size.width, bounds.size.height);
-    const CGFloat largeT = fmin(1.0, fmax(0.0, (minSide - 52.0) / 88.0));
-    self.shadowRadius = isPasscode ? 8.0 : (6.0 + 12.0 * largeT);
-    self.shadowOffset = CGSizeMake(0.0, isPasscode ? 3.0 : (3.0 + 4.0 * largeT));
-    self.shadowOpacity = isPasscode ? 0.08f : (isDark ? 0.16f : 0.10f);
-    UIBezierPath *shadowPath = [UIBezierPath bezierPathWithRoundedRect:localBounds cornerRadius:clampedR];
-    self.shadowPath = shadowPath.CGPath;
-
-    // 1. Backboardd zero-IPC optical refraction + blur + colorMatrix
     if (self.backdropLayer) {
-        self.backdropLayer.frame = localBounds;
-        self.backdropLayer.cornerRadius = clampedR;
-
-        const BOOL isRegular = LNIsRegularMaterial();
-        const float refractScale = 0.55f + 0.90f * ((float)gLNRefractPct / 100.0f);
-        const float blurSlider = (float)gLNBlurPct / 100.0f;
-        const float milkyScale = isRegular ? (0.45f + 0.55f * ((float)gLNMilkyPct / 100.0f)) : 0.0f;
-
-        // Dual-material iOS 26/27 Liquid Glass matching LGGlassSurface:
-        //  - Regular (常规): rich adaptive frosted blur + dark luminance dim + balanced white/dark veil
-        //  - Clear   (透明): crystal-clear glass with strong quarter-circle rim bend & minimal haze
-        const float wPt = (float)bounds.size.width;
-        const float hPt = (float)bounds.size.height;
-        const float sidePt = fminf(wPt, hPt);
-        const float large = fminf(1.0f, fmaxf(0.0f, (sidePt - 64.0f) / 96.0f));
-
-        float blurPt = isRegular
-            ? ((3.4f + 4.4f * large) * (0.65f + 0.70f * blurSlider))
-            : (1.25f + 2.4f * blurSlider);
-        if (isPasscode) blurPt = fmaxf(1.4f, blurPt * 0.75f);
-
-        const float bendPt = fminf(sidePt * 0.36f,
-                                   (isRegular ? (10.5f + 4.0f * large) : (isCompact || isPasscode ? 10.0f : 13.5f)) * refractScale);
-        const float bandPt = fminf(sidePt * 0.48f,
-                                   isRegular ? (15.0f + 8.5f * large) : (isCompact || isPasscode ? 14.5f : 21.0f));
-        const float dispersion = (isRegular ? 0.20f : 0.24f) * refractScale;
-        const float magnify = isPasscode ? 1.035f : (isCompact ? 1.025f : (isRegular ? 1.018f : 1.022f));
-        const float fringe = (sidePt >= 60.0f) ? ((isRegular ? 1.35f : 1.15f) * refractScale) : 0.0f;
-        const float fringeBand = fminf(sidePt * 0.35f, isRegular ? 14.0f : 12.0f);
-        const float clearMix = isRegular ? 0.0f : 0.38f;
-        const float dim = isDark ? (isRegular ? (0.28f + 0.14f * large) : 0.14f) : 0.0f;
-
-        LNLensWireMatrix cm{};
-        if (isRegular) {
-            if (isDark) {
-                cm = LNLensMakeToneColorMatrix(0.72f, 0.08f, 1.18f, 0.03f * milkyScale);
-            } else {
-                cm = LNLensMakeToneColorMatrix(1.03f, 0.28f + 0.12f * milkyScale, 1.15f, 0.12f + 0.08f * milkyScale);
-            }
-        } else {
-            // Pure iOS 26/27 Clear Glass over wallpaper
-            if (isDark) {
-                cm = LNLensMakeToneColorMatrix(0.92f, 0.04f, 1.12f, 0.02f);
-            } else {
-                cm = LNLensMakeToneColorMatrix(1.06f, 0.09f, 1.10f, 0.04f);
-            }
-        }
+        CGRect bdFrame = CGRectMake(-pad, -pad, bounds.size.width + 2.0 * pad, bounds.size.height + 2.0 * pad);
+        self.backdropLayer.frame = bdFrame;
+        self.backdropLayer.cornerRadius = (pad > 0.0) ? 0.0 : clampedR;
 
         if (readyState == LN_READY_IDENTITY_HOOKED || readyState == LN_READY_PROBE_FALLBACK) {
-            id lensFilter = LNCreateFilter(@LN_LENS_FILTER_NAME, @"lnLens");
-            if (lensFilter) {
-                LNLensWireMatrix lv{};
-                memset(&lv, 0, sizeof(lv));
-                lv.m[0] = LN_LENS_MAGIC;
-                lv.m[1] = wPt;
-                lv.m[2] = hPt;
-                lv.m[3] = (float)clampedR;
-                lv.m[4] = bendPt;
-                lv.m[5] = bandPt;
-                lv.m[6] = blurPt;
-                lv.m[7] = dispersion;
-                lv.m[8] = magnify;
-                lv.m[9] = fringe;
-                lv.m[10] = fringeBand;
-                lv.m[11] = clearMix;
-                lv.m[12] = dim;
-                lv.m[13] = 0.0f; // clipped cleanly by CABackdropLayer continuous cornerRadius
-
-                [lensFilter setValue:@(0.01) forKey:@"inputRadius"];
-                [lensFilter setValue:LNBoxColorMatrix(&lv) forKey:@LN_LENS_INPUT_KEY];
-                [lensFilter setValue:LNBoxColorMatrix(&cm) forKey:@LN_LENS_COLOR_KEY];
-                self.backdropLayer.filters = @[ lensFilter ];
+            NSValue *vecVal = [self buildLensVectorWithFullW:bdFrame.size.width
+                                                       fullH:bdFrame.size.height
+                                                      radius:clampedR
+                                                   isRegular:isRegular
+                                                      isDark:isDark
+                                                         pad:pad
+                                                 screenScale:effScale
+                                              highlightBoost:self.highlightBoost];
+            if (!self.lensFilterInstalled) {
+                id lensFilter = LNCreateFilter(@LN_LENS_FILTER_NAME, @"lgLens");
+                if (lensFilter) {
+                    [lensFilter setValue:@(0.01) forKey:@"inputRadius"];
+                    [lensFilter setValue:vecVal forKey:@LN_LENS_INPUT_KEY];
+                    self.backdropLayer.filters = @[ lensFilter ];
+                    self.lensFilterInstalled = YES;
+                }
+            } else {
+                // In-place KVC update: ZERO filter pipeline teardown -> ZERO flicker!
+                [self.backdropLayer setValue:vecVal forKeyPath:@"filters.lgLens.inputLens"];
             }
         } else {
+            self.lensFilterInstalled = NO;
             // Safe-Mode fallback: native QuartzCore gaussianBlur + colorMatrix
+            LNLensWireMatrix cm = isRegular
+                ? (isDark ? LNLensMakeToneColorMatrix(0.72f, 0.08f, 1.18f, 0.02f)
+                          : LNLensMakeToneColorMatrix(1.03f, 0.34f, 1.15f, 0.16f))
+                : (isDark ? LNLensMakeToneColorMatrix(0.92f, 0.04f, 1.12f, 0.02f)
+                          : LNLensMakeToneColorMatrix(1.06f, 0.09f, 1.10f, 0.04f));
             NSMutableArray *fallback = [NSMutableArray arrayWithCapacity:2];
             id blurF = LNCreateFilter(@"gaussianBlur", @"lnFallbackBlur");
             if (blurF) {
-                [blurF setValue:@(blurPt * 1.4f) forKey:@"inputRadius"];
+                [blurF setValue:@(isRegular ? 8.0f : 2.0f) forKey:@"inputRadius"];
                 [blurF setValue:@YES forKey:@"inputNormalizeEdges"];
                 [fallback addObject:blurF];
             }
@@ -526,59 +496,29 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
         }
     }
 
-    // 2. Subtle surface fill tint + interactive highlight boost
-    const BOOL isRegularMat = LNIsRegularMaterial();
-    self.tintLayer.frame = localBounds;
-    self.tintLayer.cornerRadius = clampedR;
-    const CGFloat baseFillAlpha = isRegularMat
-        ? (isDark ? 0.11 : 0.18)
-        : (isDark ? 0.04 : 0.07);
-    const CGFloat fillAlpha = fmin(0.45, baseFillAlpha + self.highlightBoost * 0.22);
-    self.tintLayer.backgroundColor = [UIColor colorWithWhite:(isDark ? 0.96 : 1.0) alpha:fillAlpha].CGColor;
-
-    // 3. Crisp diagonal iOS 26/27 specular bevel rim (unclipped, razor-sharp)
-    self.rimLayer.frame = localBounds;
-    const CGFloat rimStrength = 0.45 + 0.55 * ((CGFloat)gLNRimPct / 100.0);
-    const CGFloat hiAlpha = fmin(0.88, (isDark ? 0.50 : 0.72) * rimStrength + self.highlightBoost * 0.25);
-    const CGFloat midAlpha = fmin(0.32, (isDark ? 0.10 : 0.16) * rimStrength);
-    const CGFloat loAlpha = fmin(0.68, (isDark ? 0.34 : 0.52) * rimStrength + self.highlightBoost * 0.18);
-    self.rimLayer.colors = @[
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:hiAlpha].CGColor,
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:midAlpha].CGColor,
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:midAlpha * 0.85].CGColor,
-        (__bridge id)[UIColor colorWithWhite:1.0 alpha:loAlpha].CGColor
-    ];
-
-    const CGFloat strokeW = (isCompact || isPasscode) ? 1.15 : 1.25;
-    CGRect insetRect = CGRectInset(localBounds, strokeW * 0.5, strokeW * 0.5);
-    CGFloat innerR = fmax(0.0, clampedR - strokeW * 0.5);
-    self.rimMask.frame = localBounds;
-    self.rimMask.lineWidth = strokeW;
-    self.rimMask.path = [UIBezierPath bezierPathWithRoundedRect:insetRect cornerRadius:innerR].CGPath;
-
     [CATransaction commit];
 }
 
 - (void)setHighlightBoost:(CGFloat)boost animated:(BOOL)animated {
+    (void)animated;
     const CGFloat clamped = fmin(1.0, fmax(0.0, boost));
     if (fabs(self.highlightBoost - clamped) < 0.01) return;
     self.highlightBoost = clamped;
-    const CGFloat baseFillAlpha = LNIsRegularMaterial()
-        ? (self.lastDark ? 0.11 : 0.18)
-        : (self.lastDark ? 0.04 : 0.07);
-    const CGFloat fillAlpha = fmin(0.45, baseFillAlpha + clamped * 0.22);
-    CGColorRef targetColor = [UIColor colorWithWhite:(self.lastDark ? 0.96 : 1.0) alpha:fillAlpha].CGColor;
-    if (!animated) {
-        [CATransaction begin];
-        [CATransaction setDisableActions:YES];
-        self.tintLayer.backgroundColor = targetColor;
-        [CATransaction commit];
-    } else {
-        [CATransaction begin];
-        [CATransaction setAnimationDuration:0.18];
-        self.tintLayer.backgroundColor = targetColor;
-        [CATransaction commit];
-    }
+    self.lastHighlightBoost = clamped;
+    if (!self.backdropLayer || !self.lensFilterInstalled || self.lastSize.width < 2.0) return;
+    const CGFloat pad = self.lastPad >= 0.0 ? self.lastPad : 0.0;
+    NSValue *vecVal = [self buildLensVectorWithFullW:self.lastSize.width + 2.0 * pad
+                                               fullH:self.lastSize.height + 2.0 * pad
+                                              radius:self.lastRadius
+                                           isRegular:self.lastRegular
+                                              isDark:self.lastDark
+                                                 pad:pad
+                                         screenScale:self.lastScale
+                                      highlightBoost:clamped];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    [self.backdropLayer setValue:vecVal forKeyPath:@"filters.lgLens.inputLens"];
+    [CATransaction commit];
 }
 
 @end
@@ -911,8 +851,12 @@ static UIView *LNFindMaterialView(UIView *view) {
 
 static void LNHideLegacyMaterialChrome(UIView *material, BOOL hide) {
     if (!material) return;
-    NSNumber *prev = objc_getAssociatedObject(material, &kLNMaterialHiddenKey);
-    if (prev && [prev boolValue] == hide) return;
+    if (hide) {
+        if (material.hidden && material.alpha <= 0.001) return;
+    } else {
+        NSNumber *prev = objc_getAssociatedObject(material, &kLNMaterialHiddenKey);
+        if (!prev || ![prev boolValue]) return;
+    }
     objc_setAssociatedObject(material, &kLNMaterialHiddenKey, @(hide), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     [CATransaction begin];
@@ -982,12 +926,16 @@ static LNCompositorGlassLayer *LNAttachGlassToHost(UIView *host,
     }
 
     const BOOL isDark = LNIsDarkEnvironment(host);
+    const BOOL hostClipped = (host.clipsToBounds || host.layer.masksToBounds);
+    const CGFloat screenScale = (host.window.screen.scale >= 1.0) ? host.window.screen.scale : 3.0;
     [glass updateWithBounds:targetBounds
                cornerRadius:cornerRadius
                   isCapsule:isCapsule
                      isDark:isDark
                   isCompact:isCompactPill
-                 isPasscode:isPasscode];
+                 isPasscode:isPasscode
+                hostClipped:hostClipped
+                screenScale:screenScale];
     return glass;
 }
 

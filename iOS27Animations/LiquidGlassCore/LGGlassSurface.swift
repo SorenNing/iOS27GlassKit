@@ -99,12 +99,26 @@ final class LGBackboardUIBridge {
         }
     }
 
+    private static let noActions: [String: CAAction] = [
+        "bounds": NSNull(),
+        "position": NSNull(),
+        "frame": NSNull(),
+        "filters": NSNull(),
+        "sublayers": NSNull(),
+        "cornerRadius": NSNull(),
+        "hidden": NSNull(),
+        "opacity": NSNull(),
+        "transform": NSNull(),
+        "contents": NSNull()
+    ]
+
     func makeBackdropLayer(groupName: String) -> CALayer? {
         guard let cls = Self.backdropLayerClass else { return nil }
         let layer = cls.init()
         layer.masksToBounds = true
         layer.cornerCurve = .continuous
         layer.allowsEdgeAntialiasing = true
+        layer.actions = Self.noActions
         Self.safeSet(layer, "scale", "setScale:", NSNumber(value: 1.0))
         Self.safeSet(layer, "enabled", "setEnabled:", NSNumber(value: true))
         Self.safeSet(layer, "ignoresScreenClip", "setIgnoresScreenClip:", NSNumber(value: false))
@@ -135,17 +149,41 @@ final class LGBackboardUIBridge {
         return Float(((qa + 2048) << 12) + (qb + 2048))
     }
 
-    private static func toneColorMatrix(white: Float, black: Float, sat: Float, veil: Float) -> [Float] {
-        let lr: Float = 0.2126, lg: Float = 0.7152, lb: Float = 0.0722
-        let keep = 1.0 - veil
-        let offset = keep * black + veil
-        let span = white - black - sat
-        return [
-            keep * (lr * span + sat), keep * (lg * span),       keep * (lb * span),       0, offset,
-            keep * (lr * span),       keep * (lg * span + sat), keep * (lb * span),       0, offset,
-            keep * (lr * span),       keep * (lg * span),       keep * (lb * span + sat), 0, offset,
-            0,                        0,                        0,                        1, 0
-        ]
+    func makeLensVector(
+        fullWidthPt: CGFloat,
+        fullHeightPt: CGFloat,
+        radiusPt: CGFloat,
+        isRegular: Bool,
+        isDark: Bool,
+        insetPt: CGFloat,
+        screenScale: CGFloat,
+        meltPt: CGFloat = 6.0,
+        bubbles: [(center: CGPoint, halfSize: CGSize)] = []
+    ) -> NSValue {
+        let wPt = Float(max(2.0, fullWidthPt))
+        let hPt = Float(max(2.0, fullHeightPt))
+        let useBubbles = bubbles.count >= 2 && bubbles.count <= 3
+        let effScale = Float((screenScale >= 1.0 && screenScale <= 4.0) ? screenScale : 3.0)
+
+        var lv = [Float](repeating: 0, count: 20)
+        lv[0] = Self.lensMagic
+        lv[1] = wPt
+        lv[2] = hPt
+        lv[3] = Float(radiusPt)
+        lv[4] = isRegular ? 1.0 : 0.0
+        lv[5] = isDark ? 1.0 : 0.0
+        lv[6] = useBubbles ? 0.0 : Float(max(0.0, insetPt))
+        lv[7] = effScale
+        lv[8] = Float(max(0.1, meltPt))
+        lv[13] = useBubbles ? Float(bubbles.count) : 0.0
+        if useBubbles {
+            for idx in 0..<min(3, bubbles.count) {
+                let b = bubbles[idx]
+                lv[14 + idx * 2] = Self.packPairQ8(Float(b.center.x), Float(b.center.y), bias: 0.0)
+                lv[15 + idx * 2] = Self.packPairQ8(Float(b.halfSize.width), Float(b.halfSize.height), bias: 256.0)
+            }
+        }
+        return Self.boxMatrix20(lv)
     }
 
     func makeLensFilter(
@@ -154,6 +192,9 @@ final class LGBackboardUIBridge {
         radiusPt: CGFloat,
         isRegular: Bool,
         isDark: Bool,
+        insetPt: CGFloat = 0.0,
+        screenScale: CGFloat = 3.0,
+        meltPt: CGFloat = 6.0,
         bubbles: [(center: CGPoint, halfSize: CGSize)] = []
     ) -> AnyObject? {
         guard let cls = Self.filterClass as? NSObject.Type,
@@ -161,80 +202,20 @@ final class LGBackboardUIBridge {
               let filter = cls.perform(Self.filterWithTypeSel, with: Self.lensFilterType)?.takeUnretainedValue() as? NSObject else {
             return nil
         }
-
-        let wPt = Float(max(2.0, widthPt))
-        let hPt = Float(max(2.0, heightPt))
-        let sidePt = min(wPt, hPt)
-        let large = min(1.0, max(0.0, (sidePt - 64.0) / 96.0))
-        let rPt = Float(min(max(0.0, radiusPt), min(widthPt, heightPt) * 0.5))
-
-        let bend: Float
-        let band: Float
-        let blur: Float
-        let dispersion: Float
-        let magnify: Float
-        let fringe: Float
-        let fringeBand: Float
-        let clearMix: Float
-        let dim: Float
-        let cm: [Float]
-
-        if isRegular {
-            bend = min(sidePt * 0.36, 10.5 + 4.5 * large)
-            band = min(sidePt * 0.48, 15.0 + 9.0 * large)
-            blur = 3.2 + 4.8 * large
-            dispersion = 0.22
-            magnify = 1.02
-            fringe = large > 0.05 ? (1.4 * large) : 0.0
-            fringeBand = min(sidePt * 0.35, 14.0)
-            clearMix = 0.0
-            dim = isDark ? (0.28 + 0.14 * large) : 0.0
-            cm = isDark
-                ? Self.toneColorMatrix(white: 0.72, black: 0.08, sat: 1.18, veil: 0.02)
-                : Self.toneColorMatrix(white: 1.03, black: 0.34, sat: 1.15, veil: 0.16)
-        } else {
-            bend = min(sidePt * 0.38, 13.0)
-            band = min(sidePt * 0.48, 20.0)
-            blur = 1.6
-            dispersion = 0.24
-            magnify = 1.025
-            fringe = sidePt >= 60.0 ? 1.1 : 0.0
-            fringeBand = min(sidePt * 0.35, 12.0)
-            clearMix = 0.38
-            dim = isDark ? 0.14 : 0.0
-            cm = isDark
-                ? Self.toneColorMatrix(white: 0.92, black: 0.04, sat: 1.12, veil: 0.02)
-                : Self.toneColorMatrix(white: 1.06, black: 0.09, sat: 1.10, veil: 0.04)
-        }
-
-        let useBubbles = bubbles.count >= 2 && bubbles.count <= 3
-        var lv = [Float](repeating: 0, count: 20)
-        lv[0] = Self.lensMagic
-        lv[1] = wPt
-        lv[2] = hPt
-        lv[3] = rPt
-        lv[4] = bend
-        lv[5] = band
-        lv[6] = blur
-        lv[7] = dispersion
-        lv[8] = magnify
-        lv[9] = fringe
-        lv[10] = fringeBand
-        lv[11] = clearMix
-        lv[12] = dim
-        lv[13] = useBubbles ? 1.0 : 0.0
-        if useBubbles {
-            for idx in 0..<min(3, bubbles.count) {
-                let b = bubbles[idx]
-                lv[14 + idx * 2] = Self.packPairQ8(Float(b.center.x), Float(b.center.y), bias: 0.0)
-                lv[15 + idx * 2] = Self.packPairQ8(Float(b.halfSize.width), Float(b.halfSize.height), bias: 256.0)
-            }
-        }
-
+        let vecVal = makeLensVector(
+            fullWidthPt: widthPt,
+            fullHeightPt: heightPt,
+            radiusPt: radiusPt,
+            isRegular: isRegular,
+            isDark: isDark,
+            insetPt: insetPt,
+            screenScale: screenScale,
+            meltPt: meltPt,
+            bubbles: bubbles
+        )
         filter.setValue("lgLens", forKey: "name")
         filter.setValue(NSNumber(value: 0.01), forKey: "inputRadius")
-        filter.setValue(Self.boxMatrix20(lv), forKey: "inputLens")
-        filter.setValue(Self.boxMatrix20(cm), forKey: "inputColorMatrix")
+        filter.setValue(vecVal, forKey: "inputLens")
         return filter
     }
 
@@ -399,16 +380,13 @@ final class LGGlassSurface: UIView {
         return result
     }
 
-    // MARK: - Native Backboardd Layers (Primary Zero-Copy 120Hz Lens Path + Specular Bevel Rim)
+    // MARK: - Native Backboardd Layers (Pure 100% @glass-hq/liquid-glass Zero-Copy 120Hz Path)
     private struct NativeGlassUnit {
-        let hostLayer: CALayer
         let backdropLayer: CALayer
-        let tintLayer: CALayer
-        let rimLayer: CAGradientLayer
-        let rimMask: CAShapeLayer
         let groupName: String
         var lastFrame: CGRect = .zero
         var lastRadius: CGFloat = -999
+        var lastPad: CGFloat = -1
         var lastRegular: Bool = true
         var lastDark: Bool = false
         var lastBubbleHash: Int = 0
@@ -626,7 +604,7 @@ final class LGGlassSurface: UIView {
 
     private func teardownNativeUnits() {
         for u in nativeUnits {
-            u.hostLayer.removeFromSuperlayer()
+            u.backdropLayer.removeFromSuperlayer()
         }
         nativeUnits.removeAll()
         isUsingNativeBackboard = false
@@ -636,7 +614,7 @@ final class LGGlassSurface: UIView {
         let bridge = LGBackboardUIBridge.shared
         while nativeUnits.count > count {
             let removed = nativeUnits.removeLast()
-            removed.hostLayer.removeFromSuperlayer()
+            removed.backdropLayer.removeFromSuperlayer()
         }
         while nativeUnits.count < count {
             let gName = bridge.allocateGroupName()
@@ -644,37 +622,9 @@ final class LGGlassSurface: UIView {
                 teardownNativeUnits()
                 return false
             }
-            let host = CALayer()
-            host.masksToBounds = false
-            host.backgroundColor = UIColor.clear.cgColor
-            host.shadowColor = UIColor.black.cgColor
-
-            let tint = CALayer()
-            tint.masksToBounds = true
-            tint.cornerCurve = .continuous
-            tint.allowsEdgeAntialiasing = true
-
-            let rim = CAGradientLayer()
-            rim.startPoint = CGPoint(x: 0.08, y: 0.0)
-            rim.endPoint = CGPoint(x: 0.92, y: 1.0)
-            rim.locations = [0.0, 0.35, 0.65, 1.0]
-
-            let rimMask = CAShapeLayer()
-            rimMask.fillColor = UIColor.clear.cgColor
-            rimMask.strokeColor = UIColor.white.cgColor
-            rimMask.lineWidth = 1.25
-            rim.mask = rimMask
-
-            host.addSublayer(backdrop)
-            host.addSublayer(tint)
-            host.addSublayer(rim)
-            layer.insertSublayer(host, at: UInt32(nativeUnits.count))
+            layer.insertSublayer(backdrop, at: UInt32(nativeUnits.count))
             nativeUnits.append(NativeGlassUnit(
-                hostLayer: host,
                 backdropLayer: backdrop,
-                tintLayer: tint,
-                rimLayer: rim,
-                rimMask: rimMask,
                 groupName: gName
             ))
         }
@@ -691,6 +641,7 @@ final class LGGlassSurface: UIView {
             onToneChanged?(isDark)
         }
         let isRegular = (LUI27Config.shared.materialMode == 0)
+        let screenScale = win.screen.scale
 
         var targetShapes: [(frame: CGRect, radius: CGFloat, isCapsule: Bool)] = []
         if !mergeShapes.isEmpty {
@@ -730,7 +681,6 @@ final class LGGlassSurface: UIView {
                 unionRect = unionRect.union(sh.frame)
             }
             if allCaps && unionRect.width <= 460 && unionRect.height <= 120 {
-                // Verify gap between first two shapes is small enough to merge smoothly
                 let a = targetShapes[0].frame
                 let b = targetShapes[1].frame
                 let gapX = max(0, max(a.minX - b.maxX, b.minX - a.maxX))
@@ -753,9 +703,9 @@ final class LGGlassSurface: UIView {
         CATransaction.setDisableActions(true)
 
         if useMetaballMerge {
-            let pad: CGFloat = 2.0
+            // 8pt pad for Regular (outer shadow + 1.6px lgRim); 4pt pad for Clear (1.6px lgRim + AA)
+            let pad: CGFloat = isRegular ? 8.0 : 4.0
             let hostFrame = unionRect.insetBy(dx: -pad, dy: -pad)
-            let localBounds = CGRect(origin: .zero, size: hostFrame.size)
             let uCenter = CGPoint(x: hostFrame.midX, y: hostFrame.midY)
             var bubbles: [(center: CGPoint, halfSize: CGSize)] = []
             var bHash = targetShapes.count
@@ -768,104 +718,95 @@ final class LGGlassSurface: UIView {
             let unit = nativeUnits[0]
             let changed = !unit.hasFilter
                 || unit.lastFrame != hostFrame
+                || abs(unit.lastPad - pad) > 0.1
                 || unit.lastRegular != isRegular
                 || unit.lastDark != isDark
                 || unit.lastBubbleHash != bHash
             if changed {
-                unit.hostLayer.frame = hostFrame
-                unit.hostLayer.shadowOpacity = 0.0
-                unit.backdropLayer.frame = localBounds
+                unit.backdropLayer.frame = hostFrame
                 unit.backdropLayer.cornerRadius = 0
-                unit.tintLayer.isHidden = true
-
-                // Combine crisp bevel rims for each capsule
-                let combinedRim = UIBezierPath()
-                for sh in targetShapes {
-                    let localRect = sh.frame.offsetBy(dx: -hostFrame.minX, dy: -hostFrame.minY).insetBy(dx: 0.625, dy: 0.625)
-                    let r = max(0, sh.radius - 0.625)
-                    combinedRim.append(UIBezierPath(roundedRect: localRect, cornerRadius: r))
-                }
-                unit.rimLayer.frame = localBounds
-                unit.rimLayer.colors = [
-                    UIColor(white: 1.0, alpha: isDark ? 0.50 : 0.74).cgColor,
-                    UIColor(white: 1.0, alpha: isDark ? 0.10 : 0.16).cgColor,
-                    UIColor(white: 1.0, alpha: isDark ? 0.08 : 0.14).cgColor,
-                    UIColor(white: 1.0, alpha: isDark ? 0.36 : 0.54).cgColor
-                ]
-                unit.rimMask.frame = localBounds
-                unit.rimMask.path = combinedRim.cgPath
-
-                if let filter = bb.makeLensFilter(
-                    widthPt: hostFrame.width,
-                    heightPt: hostFrame.height,
-                    radiusPt: targetShapes[0].radius,
-                    isRegular: isRegular,
-                    isDark: isDark,
-                    bubbles: bubbles
-                ) {
-                    unit.backdropLayer.filters = [filter]
-                    nativeUnits[0].hasFilter = true
+                if !unit.hasFilter {
+                    if let filter = bb.makeLensFilter(
+                        widthPt: hostFrame.width,
+                        heightPt: hostFrame.height,
+                        radiusPt: targetShapes[0].radius,
+                        isRegular: isRegular,
+                        isDark: isDark,
+                        insetPt: 0.0,
+                        screenScale: screenScale,
+                        meltPt: mergeSmoothing,
+                        bubbles: bubbles
+                    ) {
+                        unit.backdropLayer.filters = [filter]
+                        nativeUnits[0].hasFilter = true
+                    }
+                } else {
+                    let vecVal = bb.makeLensVector(
+                        fullWidthPt: hostFrame.width,
+                        fullHeightPt: hostFrame.height,
+                        radiusPt: targetShapes[0].radius,
+                        isRegular: isRegular,
+                        isDark: isDark,
+                        insetPt: 0.0,
+                        screenScale: screenScale,
+                        meltPt: mergeSmoothing,
+                        bubbles: bubbles
+                    )
+                    unit.backdropLayer.setValue(vecVal, forKeyPath: "filters.lgLens.inputLens")
                 }
                 nativeUnits[0].lastFrame = hostFrame
+                nativeUnits[0].lastPad = pad
                 nativeUnits[0].lastRegular = isRegular
                 nativeUnits[0].lastDark = isDark
                 nativeUnits[0].lastBubbleHash = bHash
             }
         } else {
+            let pad: CGFloat = isRegular ? 8.0 : 2.0
             for i in 0..<targetShapes.count {
                 let shape = targetShapes[i]
                 let unit = nativeUnits[i]
-                let frameChanged = abs(unit.lastFrame.origin.x - shape.frame.origin.x) > 0.25
-                    || abs(unit.lastFrame.origin.y - shape.frame.origin.y) > 0.25
-                    || abs(unit.lastFrame.width - shape.frame.width) > 0.25
-                    || abs(unit.lastFrame.height - shape.frame.height) > 0.25
+                let bdFrame = shape.frame.insetBy(dx: -pad, dy: -pad)
+                let frameChanged = abs(unit.lastFrame.origin.x - bdFrame.origin.x) > 0.25
+                    || abs(unit.lastFrame.origin.y - bdFrame.origin.y) > 0.25
+                    || abs(unit.lastFrame.width - bdFrame.width) > 0.25
+                    || abs(unit.lastFrame.height - bdFrame.height) > 0.25
                 let radChanged = abs(unit.lastRadius - shape.radius) > 0.25
-                let matChanged = (unit.lastRegular != isRegular) || (unit.lastDark != isDark)
+                let padChanged = abs(unit.lastPad - pad) > 0.1
+                let matChanged = (unit.lastRegular != isRegular) || (unit.lastDark != isDark) || (unit.lastBubbleHash != 0)
 
-                if !unit.hasFilter || frameChanged || radChanged || matChanged {
-                    let localBounds = CGRect(origin: .zero, size: shape.frame.size)
-                    let minSide = min(shape.frame.width, shape.frame.height)
-                    let large = min(1.0, max(0.0, (minSide - 64.0) / 96.0))
+                if !unit.hasFilter || frameChanged || radChanged || padChanged || matChanged {
+                    unit.backdropLayer.frame = bdFrame
+                    unit.backdropLayer.cornerRadius = 0
 
-                    unit.hostLayer.frame = shape.frame
-                    unit.hostLayer.shadowRadius = 5.0 + 10.0 * large
-                    unit.hostLayer.shadowOffset = CGSize(width: 0, height: 2.0 + 4.0 * large)
-                    unit.hostLayer.shadowOpacity = isRegular ? (isDark ? 0.15 : 0.07) : (isDark ? 0.10 : 0.05)
-                    unit.hostLayer.shadowPath = UIBezierPath(roundedRect: localBounds, cornerRadius: shape.radius).cgPath
-
-                    unit.backdropLayer.frame = localBounds
-                    unit.backdropLayer.cornerRadius = shape.radius
-
-                    unit.tintLayer.isHidden = false
-                    unit.tintLayer.frame = localBounds
-                    unit.tintLayer.cornerRadius = shape.radius
-                    let fillAlpha: CGFloat = isRegular ? (isDark ? 0.07 : 0.12) : (isDark ? 0.04 : 0.07)
-                    unit.tintLayer.backgroundColor = UIColor(white: isDark ? 0.96 : 1.0, alpha: fillAlpha).cgColor
-
-                    unit.rimLayer.frame = localBounds
-                    unit.rimLayer.colors = [
-                        UIColor(white: 1.0, alpha: isDark ? 0.52 : 0.76).cgColor,
-                        UIColor(white: 1.0, alpha: isDark ? 0.10 : 0.16).cgColor,
-                        UIColor(white: 1.0, alpha: isDark ? 0.08 : 0.14).cgColor,
-                        UIColor(white: 1.0, alpha: isDark ? 0.36 : 0.56).cgColor
-                    ]
-                    let insetRect = localBounds.insetBy(dx: 0.625, dy: 0.625)
-                    unit.rimMask.frame = localBounds
-                    unit.rimMask.path = UIBezierPath(roundedRect: insetRect, cornerRadius: max(0, shape.radius - 0.625)).cgPath
-
-                    if let filter = bb.makeLensFilter(
-                        widthPt: shape.frame.width,
-                        heightPt: shape.frame.height,
-                        radiusPt: shape.radius,
-                        isRegular: isRegular,
-                        isDark: isDark
-                    ) {
-                        unit.backdropLayer.filters = [filter]
-                        nativeUnits[i].hasFilter = true
+                    if !unit.hasFilter {
+                        if let filter = bb.makeLensFilter(
+                            widthPt: bdFrame.width,
+                            heightPt: bdFrame.height,
+                            radiusPt: shape.radius,
+                            isRegular: isRegular,
+                            isDark: isDark,
+                            insetPt: pad,
+                            screenScale: screenScale
+                        ) {
+                            unit.backdropLayer.filters = [filter]
+                            nativeUnits[i].hasFilter = true
+                        }
+                    } else {
+                        let vecVal = bb.makeLensVector(
+                            fullWidthPt: bdFrame.width,
+                            fullHeightPt: bdFrame.height,
+                            radiusPt: shape.radius,
+                            isRegular: isRegular,
+                            isDark: isDark,
+                            insetPt: pad,
+                            screenScale: screenScale
+                        )
+                        unit.backdropLayer.setValue(vecVal, forKeyPath: "filters.lgLens.inputLens")
                     }
 
-                    nativeUnits[i].lastFrame = shape.frame
+                    nativeUnits[i].lastFrame = bdFrame
                     nativeUnits[i].lastRadius = shape.radius
+                    nativeUnits[i].lastPad = pad
                     nativeUnits[i].lastRegular = isRegular
                     nativeUnits[i].lastDark = isDark
                     nativeUnits[i].lastBubbleHash = 0

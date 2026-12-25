@@ -28,6 +28,15 @@ typedef struct LGBackboardRenderRequest {
     bool coversFullDestination;
     bool isDark;
     bool isRegular; // false = exact upstream `clear(side, pixelRatio)`, true = exact upstream `regular(side, dark, pixelRatio)`
+    // Optional optical scale multipliers (0 or 1.0 = exact unmodified upstream recipe.ts values)
+    float refractScale;
+    float blurScale;
+    float rimScale;
+    float highlightBoost;
+    float meltPt;
+    int shapeCount;         // 0 or 1 = single shape from fullW/fullH/insetPt; 2..3 = merged multi-capsule SDF
+    float shapes[3][4];     // (cx, cy, hw, hh) in surface points when shapeCount >= 2
+    float shapeRadii[3];    // cornerRadius in pt for each shape when shapeCount >= 2
 } LGBackboardRenderRequest;
 
 /// Direct zero-IPC lens render request unpacked from CAFilter's 20-double `inputLens` & `inputColorMatrix`.
@@ -36,10 +45,15 @@ typedef struct LGBackboardLensRequest {
     uint64_t srcActiveH;
     uint64_t srcCropX;
     uint64_t srcCropY;
+    uint64_t srcCropW;
+    uint64_t srcCropH;
     uint64_t dstX;
     uint64_t dstY;
     uint64_t dstW;
     uint64_t dstH;
+    bool hasWorldOrigin;
+    int32_t dstWorldX;
+    int32_t dstWorldY;
     bool coversFullDestination;
     double lens[20];
     double colorMatrix[20];

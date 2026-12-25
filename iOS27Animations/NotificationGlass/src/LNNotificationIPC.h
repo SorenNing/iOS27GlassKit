@@ -39,27 +39,27 @@
 #define LN_LENS_MAGIC_DOUBLE         26.0625
 #define LN_LENS_MAX_BUBBLES          3U
 
-// Layout of the 20-float `inputLens` vector (CAColorMatrix):
-//  [0]  magic       = 26.0625f (exact binary float)
-//  [1]  widthPt     (> 1.0)
-//  [2]  heightPt    (> 1.0)
-//  [3]  radiusPt    (>= 0.0; clamped to min(w,h)*0.5 on server)
-//  [4]  bend        (rim refraction bend in pt, e.g. 5..18)
-//  [5]  band        (rim refraction band width in pt, e.g. 12..26)
-//  [6]  blur        (gaussian blur radius in pt, 0 = crisp clear, 1..14 = soft/frosted)
-//  [7]  dispersion  (chromatic dispersion factor 0..0.35)
-//  [8]  magnify     (center optical magnification, default 1.0)
-//  [9]  fringe      (large-sheet edge chromatic fringe in pt)
-//  [10] fringeBand  (fringe band width in pt)
-//  [11] clearMix    (> 0 = clear sharp/blur mix weight 0..1; 0 = adaptive frosted blur)
-//  [12] dim         (dark glass luminance attenuation 0..0.55)
-//  [13] cut         (outer clip tolerance in pt; >0 discards fragments outside rounded SDF)
-//  [14] bubbles[0].xy packed ((cx_q8 + 2048) * 4096 + (cy_q8 + 2048)) or 0 if unused
-//  [15] bubbles[0].zw packed ((hw_q8 + 2048) * 4096 + (hh_q8 + 2048))
-//  [16] bubbles[1].xy packed
-//  [17] bubbles[1].zw packed
-//  [18] bubbles[2].xy packed
-//  [19] bubbles[2].zw packed
+// Layout of the 20-float `inputLens` vector (CAColorMatrix) — Pure @glass-hq/liquid-glass wire protocol:
+//  [0]  magic          = 26.0625f (exact binary float)
+//  [1]  widthPt        (full backdrop layer width in pt, including 2*insetPt)
+//  [2]  heightPt       (full backdrop layer height in pt, including 2*insetPt)
+//  [3]  radiusPt       (< 0 = capsule min(shapeW,shapeH)*0.5; >= 0 = exact cornerRadius in pt)
+//  [4]  isRegular      (>= 0.5 = exact upstream `regular(side, dark, pixelRatio)`; < 0.5 = exact upstream `clear(side, pixelRatio)`)
+//  [5]  isDark         (>= 0.5 = dark appearance; < 0.5 = light appearance)
+//  [6]  insetPt        (outer expansion padding in pt on all 4 sides for unclipped upstream lgRim/shadow)
+//  [7]  pixelsPerPoint (screen scale: 2.0 or 3.0; preserves exact geometry even when clipped at screen edges)
+//  [8]  meltPt         (smooth-min merge radius in pt when shapeCount >= 2, e.g. 6.0)
+//  [9]  refractScale   (0 or 1.0 = exact unmodified upstream recipe.ts values)
+//  [10] blurScale      (0 or 1.0 = exact unmodified upstream recipe.ts values)
+//  [11] rimScale       (0 or 1.0 = exact unmodified upstream recipe.ts values)
+//  [12] highlightBoost (0.0 = exact upstream; > 0 = subtle press highlight feedback)
+//  [13] shapeCount     (0 or 1 = single shape; 2..3 = merged multi-capsule shapes below)
+//  [14] shapes[0].xy   packed Q8 (cx_pt relative to backdrop center, cy_pt relative to backdrop center, bias=0)
+//  [15] shapes[0].zw   packed Q8 (hw_pt, hh_pt, bias=256)
+//  [16] shapes[1].xy   packed Q8
+//  [17] shapes[1].zw   packed Q8
+//  [18] shapes[2].xy   packed Q8
+//  [19] shapes[2].zw   packed Q8
 typedef struct LNLensWireMatrix {
     float m[20];
 } LNLensWireMatrix;

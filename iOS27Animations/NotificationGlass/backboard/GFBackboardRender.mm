@@ -489,10 +489,10 @@ static void ExecuteLensRender(const RenderCall &a, uint32_t inputLensAtom, uint3
         ? layout.sourceTextureOffset : layout.destinationTextureOffset;
     GFSurfaceRect srcRect{}, dstRect{};
     int32_t srcWorldX = 0, srcWorldY = 0, dstWorldX = 0, dstWorldY = 0;
-    (void)ResolveSurfaceBoundsPair(a.surface, srcW, srcH,
-                                   destSurface, dstW, dstH,
-                                   minTexOff, &srcRect, &dstRect,
-                                   &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
+    const ptrdiff_t boundsOff = ResolveSurfaceBoundsPair(a.surface, srcW, srcH,
+                                                         destSurface, dstW, dstH,
+                                                         minTexOff, &srcRect, &dstRect,
+                                                         &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
 
     const MTLTextureUsage srcUsage = source.usage;
     if (srcUsage != MTLTextureUsageUnknown && !(srcUsage & MTLTextureUsageShaderRead)) return;
@@ -508,7 +508,8 @@ static void ExecuteLensRender(const RenderCall &a, uint32_t inputLensAtom, uint3
         cmdStatus != MTLCommandBufferStatusEnqueued) return;
 
     (void)GFTheseusRenderLensToDestination(device, nil, command, source, destination,
-                                           &srcRect, &dstRect, lens20, colorMatrix20);
+                                           &srcRect, &dstRect, lens20, colorMatrix20,
+                                           boundsOff >= 0, srcWorldX, srcWorldY, dstWorldX, dstWorldY);
 }
 
 } // namespace

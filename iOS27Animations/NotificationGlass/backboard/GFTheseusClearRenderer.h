@@ -353,7 +353,12 @@ BOOL GFTheseusRenderLensToDestination(id<MTLDevice> device,
                                       const GFSurfaceRect * _Nullable sourceRect,
                                       const GFSurfaceRect * _Nullable destinationRect,
                                       const double *lens20,
-                                      const double * _Nullable colorMatrix20);
+                                      const double * _Nullable colorMatrix20,
+                                      bool hasWorldOrigin = false,
+                                      int32_t srcWorldX = 0,
+                                      int32_t srcWorldY = 0,
+                                      int32_t dstWorldX = 0,
+                                      int32_t dstWorldY = 0);
 
 void GFTheseusRendererShutdown(void);
 

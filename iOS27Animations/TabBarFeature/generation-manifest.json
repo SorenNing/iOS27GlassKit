@@ -571,9 +571,9 @@
     "Sources/TabBarIntegration.h": "34c146cccd17359eecf7d98ae4cc38a41a51f1e3be237295f03083d6be271f89",
     "Sources/TabBarIntegration.m": "ef3a7e178b5e3107e349c3739411c333b73e23056bcd17c8bcb593df2bd1d316",
     "Sources/TabPresentation.swift": "6f74c4487facaca9883ef8c998abd0047d5ed6461fe2020dd35ef22f200f139d",
-    "tools/check_source.py": "f0b1cc9cba13f0b6d61b216bf0fe297b2ff7b3e131a2947fbde0a773e80d8b38",
-    "tools/prepare_resources.py": "b69cef300dfb74f6c0731116c13a823bd5d3ad22653c2b99842d10471359ba95",
-    "tools/prepare_sources.py": "7f76d2d68ec6c7fbb3e1733b2161c5693d0b14a1090b095d34cf968191ef3acc",
+    "tools/check_source.py": "dd56e05b47057808d629e5c26b43aee7207424fbcf5600615d3d7638dce90916",
+    "tools/prepare_resources.py": "00a2955a91246c96596464087429d1544289eb1bab01811f891887062ca890a3",
+    "tools/prepare_sources.py": "70d7351cfc446dd5209fe0fb77d73f9d55e18a1a1270b7711091804078b2492b",
     "tools/source_tools.py": "a7c3df69edf4b59372274663fc5f9d1479579f54004ab253d7d25c072522ca52"
   },
   "namespace": "I27TB",
@@ -597,7 +597,7 @@
     "install_relative": "Library/Application Support/iOS27Animations/TabBarResources.bundle",
     "shader": "LiquidGlassCore/LiquidGlass.metal",
     "shader_sha256": "7e02be0e428873f40bf549a12ac63d66db0b2024f2d32c6bff355d25e7155710",
-    "version": "1.0.21"
+    "version": "1.0.22"
   },
   "schema": 2,
   "swift_module": "iOS2627Anims"
