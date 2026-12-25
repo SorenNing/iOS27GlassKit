@@ -17,6 +17,7 @@ typedef struct LGBackboardRenderRequest {
     float clipOffsetX;
     float clipOffsetY;
     float cornerRadiusPt; // < 0 means capsule (min(fullW, fullH) * 0.5)
+    float insetPt;        // > 0 means outer padding around shape for unclipped lgRim/lgShadow/refraction
     float pixelsPerPoint;
     uint64_t srcCropX;
     uint64_t srcCropY;

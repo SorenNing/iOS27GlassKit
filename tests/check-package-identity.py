@@ -13,7 +13,7 @@ assert control['Package'] == NEW
 assert control['Name'] == 'iOS27features'
 assert control['Author'] == 'Ning' and control['Maintainer'] == 'Ning'
 expected_arch = os.environ.get('PACKAGE_ARCH', 'iphoneos-arm64e')
-expected_ver = os.environ.get('PACKAGE_VERSION', '1.0.24')
+expected_ver = os.environ.get('PACKAGE_VERSION', '1.0.25')
 assert control['Version'] == expected_ver and control['Architecture'] == expected_arch
 assert 'firmware (>= 16.0)' in control['Depends']
 assert {'com.banshengnianhua.theseusmenu', 'com.ning.theseusmenu'} <= set(control['Conflicts'].split(', '))

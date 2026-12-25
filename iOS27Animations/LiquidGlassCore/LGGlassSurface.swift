@@ -101,7 +101,7 @@ final class LGBackboardUIBridge {
         guard let cls = Self.backdropLayerClass else { return nil }
         let layer = cls.init()
         layer.masksToBounds = true
-        layer.cornerCurve = .continuous
+        layer.cornerCurve = .circular
         layer.allowsEdgeAntialiasing = true
         Self.safeSet(layer, "scale", "setScale:", NSNumber(value: 1.0))
         Self.safeSet(layer, "enabled", "setEnabled:", NSNumber(value: true))
@@ -280,9 +280,9 @@ final class LGGlassSurface: UIView {
         return result
     }
 
-    // MARK: - Native Backboardd Layers (Primary Zero-Copy 120Hz Path)
+    // MARK: - Native Backboardd Layers (Primary Zero-Copy 120Hz Path — 100% Pure Upstream Shader, Zero Fake Shadow)
+    private static let nativeBackboardPadPt: CGFloat = 10.0 // Exact match to LN_UI_GLASS_PAD_PT
     private struct NativeGlassUnit {
-        let shadowLayer: CALayer
         let backdropLayer: CALayer
         let groupName: String
         var lastFilterName: String = ""
@@ -504,7 +504,6 @@ final class LGGlassSurface: UIView {
     private func teardownNativeUnits() {
         for u in nativeUnits {
             u.backdropLayer.removeFromSuperlayer()
-            u.shadowLayer.removeFromSuperlayer()
         }
         nativeUnits.removeAll()
         isUsingNativeBackboard = false
@@ -515,7 +514,6 @@ final class LGGlassSurface: UIView {
         while nativeUnits.count > count {
             let removed = nativeUnits.removeLast()
             removed.backdropLayer.removeFromSuperlayer()
-            removed.shadowLayer.removeFromSuperlayer()
         }
         while nativeUnits.count < count {
             let gName = bridge.allocateGroupName()
@@ -523,13 +521,8 @@ final class LGGlassSurface: UIView {
                 teardownNativeUnits()
                 return false
             }
-            let shadow = CALayer()
-            shadow.backgroundColor = UIColor.clear.cgColor
-            shadow.shadowColor = UIColor.black.cgColor
-            shadow.masksToBounds = false
-            layer.insertSublayer(shadow, at: UInt32(nativeUnits.count * 2))
-            layer.insertSublayer(backdrop, above: shadow)
-            nativeUnits.append(NativeGlassUnit(shadowLayer: shadow, backdropLayer: backdrop, groupName: gName))
+            layer.insertSublayer(backdrop, at: UInt32(nativeUnits.count))
+            nativeUnits.append(NativeGlassUnit(backdropLayer: backdrop, groupName: gName))
         }
         return true
     }
@@ -598,16 +591,9 @@ final class LGGlassSurface: UIView {
             let matChanged = (unit.lastRegular != isRegular) || (unit.lastDark != isDark)
 
             if frameChanged || radChanged || matChanged {
-                unit.backdropLayer.frame = shape.frame
-                unit.backdropLayer.cornerRadius = shape.radius
-                unit.shadowLayer.frame = shape.frame
-                let minSide = min(shape.frame.width, shape.frame.height)
-                let large = min(1.0, max(0.0, (minSide - 64.0) / 96.0))
-                unit.shadowLayer.shadowRadius = 4.0 + (20.0 * large)
-                unit.shadowLayer.shadowOffset = CGSize(width: 0, height: 8.0)
-                unit.shadowLayer.shadowOpacity = isRegular ? (isDark ? 0.22 : 0.12) : 0.06
-                let pathRect = CGRect(origin: .zero, size: shape.frame.size)
-                unit.shadowLayer.shadowPath = UIBezierPath(roundedRect: pathRect, cornerRadius: shape.radius).cgPath
+                let pad = Self.nativeBackboardPadPt
+                unit.backdropLayer.frame = shape.frame.insetBy(dx: -pad, dy: -pad)
+                unit.backdropLayer.cornerRadius = shape.radius + pad
                 nativeUnits[i].lastFrame = shape.frame
                 nativeUnits[i].lastRadius = shape.radius
                 nativeUnits[i].lastRegular = isRegular

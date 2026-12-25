@@ -171,6 +171,7 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
     req.clipOffsetX = 0.0f;
     req.clipOffsetY = 0.0f;
     req.cornerRadiusPt = cornerRadiusPt;
+    req.insetPt = LN_UI_GLASS_PAD_PT;
     req.pixelsPerPoint = (pixelsPerPoint >= 1.0f && pixelsPerPoint <= 4.0f) ? pixelsPerPoint : 3.0f;
     req.srcCropX = cropX;
     req.srcCropY = cropY;

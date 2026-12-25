@@ -30,6 +30,7 @@
 #define LN_UI_READY_STATE            "com.ning.lgui.backboard.ready"
 #define LN_UI_GROUP_NAMESPACE        @"com.ning.lgui.glass"
 #define LN_UI_RADIUS_COUNT           17U
+#define LN_UI_GLASS_PAD_PT           10.0f
 
 static inline float LNUIGlassRadiusForIndex(uint32_t idx) {
     static const float kRadii[LN_UI_RADIUS_COUNT] = {

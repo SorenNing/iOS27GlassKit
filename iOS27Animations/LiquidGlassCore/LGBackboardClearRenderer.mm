@@ -13,8 +13,8 @@ struct ScopedLock {
     ~ScopedLock() { os_unfair_lock_unlock(lock); }
 };
 
-static constexpr uint32_t kMipCacheSlots = 24;
-static constexpr NSUInteger kMaxPyramidDim = 1024;
+static constexpr uint32_t kMipCacheSlots = 64;
+static constexpr NSUInteger kMaxPyramidDim = 1536;
 static constexpr NSUInteger kMaxPyramidLevels = 7;
 static constexpr MTLPixelFormat kPyramidFormat = MTLPixelFormatBGRA8Unorm;
 
@@ -149,26 +149,19 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     const NSUInteger w = reqW < 16u ? 16u : (reqW > kMaxPyramidDim ? kMaxPyramidDim : reqW);
     const NSUInteger h = reqH < 16u ? 16u : (reqH > kMaxPyramidDim ? kMaxPyramidDim : reqH);
     const uint64_t tick = ++gMipUseTick;
-    int fallbackMatch = -1;
-    uint32_t lruIdx = 0;
+    int lruIdx = -1;
     uint64_t lruTick = UINT64_MAX;
     for (uint32_t i = 0; i < kMipCacheSlots; ++i) {
+        if (gMipCache[i].lastCmdKey == cmdKey) continue; // NEVER alias an in-flight texture on this commandBuffer!
         if (gMipCache[i].tex && gMipCache[i].w == w && gMipCache[i].h == h) {
-            if (gMipCache[i].lastCmdKey != cmdKey) {
-                gMipCache[i].lastUse = tick;
-                gMipCache[i].lastCmdKey = cmdKey;
-                return gMipCache[i].tex;
-            }
-            if (fallbackMatch < 0) fallbackMatch = (int)i;
+            gMipCache[i].lastUse = tick;
+            gMipCache[i].lastCmdKey = cmdKey;
+            return gMipCache[i].tex;
         }
-        if (gMipCache[i].lastCmdKey != cmdKey && gMipCache[i].lastUse < lruTick) {
+        if (gMipCache[i].lastUse < lruTick) {
             lruTick = gMipCache[i].lastUse;
-            lruIdx = i;
+            lruIdx = (int)i;
         }
-    }
-    if (lruTick == UINT64_MAX && fallbackMatch >= 0) {
-        gMipCache[fallbackMatch].lastUse = tick;
-        return gMipCache[fallbackMatch].tex;
     }
     const NSUInteger maxDim = w > h ? w : h;
     NSUInteger levels = 1;
@@ -181,7 +174,7 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     desc.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
     desc.storageMode = MTLStorageModePrivate;
     id<MTLTexture> tex = [device newTextureWithDescriptor:desc];
-    if (tex) {
+    if (tex && lruIdx >= 0) {
         gMipCache[lruIdx].tex = tex;
         gMipCache[lruIdx].w = w;
         gMipCache[lruIdx].h = h;
@@ -207,7 +200,11 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
     const float fullH = fmaxf((req->fullHeightPx > 0.5f ? req->fullHeightPx : req->heightPx) / scale, viewH);
     const float clipOffX = req->clipOffsetX / scale;
     const float clipOffY = req->clipOffsetY / scale;
-    const float side = fminf(fullW, fullH);
+    const float maxInset = fmaxf(0.0f, fminf(fullW, fullH) * 0.5f - 2.0f);
+    const float inset = (req->insetPt > 0.0f) ? fminf(req->insetPt, maxInset) : 0.0f;
+    const float shapeW = fmaxf(fullW - 2.0f * inset, 2.0f);
+    const float shapeH = fmaxf(fullH - 2.0f * inset, 2.0f);
+    const float side = fminf(shapeW, shapeH);
     const bool dark = req->isDark;
 
     // Base `none` defaults from recipe.ts
@@ -300,8 +297,8 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
         r[LG_RING_OPACITY] = 0.06f;
         r[LG_RING_MASK] = 1.0f;
 
-        // Drop shadow outside CABackdropLayer bounds is rendered by the host UIView layer.shadowPath
-        r[LG_SHADOW_OPACITY] = 0.0f;
+        // 1:1 exact upstream recipe.ts drop shadow rendered directly inside the padded glass shader (NO fake CALayer shadow)
+        r[LG_SHADOW_OPACITY] = (inset >= 4.0f) ? Lerp(0.04f, dark ? 0.6f : 0.4f, large) : 0.0f;
         r[LG_SHADOW_RADIUS] = Lerp(4.0f, 24.0f, large);
         r[LG_SHADOW_ALPHA] = 0.3f;
 
@@ -373,10 +370,10 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
     u->hasContent = 0;
     u->tintOut = dark ? 0 : 1;
 
-    const float hw = fullW * 0.5f;
-    const float hh = fullH * 0.5f;
-    const float cx = hw - clipOffX;
-    const float cy = hh - clipOffY;
+    const float hw = shapeW * 0.5f;
+    const float hh = shapeH * 0.5f;
+    const float cx = fullW * 0.5f - clipOffX;
+    const float cy = fullH * 0.5f - clipOffY;
     const float maxRad = fminf(hw, hh);
     const float rad = (req->cornerRadiusPt < 0.0f) ? maxRad : fminf(fmaxf(req->cornerRadiusPt, 0.0f), maxRad);
 
