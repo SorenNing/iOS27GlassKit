@@ -337,6 +337,7 @@ final class LGGlassSurface: UIView {
 
     // Optical geometry & parameters
     var isLens: Bool = false
+    var featureModule: LGFeatureModule = .controls
     var liftedMaterial: LGMaterial = .lens
     var lensLift: Float = 0.0
     var cornerRadiusValue: CGFloat = -1.0 // -1 = capsule
@@ -488,7 +489,7 @@ final class LGGlassSurface: UIView {
     }
 
     private func resolveEffectiveDark(window: UIWindow) -> Bool {
-        let appMode = LUI27Config.shared.appearanceMode
+        let appMode = LUI27Config.shared.appearanceMode(for: featureModule)
         if appMode == LGAppearanceMode.light.rawValue { return false }
         if appMode == LGAppearanceMode.dark.rawValue { return true }
         if overrideUserInterfaceStyle == .dark { return true }
@@ -537,7 +538,7 @@ final class LGGlassSurface: UIView {
             lastReportedDark = isDark
             onToneChanged?(isDark)
         }
-        let isRegular = (LUI27Config.shared.materialMode == 0)
+        let isRegular = (LUI27Config.shared.materialMode(for: featureModule) == 0)
 
         var targetShapes: [(frame: CGRect, radius: CGFloat, isCapsule: Bool)] = []
         if !mergeShapes.isEmpty {
@@ -656,7 +657,8 @@ final class LGGlassSurface: UIView {
         mix(UInt64((rad * 4).rounded()))
         mix(UInt64((effectiveOpacity * 1000).rounded()))
         mix(isDark ? 1 : 0)
-        mix(UInt64(LUI27Config.shared.materialMode))
+        mix(UInt64(LUI27Config.shared.materialMode(for: featureModule)))
+        mix(UInt64(LUI27Config.shared.appearanceMode(for: featureModule)))
         mix(UInt64((stretchScale.x * 1000).rounded()))
         mix(UInt64((stretchScale.y * 1000).rounded()))
         mix(UInt64(bitPattern: Int64((shapeOffset.x * 4).rounded())))
@@ -825,6 +827,7 @@ final class LGGlassSurface: UIView {
             opacity: effectiveOpacity,
             isDark: isDark,
             isLens: isLens,
+            featureModule: featureModule,
             liftedMaterial: liftedMaterial,
             lensLift: lensLift,
             tintRed: tintR,

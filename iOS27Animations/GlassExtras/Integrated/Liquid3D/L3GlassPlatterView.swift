@@ -42,6 +42,7 @@ public final class L3GlassPlatterView: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
 
+        surface.featureModule = .glass3D
         surface.paddingPt = 20.0
         surface.autoLiveBackdrop = false
         surface.captureLowerWindows = true

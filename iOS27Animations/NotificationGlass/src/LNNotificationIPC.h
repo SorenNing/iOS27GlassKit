@@ -154,11 +154,13 @@ typedef struct LNStyleState {
     uint8_t rimDarkPct;
     uint8_t refractPct;
     bool milkyEnabled;
+    bool isRegular;
+    uint8_t appearanceMode; // 0 = Auto, 1 = Light, 2 = Dark
     bool valid;
 } LNStyleState;
 
 static inline LNStyleState LNDefaultStyleState(void) {
-    LNStyleState s = { 60U, 45U, 30U, 60U, 60U, false, true };
+    LNStyleState s = { 60U, 45U, 30U, 60U, 60U, false, true, 0U, true };
     return s;
 }
 
@@ -168,14 +170,23 @@ static inline uint8_t LNClampPct(int v) {
     return (uint8_t)v;
 }
 
-static inline uint64_t LNPackStyleState(int jellyPct, int milkyPct, int blurPct, int rimDarkPct, int refractPct, bool milkyEnabled) {
+static inline uint64_t LNPackStyleStateEx(int jellyPct, int milkyPct, int blurPct, int rimDarkPct, int refractPct,
+                                          bool milkyEnabled, bool isRegular, int appearanceMode) {
+    uint64_t appBits = (appearanceMode >= 0 && appearanceMode <= 2) ? (uint64_t)appearanceMode : 0ULL;
     return ((uint64_t)LNClampPct(jellyPct))
          | ((uint64_t)LNClampPct(milkyPct) << 8)
          | ((uint64_t)LNClampPct(blurPct) << 16)
          | ((uint64_t)LNClampPct(rimDarkPct) << 24)
          | ((milkyEnabled ? 1ULL : 0ULL) << 32)
+         | ((isRegular ? 1ULL : 0ULL) << 33)
+         | ((appBits & 3ULL) << 34)
+         | (1ULL << 36) // extended material+appearance bits valid
          | ((uint64_t)LNClampPct(refractPct) << 40)
          | ((uint64_t)LN_STYLE_MAGIC << 56);
+}
+
+static inline uint64_t LNPackStyleState(int jellyPct, int milkyPct, int blurPct, int rimDarkPct, int refractPct, bool milkyEnabled) {
+    return LNPackStyleStateEx(jellyPct, milkyPct, blurPct, rimDarkPct, refractPct, milkyEnabled, true, 0);
 }
 
 static inline LNStyleState LNUnpackStyleState(uint64_t packed) {
@@ -186,6 +197,10 @@ static inline LNStyleState LNUnpackStyleState(uint64_t packed) {
     out.blurPct = LNClampPct((int)((packed >> 16) & 0xFFU));
     out.rimDarkPct = LNClampPct((int)((packed >> 24) & 0xFFU));
     out.milkyEnabled = ((packed >> 32) & 1ULL) != 0ULL;
+    bool hasExt = ((packed >> 36) & 1ULL) != 0ULL;
+    out.isRegular = hasExt ? (((packed >> 33) & 1ULL) != 0ULL) : true;
+    out.appearanceMode = hasExt ? (uint8_t)((packed >> 34) & 3ULL) : 0U;
+    if (out.appearanceMode > 2U) out.appearanceMode = 0U;
     out.refractPct = LNClampPct((int)((packed >> 40) & 0xFFU));
     out.valid = true;
     return out;

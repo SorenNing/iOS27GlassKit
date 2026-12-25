@@ -25,6 +25,7 @@ static CFPropertyListRef I27LDFolderCopyPreference(CFStringRef key, CFStringRef 
 __attribute__((constructor)) static void I27LDInstallFolderSettings(void) {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
+        I27LDPublishDesktopStyleFromPrefs();
         CFNotificationCenterRef center = CFNotificationCenterGetDarwinNotifyCenter();
         CFNotificationCenterAddObserver(center, NULL,
             GFChanged, I27LD_CHANGED, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);

@@ -1132,8 +1132,12 @@ static void LNReloadPrefs(BOOL forceRepublish) {
     int milkyPct = LNReadIntPref(defaults, @"MilkyOpacity", 45);
     int blurPct = LNReadIntPref(defaults, @"BlurStrength", 30);
     int rimPct = LNReadIntPref(defaults, @"RimDarkness", 60);
+    int matMode = LNReadIntPref(suite, @"LGNotificationMaterialMode", 0); // 0 = Regular, 1 = Clear
+    int appMode = LNReadIntPref(suite, @"LGNotificationAppearanceMode", 0); // 0 = Auto, 1 = Light, 2 = Dark
+    bool isRegular = (matMode == 0);
     gLNPrefsLoaded = YES;
-    uint64_t packed = LNPackStyleState(jellyPct, milkyPct, blurPct, rimPct, refractPct, milkyOn ? true : false);
+    uint64_t packed = LNPackStyleStateEx(jellyPct, milkyPct, blurPct, rimPct, refractPct,
+                                         milkyOn ? true : false, isRegular, appMode);
     if (gLNStyleNotifyToken < 0) {
         notify_register_check(LN_STYLE_STATE_NOTIFY, &gLNStyleNotifyToken);
     }
@@ -2062,6 +2066,7 @@ __attribute__((constructor)) static void LNNotificationInit(void) {
             }
             CFNotificationCenterRef center = CFNotificationCenterGetDarwinNotifyCenter();
             CFNotificationCenterAddObserver(center,NULL,GFChanged,CFSTR(LN_PREFS_CHANGED_NOTIFY),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+            CFNotificationCenterAddObserver(center,NULL,GFChanged,CFSTR("com.ning.ios2627anims/changed"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
             CFNotificationCenterAddObserver(center,NULL,GFChanged,CFSTR(LN_BACKBOARD_READY_NOTIFY),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
             CFNotificationCenterAddObserver(center,NULL,GFChanged,CFSTR(LN_BACKBOARD_SAFEMODE_NOTIFY),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
             CFNotificationCenterAddObserver(center,NULL,GFVisualLifecycleChanged,CFSTR("com.apple.springboard.lockstate"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);

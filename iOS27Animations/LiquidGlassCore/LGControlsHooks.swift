@@ -434,6 +434,7 @@ final class LGLiquidAlertGlassHost: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
 
+        surface.featureModule = .popupGlass
         surface.paddingPt = 20.0
         surface.autoLiveBackdrop = false
         surface.captureLowerWindows = true

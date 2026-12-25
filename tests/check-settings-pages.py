@@ -17,9 +17,15 @@ for row in rows:
         groups[-1].append(row.get('key') or row.get('plist') or row.get('action'))
 
 assert groups == [
-    ['LiquidDesktopEnabled', 'TabBarEnabled', 'TabBarStandaloneSearchEnabled', 'TabBarAdaptiveWidthEnabled', 'TabBarHiddenTabs'],
-    ['Flashlight27Enabled', 'Glass3DEnabled', 'Glass3D', 'PopupGlassEnabled', 'PopupGlass', 'GlassEditMenuEnabled', 'SystemGlassEnabled', 'SystemGlass', 'BannerAnimationEnabled', 'BannerAnimation', 'NotificationGlassEnabled', 'NotificationGlass'],
-    ['LGMaterialMode', 'LGAppearanceMode', 'LGFingerGlowEnabled', 'LGSwitchEnabled', 'LGSliderEnabled', 'LGSegmentedEnabled'],
+    ['LiquidDesktopEnabled', 'LGDesktopMaterialMode', 'LGDesktopAppearanceMode'],
+    ['TabBarEnabled', 'LGTabBarMaterialMode', 'LGTabBarAppearanceMode', 'TabBarStandaloneSearchEnabled', 'TabBarAdaptiveWidthEnabled', 'TabBarHiddenTabs'],
+    ['Glass3DEnabled', 'LGGlass3DMaterialMode', 'LGGlass3DAppearanceMode', 'Glass3D'],
+    ['PopupGlassEnabled', 'LGPopupMaterialMode', 'LGPopupAppearanceMode', 'PopupGlass'],
+    ['GlassEditMenuEnabled', 'LGEditMenuMaterialMode', 'LGEditMenuAppearanceMode'],
+    ['SystemGlassEnabled', 'LGSystemGlassMaterialMode', 'LGSystemGlassAppearanceMode', 'SystemGlass'],
+    ['NotificationGlassEnabled', 'LGNotificationMaterialMode', 'LGNotificationAppearanceMode', 'NotificationGlass'],
+    ['LGSwitchEnabled', 'LGSliderEnabled', 'LGSegmentedEnabled', 'LGMaterialMode', 'LGAppearanceMode', 'LGFingerGlowEnabled'],
+    ['Flashlight27Enabled', 'BannerAnimationEnabled', 'BannerAnimation'],
     ['resetSettings', 'respring'],
 ], groups
 
@@ -31,4 +37,4 @@ for name, page in pages.items():
         if row.get('cell') == 'PSSliderCell':
             assert i and page['items'][i - 1].get('cell') == 'PSStaticTextCell' and page['items'][i - 1].get('label'), (name, row)
 
-print('PASS: slimmed Root.plist matches exact target groups and slider captions')
+print('PASS: per-feature card Root.plist matches exact target groups and slider captions')

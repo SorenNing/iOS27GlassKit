@@ -171,12 +171,7 @@ static void CG27ApplySliderTint(UIView *view) {
             (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
         return;
     }
-    if (([key isEqualToString:I27LGMaterialModeKey] ||
-         [key isEqualToString:I27LGAppearanceModeKey] ||
-         [key isEqualToString:I27LGFingerGlowKey] ||
-         [key isEqualToString:I27LGSwitchEnabledKey] ||
-         [key isEqualToString:I27LGSliderEnabledKey] ||
-         [key isEqualToString:I27LGSegmentedEnabledKey]) &&
+    if (I27LGIsManagedKey(key) &&
         [[specifier propertyForKey:@"defaults"] isEqualToString:I27LGDomain]) {
         CFPreferencesSetAppValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value,
                                  (__bridge CFStringRef)I27LGDomain);
@@ -184,6 +179,14 @@ static void CG27ApplySliderTint(UIView *view) {
         NSError *lgError = nil;
         if (!I27LGPublishSavedPreference(&lgError))
             NSLog(@"[iOS27LiquidGlass] Settings publish failed: %@:%ld", lgError.domain, (long)lgError.code);
+        if ([key isEqualToString:I27LGDesktopMaterialKey] || [key isEqualToString:I27LGDesktopAppearanceKey]) {
+            I27LDPublishDesktopStyleFromPrefs();
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                I27LD_CHANGED, NULL, NULL, YES);
+        } else if ([key isEqualToString:I27LGNotificationMaterialKey] || [key isEqualToString:I27LGNotificationAppearanceKey]) {
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                CFSTR("com.ning.liquidnotification/changed"), NULL, NULL, YES);
+        }
         return;
     }
 }
@@ -214,6 +217,7 @@ static void CG27ApplySliderTint(UIView *view) {
     if (!page.length || [page isEqualToString:@"Root"]) {
         I27Publish3D(NO);
         I27PublishPopup(NO);
+        I27LDPublishDesktopStyleFromPrefs();
         (void)I27LGPublishSavedPreference(NULL);
     }
     self.navigationController.navigationBar.tintColor = CG27Tint();
@@ -283,6 +287,7 @@ static void CG27ApplySliderTint(UIView *view) {
     NSError *sgError = nil;
     if (!I27GSPublishSavedPreference(&sgError))
         NSLog(@"[iOS27SystemGlass] Reset publish failed: %@:%ld", sgError.domain, (long)sgError.code);
+    I27LDPublishDesktopStyleFromPrefs();
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
         I27LD_CHANGED, NULL, NULL, YES);
     NSUserDefaults *ln = [[NSUserDefaults alloc] initWithSuiteName:@"com.ning.liquidnotification"];

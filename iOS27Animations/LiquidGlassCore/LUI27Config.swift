@@ -2,7 +2,18 @@ import Foundation
 import UIKit
 import Darwin
 
-/// Shared configuration for the @glass-hq/liquid-glass optical engine & new controls inside iOS27GlassKit.
+/// Identifies each independent glass module so its Material (Regular/Clear) and Appearance (Auto/Light/Dark)
+/// can be configured independently in Settings -> iOS27features.
+@objc enum LGFeatureModule: Int {
+    case controls = 0
+    case tabBar = 1
+    case glass3D = 2
+    case popupGlass = 3
+    case editMenu = 4
+    case systemGlass = 5
+}
+
+/// Shared configuration for the @glass-hq/liquid-glass optical engine & controls inside iOS27GlassKit.
 /// Reads the sandbox-safe snapshot via libSandy ("LiquidGlassEngine_ReadConfig") and listens to
 /// `com.ning.ios2627anims/changed` for live hot-reload without respring.
 @objc(LUI27Config)
@@ -14,12 +25,48 @@ final class LUI27Config: NSObject {
     private static let notifyName = "com.ning.ios2627anims/changed" as CFString
 
     @objc var enabled: Bool = true
+    // Legacy global fallbacks
     @objc var materialMode: Int = 0        // 0 = Regular, 1 = Clear
     @objc var appearanceMode: Int = 0      // 0 = Auto, 1 = Light, 2 = Dark
+
+    // Per-module independent material (0 = Regular, 1 = Clear) & appearance (0 = Auto, 1 = Light, 2 = Dark)
+    @objc var tabBarMaterialMode: Int = 0
+    @objc var tabBarAppearanceMode: Int = 0
+    @objc var glass3DMaterialMode: Int = 0
+    @objc var glass3DAppearanceMode: Int = 0
+    @objc var popupMaterialMode: Int = 0
+    @objc var popupAppearanceMode: Int = 0
+    @objc var editMenuMaterialMode: Int = 0
+    @objc var editMenuAppearanceMode: Int = 0
+    @objc var systemGlassMaterialMode: Int = 0
+    @objc var systemGlassAppearanceMode: Int = 0
+
     @objc var fingerGlowEnabled: Bool = true
     @objc var switchEnabled: Bool = false
     @objc var sliderEnabled: Bool = false
     @objc var segmentedEnabled: Bool = false
+
+    func materialMode(for module: LGFeatureModule) -> Int {
+        switch module {
+        case .controls: return materialMode
+        case .tabBar: return tabBarMaterialMode
+        case .glass3D: return glass3DMaterialMode
+        case .popupGlass: return popupMaterialMode
+        case .editMenu: return editMenuMaterialMode
+        case .systemGlass: return systemGlassMaterialMode
+        }
+    }
+
+    func appearanceMode(for module: LGFeatureModule) -> Int {
+        switch module {
+        case .controls: return appearanceMode
+        case .tabBar: return tabBarAppearanceMode
+        case .glass3D: return glass3DAppearanceMode
+        case .popupGlass: return popupAppearanceMode
+        case .editMenu: return editMenuAppearanceMode
+        case .systemGlass: return systemGlassAppearanceMode
+        }
+    }
 
     private static var libSandyApplied = false
     private static func acquireSandboxAccess() {
@@ -109,8 +156,22 @@ final class LUI27Config: NSObject {
             return fallback
         }
 
-        materialMode = intVal("LGMaterialMode", 0)
-        appearanceMode = intVal("LGAppearanceMode", 0)
+        let legacyMat = intVal("LGMaterialMode", 0)
+        let legacyApp = intVal("LGAppearanceMode", 0)
+        materialMode = legacyMat
+        appearanceMode = legacyApp
+
+        tabBarMaterialMode = intVal("LGTabBarMaterialMode", legacyMat)
+        tabBarAppearanceMode = intVal("LGTabBarAppearanceMode", legacyApp)
+        glass3DMaterialMode = intVal("LGGlass3DMaterialMode", legacyMat)
+        glass3DAppearanceMode = intVal("LGGlass3DAppearanceMode", legacyApp)
+        popupMaterialMode = intVal("LGPopupMaterialMode", legacyMat)
+        popupAppearanceMode = intVal("LGPopupAppearanceMode", legacyApp)
+        editMenuMaterialMode = intVal("LGEditMenuMaterialMode", legacyMat)
+        editMenuAppearanceMode = intVal("LGEditMenuAppearanceMode", legacyApp)
+        systemGlassMaterialMode = intVal("LGSystemGlassMaterialMode", legacyMat)
+        systemGlassAppearanceMode = intVal("LGSystemGlassAppearanceMode", legacyApp)
+
         fingerGlowEnabled = boolVal("LGFingerGlowEnabled", true)
         switchEnabled = boolVal("LGSwitchEnabled", false)
         sliderEnabled = boolVal("LGSliderEnabled", false)

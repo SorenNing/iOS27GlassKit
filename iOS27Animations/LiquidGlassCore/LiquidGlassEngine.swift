@@ -418,6 +418,7 @@ final class LGRendererBridge {
         opacity: CGFloat,
         isDark: Bool,
         isLens: Bool,
+        featureModule: LGFeatureModule = .controls,
         liftedMaterial: LGMaterial = .lens,
         lensLift: Float,
         tintRed: CGFloat,
@@ -466,8 +467,8 @@ final class LGRendererBridge {
             shortSide = min(innerW, innerH)
         }
 
-        // Resolve appearance mode from user settings (Auto / Light / Dark)
-        let appearanceRaw = LUI27Config.shared.appearanceMode
+        // Resolve appearance mode from per-module user settings (Auto / Light / Dark)
+        let appearanceRaw = LUI27Config.shared.appearanceMode(for: featureModule)
         let resolvedDark: Bool
         if appearanceRaw == LGAppearanceMode.light.rawValue {
             resolvedDark = false
@@ -485,7 +486,7 @@ final class LGRendererBridge {
             let lowered = LGRecipeBuilder.lowered(kind: kind)
             recipe = LGRecipeBuilder.mix(lowered, lifted, t: max(0.0, min(1.0, lensLift)))
         } else {
-            let matRaw = LUI27Config.shared.materialMode
+            let matRaw = LUI27Config.shared.materialMode(for: featureModule)
             let mat: LGMaterial = (matRaw == LGMaterial.clear.rawValue) ? .clear : .regular
             recipe = LGRecipeBuilder.make(material: mat, side: shortSide, dark: resolvedDark, pixelRatio: safeScale)
         }

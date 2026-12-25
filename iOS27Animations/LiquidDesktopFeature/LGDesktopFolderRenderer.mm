@@ -1,9 +1,61 @@
-/* Unified @glass-hq/liquid-glass `clear` material renderer for Desktop Folders & App Library (backboardd). */
+/* Unified @glass-hq/liquid-glass dual-material renderer for Desktop Folders & App Library (backboardd). */
 #import "GFTheseusClearRenderer.h"
 #import "LGBackboardClearRenderer.h"
 #include "LGDesktopClearMetallib.inc"
+#include <atomic>
+#include <dispatch/dispatch.h>
 #include <math.h>
+#include <notify.h>
+#include <os/lock.h>
 #include <string.h>
+
+namespace {
+
+static constexpr const char *kDesktopStyleNotify = "com.ning.ios2627anims.desktop.style.v1";
+static constexpr uint8_t kDesktopStyleMagic = 0xD7U;
+static os_unfair_lock gFolderStyleLock = OS_UNFAIR_LOCK_INIT;
+static std::atomic<bool> gFolderStyleInit{false};
+static std::atomic<uint64_t> gFolderStylePacked{0ULL};
+static int gFolderStyleToken = -1;
+
+static uint64_t ReadDesktopFolderStylePacked(void) {
+    if (!gFolderStyleInit.load(std::memory_order_acquire)) {
+        os_unfair_lock_lock(&gFolderStyleLock);
+        if (!gFolderStyleInit.load(std::memory_order_relaxed)) {
+            int tok = -1;
+            if (notify_register_dispatch(kDesktopStyleNotify, &tok,
+                dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(int t) {
+                    uint64_t s = 0;
+                    if (notify_get_state(t, &s) == NOTIFY_STATUS_OK) {
+                        gFolderStylePacked.store(s, std::memory_order_release);
+                    }
+                }) == NOTIFY_STATUS_OK) {
+                uint64_t s = 0;
+                if (notify_get_state(tok, &s) == NOTIFY_STATUS_OK) {
+                    gFolderStylePacked.store(s, std::memory_order_relaxed);
+                }
+                gFolderStyleToken = tok;
+            }
+            gFolderStyleInit.store(true, std::memory_order_release);
+        }
+        os_unfair_lock_unlock(&gFolderStyleLock);
+    }
+    return gFolderStylePacked.load(std::memory_order_acquire);
+}
+
+static void ResolveDesktopFolderStyle(bool defaultDark, bool *outIsRegular, bool *outIsDark) {
+    uint64_t packed = ReadDesktopFolderStylePacked();
+    int mat = 1; // default Clear
+    int app = 0; // default Auto
+    if (((packed >> 56) & 0xFFU) == kDesktopStyleMagic) {
+        mat = (int)(packed & 0xFFU);
+        app = (int)((packed >> 8) & 0xFFU);
+    }
+    if (outIsRegular) *outIsRegular = (mat == 0);
+    if (outIsDark) *outIsDark = (app == 1) ? false : ((app == 2) ? true : defaultDark);
+}
+
+} // namespace
 
 extern "C" void GFTheseusSetActiveSlot(uint32_t slot, bool subdued) {
     (void)slot;
@@ -68,6 +120,10 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
         if (st != GFTheseusSurfaceLocal) return NO;
     }
 
+    bool effRegular = false;
+    bool effDark = isDark;
+    ResolveDesktopFolderStyle(isDark, &effRegular, &effDark);
+
     LGBackboardRenderRequest req{};
     req.widthPx = mapping.widthPx;
     req.heightPx = mapping.heightPx;
@@ -88,8 +144,14 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
     req.dstX = mapping.dstX;
     req.dstY = mapping.dstY;
     req.coversFullDestination = mapping.coversFullDestination;
-    req.isDark = isDark;
+    req.isDark = effDark;
+    req.isRegular = effRegular;
 
+    if (req.isRegular) {
+        return LGBackboardRenderGlass(device, explicitLibrary,
+                                      kLGDesktopClearMetallibBytes, kLGDesktopClearMetallibSize,
+                                      commandBuffer, sourceTexture, destinationTexture, &req);
+    }
     return LGBackboardRenderClear(device, explicitLibrary,
                                   kLGDesktopClearMetallibBytes, kLGDesktopClearMetallibSize,
                                   commandBuffer, sourceTexture, destinationTexture, &req);

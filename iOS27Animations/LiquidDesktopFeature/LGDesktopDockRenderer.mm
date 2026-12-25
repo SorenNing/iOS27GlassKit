@@ -1,9 +1,61 @@
-/* Unified @glass-hq/liquid-glass `clear` material renderer for Desktop Dock (backboardd). */
+/* Unified @glass-hq/liquid-glass dual-material renderer for Desktop Dock (backboardd). */
 #import "NGTheseusClearRenderer.h"
 #import "LGBackboardClearRenderer.h"
 #include "LGDesktopClearMetallib.inc"
+#include <atomic>
+#include <dispatch/dispatch.h>
 #include <math.h>
+#include <notify.h>
+#include <os/lock.h>
 #include <string.h>
+
+namespace {
+
+static constexpr const char *kDesktopStyleNotify = "com.ning.ios2627anims.desktop.style.v1";
+static constexpr uint8_t kDesktopStyleMagic = 0xD7U;
+static os_unfair_lock gDockStyleLock = OS_UNFAIR_LOCK_INIT;
+static std::atomic<bool> gDockStyleInit{false};
+static std::atomic<uint64_t> gDockStylePacked{0ULL};
+static int gDockStyleToken = -1;
+
+static uint64_t ReadDesktopDockStylePacked(void) {
+    if (!gDockStyleInit.load(std::memory_order_acquire)) {
+        os_unfair_lock_lock(&gDockStyleLock);
+        if (!gDockStyleInit.load(std::memory_order_relaxed)) {
+            int tok = -1;
+            if (notify_register_dispatch(kDesktopStyleNotify, &tok,
+                dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(int t) {
+                    uint64_t s = 0;
+                    if (notify_get_state(t, &s) == NOTIFY_STATUS_OK) {
+                        gDockStylePacked.store(s, std::memory_order_release);
+                    }
+                }) == NOTIFY_STATUS_OK) {
+                uint64_t s = 0;
+                if (notify_get_state(tok, &s) == NOTIFY_STATUS_OK) {
+                    gDockStylePacked.store(s, std::memory_order_relaxed);
+                }
+                gDockStyleToken = tok;
+            }
+            gDockStyleInit.store(true, std::memory_order_release);
+        }
+        os_unfair_lock_unlock(&gDockStyleLock);
+    }
+    return gDockStylePacked.load(std::memory_order_acquire);
+}
+
+static void ResolveDesktopDockStyle(bool defaultDark, bool *outIsRegular, bool *outIsDark) {
+    uint64_t packed = ReadDesktopDockStylePacked();
+    int mat = 1; // default Clear
+    int app = 0; // default Auto
+    if (((packed >> 56) & 0xFFU) == kDesktopStyleMagic) {
+        mat = (int)(packed & 0xFFU);
+        app = (int)((packed >> 8) & 0xFFU);
+    }
+    if (outIsRegular) *outIsRegular = (mat == 0);
+    if (outIsDark) *outIsDark = (app == 1) ? false : ((app == 2) ? true : defaultDark);
+}
+
+} // namespace
 
 void NGTheseusBuildClearParams(float widthPx,
                                float heightPx,
@@ -57,6 +109,10 @@ BOOL NGTheseusRenderToDestination(id<MTLDevice> device,
     const NSUInteger cropX = (sW - cropW) / 2u;
     const NSUInteger cropY = (sH - cropH) / 2u;
 
+    bool effRegular = false;
+    bool effDark = isDark;
+    ResolveDesktopDockStyle(isDark, &effRegular, &effDark);
+
     LGBackboardRenderRequest req{};
     req.widthPx = (float)dW;
     req.heightPx = (float)dH;
@@ -79,8 +135,14 @@ BOOL NGTheseusRenderToDestination(id<MTLDevice> device,
     req.dstX = 0;
     req.dstY = 0;
     req.coversFullDestination = true;
-    req.isDark = isDark;
+    req.isDark = effDark;
+    req.isRegular = effRegular;
 
+    if (req.isRegular) {
+        return LGBackboardRenderGlass(device, explicitLibrary,
+                                      kLGDesktopClearMetallibBytes, kLGDesktopClearMetallibSize,
+                                      commandBuffer, sourceTexture, destinationTexture, &req);
+    }
     return LGBackboardRenderClear(device, explicitLibrary,
                                   kLGDesktopClearMetallibBytes, kLGDesktopClearMetallibSize,
                                   commandBuffer, sourceTexture, destinationTexture, &req);

@@ -4,6 +4,7 @@
  */
 #import "GFTheseusClearRenderer.h"
 #import "LGBackboardClearRenderer.h"
+#include <atomic>
 #include <math.h>
 #include <string.h>
 
@@ -11,13 +12,18 @@
 #include "LNTheseusMetallib.inc"
 #endif
 
+static std::atomic<bool> gActiveNotifRegular{true};
+static std::atomic<uint8_t> gActiveNotifAppearance{0};
+
 extern "C" void GFTheseusSetActiveSlot(uint32_t slot, bool subdued) {
     (void)slot;
     (void)subdued;
 }
 
 extern "C" void GFTheseusSetActiveStyle(uint64_t packedStyle) {
-    (void)packedStyle;
+    LNStyleState st = LNUnpackStyleState(packedStyle);
+    gActiveNotifRegular.store(st.isRegular, std::memory_order_relaxed);
+    gActiveNotifAppearance.store(st.appearanceMode, std::memory_order_relaxed);
 }
 
 void GFTheseusBuildClearParams(float widthPx,
@@ -98,7 +104,9 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
     req.dstX = mapping.dstX;
     req.dstY = mapping.dstY;
     req.coversFullDestination = mapping.coversFullDestination;
-    req.isDark = isDark;
+    const uint8_t appMode = gActiveNotifAppearance.load(std::memory_order_relaxed);
+    req.isDark = (appMode == 1U) ? false : ((appMode == 2U) ? true : isDark);
+    req.isRegular = gActiveNotifRegular.load(std::memory_order_relaxed);
 
 #ifndef GF_TESTING
     const uint8_t *bytes = kGFTheseusMetallibBytes;
@@ -107,6 +115,10 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
     const uint8_t *bytes = nullptr;
     const size_t size = 0;
 #endif
+    if (req.isRegular) {
+        return LGBackboardRenderGlass(device, explicitLibrary, bytes, size,
+                                      commandBuffer, sourceTexture, destinationTexture, &req);
+    }
     return LGBackboardRenderClear(device, explicitLibrary, bytes, size,
                                   commandBuffer, sourceTexture, destinationTexture, &req);
 }

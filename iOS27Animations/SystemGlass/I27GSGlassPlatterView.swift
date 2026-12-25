@@ -43,6 +43,7 @@ public final class I27GSGlassPlatterView: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
 
+        surface.featureModule = .systemGlass
         surface.paddingPt = 12.0
         surface.autoLiveBackdrop = true
         surface.useSharedWindowBackdrop = true

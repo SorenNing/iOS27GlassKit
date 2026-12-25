@@ -14,6 +14,7 @@ BOOL NGDockEnabled(void) { return atomic_load_explicit(&I27LDDockEnabled, memory
 void NGPreferencesReload(void) {
     CFPreferencesAppSynchronize(I27LD_DOMAIN);
     atomic_store_explicit(&I27LDDockEnabled, I27LDReadEnabled(), memory_order_relaxed);
+    I27LDPublishDesktopStyleFromPrefs();
     I27LDOriginalDockReload();
 }
 

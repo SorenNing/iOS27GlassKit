@@ -239,6 +239,7 @@ final class LGTabBar: UIView {
         isOpaque = false
         clipsToBounds = false
 
+        backgroundGlassView.featureModule = .tabBar
         backgroundGlassView.cornerRadiusValue = -1
         backgroundGlassView.keepOutputTexture = false
         backgroundGlassView.useSharedWindowBackdrop = false
@@ -257,6 +258,7 @@ final class LGTabBar: UIView {
         tintedRow.alpha = 0.0 // Only rendered inside lens uContent texture
         addSubview(tintedRow)
 
+        lensSurface.featureModule = .tabBar
         lensSurface.isLens = true
         lensSurface.skipWindowBackdropForLens = true
         lensSurface.cornerRadiusValue = -1
@@ -310,7 +312,7 @@ final class LGTabBar: UIView {
     }
 
     private func effectiveIsDark() -> Bool {
-        let appRaw = LUI27Config.shared.appearanceMode
+        let appRaw = LUI27Config.shared.appearanceMode(for: .tabBar)
         if appRaw == LGAppearanceMode.light.rawValue { return false }
         if appRaw == LGAppearanceMode.dark.rawValue { return true }
         if let win = window { return win.traitCollection.userInterfaceStyle == .dark }
@@ -453,7 +455,7 @@ final class LGTabBar: UIView {
         let autoUnselected: UIColor = effectiveIsDark()
             ? UIColor(white: 0.92, alpha: 0.92)
             : UIColor(white: 0.08, alpha: 0.92)
-        let effectiveUnselected = (LUI27Config.shared.appearanceMode == LGAppearanceMode.auto.rawValue && autoDetectedDark != nil)
+        let effectiveUnselected = (LUI27Config.shared.appearanceMode(for: .tabBar) == LGAppearanceMode.auto.rawValue && autoDetectedDark != nil)
             ? autoUnselected
             : unselectedTintColor
         for i in items.indices {

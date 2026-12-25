@@ -27,6 +27,7 @@ final class I27EMMenuGlassPlatterView: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
 
+        surface.featureModule = .editMenu
         surface.paddingPt = 16.0
         surface.autoLiveBackdrop = false
         surface.captureLowerWindows = true

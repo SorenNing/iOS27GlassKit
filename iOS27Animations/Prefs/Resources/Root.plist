@@ -7,6 +7,8 @@
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>液态桌面</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -22,6 +24,70 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGDesktopMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>1</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGDesktopAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>液态底栏</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
 			<string>启用液态底栏</string>
@@ -31,6 +97,64 @@
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
 			<false/>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGTabBarMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGTabBarAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
 			<key>PostNotification</key>
 			<string>com.ning.ios2627anims/changed</string>
 		</dict>
@@ -77,20 +201,8 @@
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>启用27手电筒</string>
-			<key>key</key>
-			<string>Flashlight27Enabled</string>
-			<key>defaults</key>
-			<string>com.ning.ios2627anims</string>
-			<key>default</key>
-			<false/>
-			<key>PostNotification</key>
-			<string>com.ning.ios2627anims/changed</string>
+			<string>3D玻璃</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -106,6 +218,64 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGGlass3DMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGGlass3DAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSLinkCell</string>
 			<key>detail</key>
 			<string>I27Glass3DPage</string>
@@ -115,6 +285,12 @@
 			<string>3D玻璃设置</string>
 			<key>plist</key>
 			<string>Glass3D</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>弹窗玻璃</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -130,6 +306,64 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGPopupMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGPopupAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSLinkCell</string>
 			<key>detail</key>
 			<string>I27PopupGlassPage</string>
@@ -139,6 +373,12 @@
 			<string>弹窗玻璃设置</string>
 			<key>plist</key>
 			<string>PopupGlass</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>玻璃编辑菜单</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -154,6 +394,70 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGEditMenuMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGEditMenuAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>系统全局玻璃</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
 			<string>启用系统全局玻璃</string>
@@ -163,6 +467,64 @@
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
 			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGSystemGlassMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGSystemGlassAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -178,29 +540,9 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
+			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>启用通知横幅动画</string>
-			<key>key</key>
-			<string>BannerAnimationEnabled</string>
-			<key>defaults</key>
-			<string>com.ning.ios2627anims</string>
-			<key>default</key>
-			<false/>
-			<key>PostNotification</key>
-			<string>com.ning.ios2627anims/changed</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSLinkCell</string>
-			<key>detail</key>
-			<string>CG27PageController</string>
-			<key>isController</key>
-			<true/>
-			<key>label</key>
-			<string>通知横幅动画</string>
-			<key>plist</key>
-			<string>BannerAnimation</string>
+			<string>通知液态玻璃</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -213,6 +555,64 @@
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
 			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>玻璃材质</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGNotificationMaterialMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>外观模式</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSegmentCell</string>
+			<key>key</key>
+			<string>LGNotificationAppearanceMode</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+			<key>validTitles</key>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -230,7 +630,49 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>液态玻璃光学引擎与控件</string>
+			<string>液态交互控件</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用液态开关</string>
+			<key>key</key>
+			<string>LGSwitchEnabled</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用液态滑块</string>
+			<key>key</key>
+			<string>LGSliderEnabled</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用液态分段控件</string>
+			<key>key</key>
+			<string>LGSegmentedEnabled</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<false/>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -306,11 +748,17 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>动效与手电筒</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>启用液态开关</string>
+			<string>启用27手电筒</string>
 			<key>key</key>
-			<string>LGSwitchEnabled</string>
+			<string>Flashlight27Enabled</string>
 			<key>defaults</key>
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
@@ -322,9 +770,9 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>label</key>
-			<string>启用液态滑块</string>
+			<string>启用通知横幅动画</string>
 			<key>key</key>
-			<string>LGSliderEnabled</string>
+			<string>BannerAnimationEnabled</string>
 			<key>defaults</key>
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
@@ -334,37 +782,35 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>CG27PageController</string>
+			<key>isController</key>
+			<true/>
 			<key>label</key>
-			<string>启用液态分段控件</string>
-			<key>key</key>
-			<string>LGSegmentedEnabled</string>
-			<key>defaults</key>
-			<string>com.ning.ios2627anims</string>
-			<key>default</key>
-			<false/>
-			<key>PostNotification</key>
-			<string>com.ning.ios2627anims/changed</string>
+			<string>通知横幅动画</string>
+			<key>plist</key>
+			<string>BannerAnimation</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 		</dict>
 		<dict>
-			<key>action</key>
-			<string>resetSettings</string>
 			<key>cell</key>
 			<string>PSButtonCell</string>
 			<key>label</key>
 			<string>Reset settings</string>
+			<key>action</key>
+			<string>resetSettings</string>
 		</dict>
 		<dict>
-			<key>action</key>
-			<string>respring</string>
 			<key>cell</key>
 			<string>PSButtonCell</string>
 			<key>label</key>
 			<string>Respring</string>
+			<key>action</key>
+			<string>respring</string>
 		</dict>
 	</array>
 	<key>title</key>
