@@ -127,3 +127,43 @@ struct LGBackboardCopyUniforms {
   lg_float4 srcRect;   // u0, v0, du, dv in sourceTexture normalized coordinates
   lg_float4 uvLimits;  // minU, minV, maxU, maxV clamp bounds to prevent pooled texture bleed
 };
+
+// High-speed 3-pass backboardd lens uniforms (reduce -> separable blur -> glass refraction)
+struct LGLensBlurUniforms {
+  lg_float2 origin;
+  lg_float2 size;
+  lg_float2 step;
+  float sigma;
+  float factor;
+};
+
+struct LGLensUniforms {
+  lg_float4 toPoint;
+  lg_float4 toPixel;
+  lg_float2 pointOffset;
+  lg_float2 pixelOffset;
+  lg_float2 origin;
+  lg_float2 source;
+  lg_float2 sourceSize;
+  lg_float2 halfSize;
+  lg_float4 red;
+  lg_float4 green;
+  lg_float4 blue;
+  float radius;
+  float bend;
+  float band;
+  float blur;
+  float dispersion;
+  float magnify;
+  float fringe;
+  float fringeBand;
+  float pixelsPerTexel;
+  float seed;
+  float clear;
+  float dim;
+  lg_float4 bubbles[3];
+  int count;
+  float cut;
+  int _pad0;
+  int _pad1;
+};

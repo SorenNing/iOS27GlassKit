@@ -21,6 +21,9 @@ using Hook = void (*)(void *, void *, void **);
 static GFBackboardResolvedSymbols symbols{};
 static GFBackboardRouteTable notifRoutes;
 static GFBackboardRouteTable uiGlassRoutes;
+static std::atomic<uint32_t> gLensFilterAtom{0};
+static std::atomic<uint32_t> gInputLensAtom{0};
+static std::atomic<uint32_t> gInputColorMatrixAtom{0};
 static unsigned osMajor;
 static unsigned attempts;
 static std::atomic<Identity> originalIdentity{nullptr};
@@ -28,6 +31,7 @@ static std::atomic<GFGaussianRender13Fn> original13{nullptr};
 static std::atomic<GFGaussianRender14Fn> original14{nullptr};
 static std::atomic<bool> notifActive{false};
 static std::atomic<bool> uiGlassActive{false};
+static std::atomic<bool> lensActive{false};
 static bool identityHooked;
 static int readyToken = -1;
 static int uiReadyToken = -1;
@@ -148,14 +152,29 @@ static bool isUIGlassFilter(void *filter, GFBackboardRoute *route = nullptr) {
     return uiGlassRoutes.lookup(atom, route ? &route->slot : nullptr, route ? &route->isDark : nullptr);
 }
 
+static bool isLensFilter(void *filter) {
+    if (!filter || !lensActive.load(std::memory_order_acquire)) return false;
+    const uint32_t target = gLensFilterAtom.load(std::memory_order_acquire);
+    if (!target) return false;
+    uint32_t atom = 0;
+    memcpy(&atom, static_cast<const char *>(filter) + (osMajor < 15 ? 0x14 : 0x18), sizeof(atom));
+    return atom == target;
+}
+
 static uintptr_t identity(void *self, void *filter) {
-    if (isNotifFilter(filter) || isUIGlassFilter(filter)) return 0;
+    if (isLensFilter(filter) || isNotifFilter(filter) || isUIGlassFilter(filter)) return 0;
     auto next = originalIdentity.load(std::memory_order_acquire);
     return next ? next(self, filter) : 0;
 }
 
 static void render13(void *s, void *f, uintptr_t o, void *c, float a, void *surf,
                      float scale, uintptr_t flags, uintptr_t x, uintptr_t y, uintptr_t z) {
+    if (isLensFilter(f)) {
+        GFBackboardRenderLens13(s, f, o, c, a, surf, scale, flags, x, y, z,
+                                gInputLensAtom.load(std::memory_order_acquire),
+                                gInputColorMatrixAtom.load(std::memory_order_acquire));
+        return;
+    }
     GFBackboardRoute route{};
     if (isNotifFilter(f, &route)) {
         GFBackboardRender13(s, f, o, c, a, surf, scale, flags, x, y, z, route);
@@ -170,6 +189,12 @@ static void render13(void *s, void *f, uintptr_t o, void *c, float a, void *surf
 
 static void render14(void *s, void *f, uintptr_t o, void *c, float a, void *surf,
                      float scale, double d, uintptr_t x, uintptr_t y, uintptr_t z) {
+    if (isLensFilter(f)) {
+        GFBackboardRenderLens14(s, f, o, c, a, surf, scale, d, x, y, z,
+                                gInputLensAtom.load(std::memory_order_acquire),
+                                gInputColorMatrixAtom.load(std::memory_order_acquire));
+        return;
+    }
     GFBackboardRoute route{};
     if (isNotifFilter(f, &route)) {
         GFBackboardRender14(s, f, o, c, a, surf, scale, d, x, y, z, route);
@@ -245,7 +270,21 @@ static bool registerNotifications() {
     return true;
 }
 
+static bool registerLensFilter() {
+    const uint32_t lensAtom = symbols.internAtom(LN_LENS_FILTER_NAME);
+    const uint32_t inputLens = symbols.internAtom(LN_LENS_INPUT_KEY);
+    const uint32_t inputMatrix = symbols.internAtom(LN_LENS_COLOR_KEY);
+    if (!lensAtom || !inputLens || !inputMatrix) return false;
+    symbols.addFilter(lensAtom, symbols.gaussianDescriptor);
+    gLensFilterAtom.store(lensAtom, std::memory_order_release);
+    gInputLensAtom.store(inputLens, std::memory_order_release);
+    gInputColorMatrixAtom.store(inputMatrix, std::memory_order_release);
+    lensActive.store(true, std::memory_order_release);
+    return true;
+}
+
 static bool registerUIGlass() {
+    (void)registerLensFilter();
     uint32_t atoms[2 * 2 * 2 * LN_UI_RADIUS_COUNT];
     unsigned index = 0;
     for (unsigned reg = 0; reg < 2; ++reg) {

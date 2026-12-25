@@ -9,9 +9,7 @@
 #define LN_BACKBOARD_READY_NOTIFY    "com.ning.liquidnotification/BackboardReady"
 #define LN_BACKBOARD_SAFEMODE_NOTIFY "com.ning.liquidnotification/BackboarddSafeMode"
 
-// Bounded active slots:
-// - Slots 0..159: Notification Cards, Summary, Action Pills, Toggle/Clear-All (styleMode 1)
-// - Slots 160..191: Lock Screen Flashlight & Camera CSQuickActionsButton orbs (styleMode 2)
+// Legacy bounded slots (kept for backwards compatibility)
 #define LN_MAX_SLOTS                 192U
 #define LN_QUICK_ACTION_SLOT_BASE    160U
 #define LN_STATE_SLOT_PREFIX         "com.ning.liquidnotification.geometry.v1."
@@ -30,6 +28,89 @@
 #define LN_UI_READY_STATE            "com.ning.lgui.backboard.ready"
 #define LN_UI_GROUP_NAMESPACE        @"com.ning.lgui.glass"
 #define LN_UI_RADIUS_COUNT           17U
+#define LN_UI_BACKBOARD_PAD_PT       12.0f
+
+// Zero-IPC real-time parameter matrix lens filter (arbitrary radius, live optics, up to 3 metaball bubbles)
+// Carried via standard CAFilter properties `inputLens` and `inputColorMatrix` (20-float CAColorMatrix -> 20-double CA::Render::Vector).
+#define LN_LENS_FILTER_NAME          "com.ning.lgui.lens"
+#define LN_LENS_INPUT_KEY            "inputLens"
+#define LN_LENS_COLOR_KEY            "inputColorMatrix"
+#define LN_LENS_MAGIC                26.0625f
+#define LN_LENS_MAGIC_DOUBLE         26.0625
+#define LN_LENS_MAX_BUBBLES          3U
+
+// Layout of the 20-float `inputLens` vector (CAColorMatrix):
+//  [0]  magic       = 26.0625f (exact binary float)
+//  [1]  widthPt     (> 1.0)
+//  [2]  heightPt    (> 1.0)
+//  [3]  radiusPt    (>= 0.0; clamped to min(w,h)*0.5 on server)
+//  [4]  bend        (rim refraction bend in pt, e.g. 5..18)
+//  [5]  band        (rim refraction band width in pt, e.g. 12..26)
+//  [6]  blur        (gaussian blur radius in pt, 0 = crisp clear, 1..14 = soft/frosted)
+//  [7]  dispersion  (chromatic dispersion factor 0..0.35)
+//  [8]  magnify     (center optical magnification, default 1.0)
+//  [9]  fringe      (large-sheet edge chromatic fringe in pt)
+//  [10] fringeBand  (fringe band width in pt)
+//  [11] clearMix    (> 0 = clear sharp/blur mix weight 0..1; 0 = adaptive frosted blur)
+//  [12] dim         (dark glass luminance attenuation 0..0.55)
+//  [13] cut         (outer clip tolerance in pt; >0 discards fragments outside rounded SDF)
+//  [14] bubbles[0].xy packed ((cx_q8 + 2048) * 4096 + (cy_q8 + 2048)) or 0 if unused
+//  [15] bubbles[0].zw packed ((hw_q8 + 2048) * 4096 + (hh_q8 + 2048))
+//  [16] bubbles[1].xy packed
+//  [17] bubbles[1].zw packed
+//  [18] bubbles[2].xy packed
+//  [19] bubbles[2].zw packed
+typedef struct LNLensWireMatrix {
+    float m[20];
+} LNLensWireMatrix;
+
+static inline float LNLensPackPairQ8(float aPt, float bPt, float biasPt) {
+    int32_t qa = (int32_t)lroundf((aPt - biasPt) * 8.0f);
+    int32_t qb = (int32_t)lroundf((bPt - biasPt) * 8.0f);
+    if (qa < -2047) qa = -2047;
+    if (qa > 2047) qa = 2047;
+    if (qb < -2047) qb = -2047;
+    if (qb > 2047) qb = 2047;
+    int32_t packed = ((qa + 2048) << 12) + (qb + 2048);
+    return (float)packed;
+}
+
+static inline void LNLensUnpackPairQ8(double packedVal, float biasPt, float *outA, float *outB) {
+    int32_t packed = (int32_t)llround(packedVal);
+    if (packed <= 0) {
+        if (outA) *outA = 0.0f;
+        if (outB) *outB = 0.0f;
+        return;
+    }
+    int32_t qa = ((packed >> 12) & 0xFFF) - 2048;
+    int32_t qb = (packed & 0xFFF) - 2048;
+    if (outA) *outA = ((float)qa) * 0.125f + biasPt;
+    if (outB) *outB = ((float)qb) * 0.125f + biasPt;
+}
+
+static inline LNLensWireMatrix LNLensMakeIdentityColorMatrix(void) {
+    LNLensWireMatrix c = {{
+        1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 0.0f, 1.0f, 0.0f
+    }};
+    return c;
+}
+
+static inline LNLensWireMatrix LNLensMakeToneColorMatrix(float white, float black, float saturation, float veil) {
+    const float lr = 0.2126f, lg = 0.7152f, lb = 0.0722f;
+    const float keep = 1.0f - veil;
+    const float offset = keep * black + veil;
+    const float span = white - black - saturation;
+    LNLensWireMatrix c = {{
+        keep * (lr * span + saturation), keep * (lg * span),              keep * (lb * span),              0.0f, offset,
+        keep * (lr * span),              keep * (lg * span + saturation), keep * (lb * span),              0.0f, offset,
+        keep * (lr * span),              keep * (lg * span),              keep * (lb * span + saturation), 0.0f, offset,
+        0.0f,                            0.0f,                            0.0f,                            1.0f, 0.0f
+    }};
+    return c;
+}
 
 static inline float LNUIGlassRadiusForIndex(uint32_t idx) {
     static const float kRadii[LN_UI_RADIUS_COUNT] = {
