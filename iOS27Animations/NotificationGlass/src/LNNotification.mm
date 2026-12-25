@@ -19,6 +19,7 @@ static std::atomic<int32_t> gI27LDActiveLayerHooks{0};
 static char I27LDQuickHiddenKey, I27LDQuickSizedKey, I27LDOrigCornerCurveKey, I27LDOcclusionMaskKey, I27LDOcclusionGeomKey;
 static char I27LDLegibilityOrigStyleKey, I27LDTextShadowOrigColorKey, I27LDTextShadowOrigOffsetKey, I27LDCollapsingContentHiddenKey;
 static char I27LDStackScaleKey, I27LDDimSuppressedKey, I27LDDimOrigAlphaKey, I27LDDimOrigHiddenKey;
+static char I27LDSharedUnderLayerKey;
 static BOOL gI27LDOwnDimWrite = NO;
 
 static Class GFMaterialClass(void);
@@ -63,6 +64,11 @@ static UIView *I27LDNotifFindPlatterInSubtree(UIView *root, unsigned depth);
 static CGFloat I27LDNotifNodeScale(UIView *node);
 static void I27LDNotifClearOcclusionMask(UIView *material);
 static void I27LDNotifSyncOcclusionMask(UIView *view, UIView *material, BOOL notifSubdued);
+static NSHashTable<UIView *> *LNSharedGrounds(void);
+static UIView *LNSharedListGroundView(UIView *view);
+static NSString *LNSharedGroupNameForList(UIView *listView);
+static NSString *LNSyncSharedUnderBackdrop(UIView *listView);
+static void LNCleanupAllSharedUnderBackdrops(void);
 static UIView *I27LDNotifLegibilityRoot(UIView *view);
 static void I27LDNotifApplyTextShadow(UIView *root, BOOL apply, unsigned depth);
 static void I27LDNotifSyncLegibility(UIView *view, BOOL apply);
@@ -878,11 +884,12 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
     const BOOL quickSelected = isQuick && [view isKindOfClass:UIControl.class] && [(UIControl *)view isSelected];
     if (!I27LDNotifEnabled() || quickSelected) {
         GFCancelRetry(lifecycle);
-                GFRestore(binding);
+        GFRestore(binding);
         GFRestore(lifecycle.previousBinding);
         lifecycle.previousBinding=nil;
         ++lifecycle.previousGeneration;
         if (isNotif && !isQuick) I27LDNotifReconcileDimming(view, NO);
+        if (!I27LDNotifEnabled()) LNCleanupAllSharedUnderBackdrops();
 
         return;
     }
@@ -922,10 +929,17 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
         }
     }
     if (!layer) layer = GFNativeBackdrop(material);
+    UIView *sharedGround = (isNotif && !isQuick) ? LNSharedListGroundView(view) : nil;
+    NSString *sharedGroup = sharedGround ? LNSyncSharedUnderBackdrop(sharedGround) : nil;
     const BOOL notifSubdued = (isNotif && !isQuick) ? I27LDNotifIsSubdued(view) : NO;
     if (isNotif && !isQuick) {
-        I27LDNotifSyncCollapsingContent(view, notifSubdued && I27LDNotifIsCollapsingRearCard(view));
-        I27LDNotifSyncOcclusionMask(view, material, notifSubdued);
+        if (sharedGroup) {
+            I27LDNotifSyncCollapsingContent(view, NO);
+            I27LDNotifClearOcclusionMask(material);
+        } else {
+            I27LDNotifSyncCollapsingContent(view, notifSubdued && I27LDNotifIsCollapsingRearCard(view));
+            I27LDNotifSyncOcclusionMask(view, material, notifSubdued);
+        }
     }
     if (!layer || CGRectIsEmpty(layer.bounds)) {
 
@@ -955,6 +969,11 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
             binding=existing;
             objc_setAssociatedObject(view,&GFBindingKey,binding,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
+    }
+    NSString *desiredGroupName = sharedGroup ?: (binding ? [NSString stringWithFormat:@LN_GROUP_NAME_FMT, getpid(), binding.slot] : nil);
+    if (binding && desiredGroupName && (!binding.groupName || ![binding.groupName isEqualToString:desiredGroupName])) {
+        binding.groupName = desiredGroupName;
+        binding.needsConfigSync = YES;
     }
     const CGFloat rawLayerRadius = layer.cornerRadius;
     if (binding && binding.active && !binding.needsConfigSync && binding.packed != 0 &&
@@ -1021,7 +1040,7 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
         binding.backdropIsMaterialRoot=(material.layer==layer);
         binding.suppressVisualStyling=YES;
         binding.filterName=[NSString stringWithFormat:@LN_FILTER_PREFIX "%u.light.v0",binding.slot];
-        binding.groupName=[NSString stringWithFormat:@LN_GROUP_NAME_FMT,getpid(),binding.slot];
+        binding.groupName=sharedGroup ?: [NSString stringWithFormat:@LN_GROUP_NAME_FMT,getpid(),binding.slot];
         binding.needsConfigSync=YES;
         binding.originalFilters = layer.filters;
         binding.originalConfiguration=GFCopyConfiguration(layer);
@@ -1672,6 +1691,112 @@ static void I27LDNotifSyncOcclusionMask(UIView *view, UIView *material, BOOL not
     if (material.layer.mask != mask) material.layer.mask = mask;
     [CATransaction commit];
 }
+static NSHashTable<UIView *> *LNSharedGrounds(void) {
+    static NSHashTable *grounds;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ grounds = [NSHashTable weakObjectsHashTable]; });
+    return grounds;
+}
+static UIView *LNSharedListGroundView(UIView *view) {
+    if (!view || !view.window) return nil;
+    if (I27LDIsQuickActionView(view) || I27LDIsNotifBannerView(view)) return nil;
+    UIView *outermost = nil;
+    UIView *node = view;
+    for (unsigned depth = 0; depth < 14 && node != nil; ++depth) {
+        if (I27LDNotifIsClass(node, "NCNotificationListView")) {
+            outermost = node;
+        }
+        node = node.superview;
+    }
+    return outermost;
+}
+static NSString *LNSharedGroupNameForList(UIView *listView) {
+    if (!listView) return nil;
+    return [NSString stringWithFormat:@"com.ning.liquidnotification.p%d.list.%p", getpid(), (__bridge void *)listView];
+}
+static NSString *LNSyncSharedUnderBackdrop(UIView *listView) {
+    if (!listView || !listView.window || !I27LDNotifEnabled()) return nil;
+    Class backdropCls = GFBackdropLayerClass();
+    if (!backdropCls) return nil;
+    CALayer *listLayer = listView.layer;
+    if (!listLayer) return nil;
+
+    NSString *groupName = LNSharedGroupNameForList(listView);
+    CALayer *under = objc_getAssociatedObject(listView, &I27LDSharedUnderLayerKey);
+    BOOL isNew = NO;
+    if (!under || ![under isKindOfClass:backdropCls]) {
+        under = [backdropCls layer];
+        if (!under) return nil;
+        objc_setAssociatedObject(listView, &I27LDSharedUnderLayerKey, under, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [LNSharedGrounds() addObject:listView];
+        isNew = YES;
+    }
+
+    UIWindow *win = listView.window;
+    CGRect visInList = [listView convertRect:win.bounds fromView:win];
+    CGRect targetFrame = CGRectInset(visInList, -32.0, -96.0);
+    if (!CGRectIsEmpty(listView.bounds)) {
+        CGRect clamped = CGRectIntersection(targetFrame, CGRectInset(listView.bounds, -32.0, -96.0));
+        if (!CGRectIsNull(clamped) && !CGRectIsEmpty(clamped)) targetFrame = clamped;
+    }
+    if (CGRectIsEmpty(targetFrame) || !isfinite(targetFrame.origin.x) || !isfinite(targetFrame.origin.y) ||
+        !isfinite(targetFrame.size.width) || !isfinite(targetFrame.size.height)) {
+        return nil;
+    }
+
+    CGRect oldFrame = under.frame;
+    BOOL needFrame = isNew ||
+        fabs(oldFrame.origin.x - targetFrame.origin.x) > 1.0 ||
+        fabs(oldFrame.origin.y - targetFrame.origin.y) > 1.0 ||
+        fabs(oldFrame.size.width - targetFrame.size.width) > 1.0 ||
+        fabs(oldFrame.size.height - targetFrame.size.height) > 1.0;
+    BOOL needMount = (under.superlayer != listLayer);
+
+    if (isNew || needMount || needFrame) {
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        @try {
+            if (isNew) {
+                under.name = @"LNSharedUnder";
+                under.zPosition = -10000.0;
+                under.filters = nil;
+                GFSetIfChanged(under, @"captureOnly", @YES);
+                GFSetIfChanged(under, @"enabled", @YES);
+                GFSetIfChanged(under, @"scale", @1);
+                GFSetIfChanged(under, @"ignoresScreenClip", @NO);
+                GFSetIfChanged(under, @"marginWidth", @0);
+                GFSetIfChanged(under, @"zoom", @0);
+                GFSetIfChanged(under, @"allowsInPlaceFiltering", @NO);
+                GFSetIfChanged(under, @"reducesCaptureBitDepth", @NO);
+                GFSetIfChanged(under, @"zoomEnabled", @NO);
+                GFSetIfChanged(under, @"usesGlobalGroupNamespace", @NO);
+                GFSetIfChanged(under, @"layerUsesCoreImageFilters", @NO);
+                GFSetIfChanged(under, @"windowServerAware", @NO);
+                GFSetIfChanged(under, @"groupName", groupName);
+                GFSetIfChanged(under, @"groupNamespace", LN_GROUP_NAMESPACE);
+            }
+            if (needFrame) under.frame = targetFrame;
+            if (needMount) [listLayer insertSublayer:under atIndex:0];
+        } @catch (__unused NSException *exception) {}
+        [CATransaction commit];
+    }
+    return groupName;
+}
+static void LNCleanupAllSharedUnderBackdrops(void) {
+    NSArray<UIView *> *all = [LNSharedGrounds() allObjects];
+    if (all.count == 0) return;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    for (UIView *listView in all) {
+        CALayer *under = objc_getAssociatedObject(listView, &I27LDSharedUnderLayerKey);
+        if (under) {
+            [under removeFromSuperlayer];
+            objc_setAssociatedObject(listView, &I27LDSharedUnderLayerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+    [CATransaction commit];
+    [LNSharedGrounds() removeAllObjects];
+}
 static UIView *I27LDNotifLegibilityRoot(UIView *view) {
     if (!view || I27LDIsQuickActionView(view) || I27LDIsNotifBannerView(view)) return nil;
     UIView *shortLook = I27LDNotifAncestor(view, "NCNotificationShortLookView");
@@ -1824,7 +1949,15 @@ static void I27LDNotifHostingLayout(UIView *s, SEL c) {
 }
 static void I27LDNotifListLayout(UIView *s, SEL c) {
     ((void(*)(id,SEL))I27LDOrigNotifListLayout)(s, c);
-    if (s && NSThread.isMainThread && I27LDNotifEnabled()) I27LDNotifScanList(s, 0);
+    if (s && NSThread.isMainThread) {
+        if (I27LDNotifEnabled()) {
+            UIView *ground = LNSharedListGroundView(s);
+            if (ground) LNSyncSharedUnderBackdrop(ground);
+            I27LDNotifScanList(s, 0);
+        } else {
+            LNCleanupAllSharedUnderBackdrops();
+        }
+    }
 }
 static void I27LDNotifRecordStackTransform(UIView *s, CGAffineTransform t) {
     if (!s || !NSThread.isMainThread) return;
