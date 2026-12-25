@@ -1587,6 +1587,7 @@ static BOOL gsToolbarButtonHasVisibleTextGS(UIView *v,NSInteger depth){
     return NO;
 }
 static void gsMergePureIconToolbarMiddleGS(UIToolbar *tb,GSUNavPillsHost *pillsHost,GSUNavState *state){
+    (void)tb;
     static const NSInteger kMergedMidTag=7392819;
     UIView *existingMid=[pillsHost viewWithTag:kMergedMidTag];
     NSMutableArray<GSUNavButtonPlatter *> *visible=[NSMutableArray array];
