@@ -72,6 +72,7 @@ static CFStringRef const kI27LNGChanged = CFSTR("com.ning.liquidnotification/cha
 
 - (void)resetNotificationGlass {
     NSArray<NSString *> *styleKeys = @[
+        @"MaterialMode",
         @"ForceWhiteText",
         @"MilkyEnabled",
         @"MilkyOpacity",

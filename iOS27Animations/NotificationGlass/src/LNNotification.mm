@@ -42,6 +42,9 @@ static BOOL gLNPrefsLoaded = NO;
 static BOOL gLNEnabled = YES;
 static BOOL gLNForceWhiteText = YES;
 static BOOL gLNMilkyEnabled = NO;
+static int gLNLocalMaterialMode = 0;   // 0 = Follow Global, 1 = Regular, 2 = Clear
+static int gLNGlobalMaterialMode = 0;  // 0 = Regular, 1 = Clear (from LGMaterialMode)
+static int gLNGlobalAppearanceMode = 0;// 0 = Auto, 1 = Light, 2 = Dark (from LGAppearanceMode)
 static int gLNJellyPct = 60;
 static int gLNRefractPct = 60;
 static int gLNMilkyPct = 45;
@@ -65,6 +68,7 @@ static uint64_t LNReadBackboardReadyState(BOOL force);
 static void LNReloadPreferences(void);
 static BOOL LNIsEnabled(void);
 static BOOL LNIsForceWhiteText(void);
+static BOOL LNIsRegularMaterial(void);
 static BOOL LNIsViewClass(UIView *view, const char *name);
 static UIView *LNAncestorOfClass(UIView *view, const char *name);
 static UIView *LNReadViewProperty(UIView *view, const char *selName);
@@ -183,12 +187,23 @@ static void LNReloadPreferences(void) {
     }
     gLNForceWhiteText = LNReadBoolPref(defaults, @"ForceWhiteText", YES);
     gLNMilkyEnabled = LNReadBoolPref(defaults, @"MilkyEnabled", NO);
+    gLNLocalMaterialMode = LNReadIntPref(defaults, @"MaterialMode", 0);
+    gLNGlobalMaterialMode = LNReadIntPref(suite, @"LGMaterialMode", 0);
+    gLNGlobalAppearanceMode = LNReadIntPref(suite, @"LGAppearanceMode", 0);
     gLNJellyPct = LNReadIntPref(defaults, @"JellyStrength", 60);
     gLNRefractPct = LNReadIntPref(defaults, @"RefractionStrength", 60);
     gLNMilkyPct = LNReadIntPref(defaults, @"MilkyOpacity", 45);
     gLNBlurPct = LNReadIntPref(defaults, @"BlurStrength", 30);
     gLNRimPct = LNReadIntPref(defaults, @"RimDarkness", 60);
     gLNPrefsLoaded = YES;
+}
+
+static BOOL LNIsRegularMaterial(void) {
+    if (!gLNPrefsLoaded) LNReloadPreferences();
+    if (gLNLocalMaterialMode == 1) return YES; // Explicit Regular
+    if (gLNLocalMaterialMode == 2) return NO;  // Explicit Clear
+    if (gLNMilkyEnabled) return YES;           // Legacy milky toggle selects Regular
+    return (gLNGlobalMaterialMode == 0);       // Follow global LGMaterialMode (0=Regular, 1=Clear)
 }
 
 static BOOL LNIsEnabled(void) {
@@ -248,6 +263,9 @@ static BOOL LNReadBoolProperty(id obj, const char *selName) {
 }
 
 static BOOL LNIsDarkEnvironment(UIView *view) {
+    if (!gLNPrefsLoaded) LNReloadPreferences();
+    if (gLNGlobalAppearanceMode == 1) return NO;
+    if (gLNGlobalAppearanceMode == 2) return YES;
     if (!view) return YES;
     if (view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) return YES;
     if (view.window && view.window.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) return YES;
@@ -358,7 +376,9 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
 }
 
 - (uint64_t)currentPrefsHash {
-    return ((uint64_t)(gLNMilkyEnabled ? 1 : 0))
+    return ((uint64_t)(LNIsRegularMaterial() ? 1 : 0))
+         | ((uint64_t)(gLNGlobalAppearanceMode & 0x3) << 2)
+         | ((uint64_t)(gLNLocalMaterialMode & 0x3) << 4)
          | ((uint64_t)(gLNJellyPct & 0xFF) << 8)
          | ((uint64_t)(gLNRefractPct & 0xFF) << 16)
          | ((uint64_t)(gLNMilkyPct & 0xFF) << 24)
@@ -418,37 +438,41 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
         self.backdropLayer.frame = localBounds;
         self.backdropLayer.cornerRadius = clampedR;
 
+        const BOOL isRegular = LNIsRegularMaterial();
         const float refractScale = 0.55f + 0.90f * ((float)gLNRefractPct / 100.0f);
         const float blurSlider = (float)gLNBlurPct / 100.0f;
-        const float milkyScale = gLNMilkyEnabled ? (0.35f + 0.65f * ((float)gLNMilkyPct / 100.0f)) : 0.0f;
+        const float milkyScale = isRegular ? (0.45f + 0.55f * ((float)gLNMilkyPct / 100.0f)) : 0.0f;
 
-        // Exact iOS 26/27 Clear & Frosted recipe tuned to the reference table:
-        //  Clear notification card: crisp refraction rim, light blur (1.5..4.5pt), crystal transparency
-        //  Milky/Frosted mode: soft frosted blur (5..11pt), balanced veil & dark luminance dim
+        // Dual-material iOS 26/27 Liquid Glass matching LGGlassSurface:
+        //  - Regular (常规): rich adaptive frosted blur + dark luminance dim + balanced white/dark veil
+        //  - Clear   (透明): crystal-clear glass with strong quarter-circle rim bend & minimal haze
         const float wPt = (float)bounds.size.width;
         const float hPt = (float)bounds.size.height;
         const float sidePt = fminf(wPt, hPt);
+        const float large = fminf(1.0f, fmaxf(0.0f, (sidePt - 64.0f) / 96.0f));
 
-        float blurPt = gLNMilkyEnabled
-            ? (4.2f + 6.5f * blurSlider)
-            : (1.25f + 3.4f * blurSlider);
+        float blurPt = isRegular
+            ? ((3.4f + 4.4f * large) * (0.65f + 0.70f * blurSlider))
+            : (1.25f + 2.4f * blurSlider);
         if (isPasscode) blurPt = fmaxf(1.4f, blurPt * 0.75f);
 
-        const float bendPt = fminf(sidePt * 0.36f, (isCompact || isPasscode ? 9.5f : 13.5f) * refractScale);
-        const float bandPt = fminf(sidePt * 0.46f, (isCompact || isPasscode ? 14.0f : 21.0f));
-        const float dispersion = 0.18f * refractScale;
-        const float magnify = isPasscode ? 1.035f : (isCompact ? 1.025f : 1.012f);
-        const float fringe = (sidePt >= 60.0f) ? (1.15f * refractScale) : 0.0f;
-        const float fringeBand = fminf(sidePt * 0.35f, 12.0f);
-        const float clearMix = gLNMilkyEnabled ? 0.0f : 0.34f;
-        const float dim = isDark ? (gLNMilkyEnabled ? 0.24f : 0.14f) : 0.0f;
+        const float bendPt = fminf(sidePt * 0.36f,
+                                   (isRegular ? (10.5f + 4.0f * large) : (isCompact || isPasscode ? 10.0f : 13.5f)) * refractScale);
+        const float bandPt = fminf(sidePt * 0.48f,
+                                   isRegular ? (15.0f + 8.5f * large) : (isCompact || isPasscode ? 14.5f : 21.0f));
+        const float dispersion = (isRegular ? 0.20f : 0.24f) * refractScale;
+        const float magnify = isPasscode ? 1.035f : (isCompact ? 1.025f : (isRegular ? 1.018f : 1.022f));
+        const float fringe = (sidePt >= 60.0f) ? ((isRegular ? 1.35f : 1.15f) * refractScale) : 0.0f;
+        const float fringeBand = fminf(sidePt * 0.35f, isRegular ? 14.0f : 12.0f);
+        const float clearMix = isRegular ? 0.0f : 0.38f;
+        const float dim = isDark ? (isRegular ? (0.28f + 0.14f * large) : 0.14f) : 0.0f;
 
         LNLensWireMatrix cm{};
-        if (gLNMilkyEnabled) {
+        if (isRegular) {
             if (isDark) {
-                cm = LNLensMakeToneColorMatrix(0.76f, 0.08f, 1.08f, 0.06f * milkyScale);
+                cm = LNLensMakeToneColorMatrix(0.72f, 0.08f, 1.18f, 0.03f * milkyScale);
             } else {
-                cm = LNLensMakeToneColorMatrix(1.04f, 0.28f + 0.18f * milkyScale, 1.06f, 0.14f * milkyScale);
+                cm = LNLensMakeToneColorMatrix(1.03f, 0.28f + 0.12f * milkyScale, 1.15f, 0.12f + 0.08f * milkyScale);
             }
         } else {
             // Pure iOS 26/27 Clear Glass over wallpaper
@@ -503,11 +527,12 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
     }
 
     // 2. Subtle surface fill tint + interactive highlight boost
+    const BOOL isRegularMat = LNIsRegularMaterial();
     self.tintLayer.frame = localBounds;
     self.tintLayer.cornerRadius = clampedR;
-    const CGFloat baseFillAlpha = gLNMilkyEnabled
-        ? (isDark ? 0.14 : 0.24)
-        : (isDark ? 0.06 : 0.10);
+    const CGFloat baseFillAlpha = isRegularMat
+        ? (isDark ? 0.11 : 0.18)
+        : (isDark ? 0.04 : 0.07);
     const CGFloat fillAlpha = fmin(0.45, baseFillAlpha + self.highlightBoost * 0.22);
     self.tintLayer.backgroundColor = [UIColor colorWithWhite:(isDark ? 0.96 : 1.0) alpha:fillAlpha].CGColor;
 
@@ -538,9 +563,9 @@ static NSValue *LNBoxColorMatrix(const LNLensWireMatrix *m) {
     const CGFloat clamped = fmin(1.0, fmax(0.0, boost));
     if (fabs(self.highlightBoost - clamped) < 0.01) return;
     self.highlightBoost = clamped;
-    const CGFloat baseFillAlpha = gLNMilkyEnabled
-        ? (self.lastDark ? 0.14 : 0.24)
-        : (self.lastDark ? 0.06 : 0.10);
+    const CGFloat baseFillAlpha = LNIsRegularMaterial()
+        ? (self.lastDark ? 0.11 : 0.18)
+        : (self.lastDark ? 0.04 : 0.07);
     const CGFloat fillAlpha = fmin(0.45, baseFillAlpha + clamped * 0.22);
     CGColorRef targetColor = [UIColor colorWithWhite:(self.lastDark ? 0.96 : 1.0) alpha:fillAlpha].CGColor;
     if (!animated) {
