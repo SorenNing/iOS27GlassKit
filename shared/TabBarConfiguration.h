@@ -325,7 +325,7 @@ static inline BOOL CG27TBPublishSavedPreference(NSError **error) {
     NSDictionary *imageDict = nil;
     if (!CG27TBSavedDictionaryFromImage(&imageDict, error)) return NO;
     BOOL enabled = NO;
-    BOOL standaloneSearch = NO;
+    BOOL standaloneSearch = YES;
     BOOL adaptiveWidth = NO;
     if (!CG27TBReadSavedBoolKey(imageDict, CG27TBKey, &enabled, error)) return NO;
     if (!CG27TBReadSavedBoolKey(imageDict, CG27TBStandaloneSearchKey, &standaloneSearch, error)) return NO;
