@@ -45,6 +45,7 @@ final class LUI27Config: NSObject {
     @objc var switchEnabled: Bool = false
     @objc var sliderEnabled: Bool = false
     @objc var segmentedEnabled: Bool = false
+    @objc var topProgressiveBlurEnabled: Bool = false
 
     func materialMode(for module: LGFeatureModule) -> Int {
         switch module {
@@ -176,5 +177,6 @@ final class LUI27Config: NSObject {
         switchEnabled = boolVal("LGSwitchEnabled", false)
         sliderEnabled = boolVal("LGSliderEnabled", false)
         segmentedEnabled = boolVal("LGSegmentedEnabled", false)
+        topProgressiveBlurEnabled = boolVal("LGTopProgressiveBlurEnabled", false)
     }
 }

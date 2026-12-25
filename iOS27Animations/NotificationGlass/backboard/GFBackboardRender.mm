@@ -416,13 +416,16 @@ static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
     if (cmdStatus != MTLCommandBufferStatusNotEnqueued &&
         cmdStatus != MTLCommandBufferStatusEnqueued) return;
 
-    const bool isRegular = LNUIGlassSlotIsRegular(route.slot);
+    const uint32_t matKind = LNUIGlassSlotMatKind(route.slot);
     const float pixelsPerPoint = LNUIGlassSlotScale(route.slot);
     const float cornerRadiusPt = LNUIGlassSlotRadius(route.slot);
-    (void)GFTheseusRenderUIGlassToDestination(device, nil, command, source, destination,
-                                              &srcRect, &dstRect,
-                                              isRegular, route.isDark,
-                                              pixelsPerPoint, cornerRadiusPt);
+    const bool isMergedSearch = LNUIGlassSlotIsMergedSearch(route.slot);
+    const float mergeGapPt = isMergedSearch ? LNUIGlassSlotMergeGap(route.slot) : 0.0f;
+    (void)GFTheseusRenderUIGlassToDestinationEx(device, nil, command, source, destination,
+                                                &srcRect, &dstRect,
+                                                matKind, route.isDark,
+                                                pixelsPerPoint, cornerRadiusPt,
+                                                isMergedSearch, mergeGapPt);
 }
 
 } // namespace

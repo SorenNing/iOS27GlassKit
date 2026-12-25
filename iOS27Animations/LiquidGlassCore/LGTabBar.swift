@@ -567,7 +567,7 @@ final class LGTabBar: UIView {
             )
             backgroundGlassView.stretchScale = CGPoint(x: 1, y: 1)
             backgroundGlassView.shapeOffset = .zero
-            backgroundGlassView.mergeSmoothing = 6.0
+            backgroundGlassView.mergeSmoothing = 12.0
             backgroundGlassView.mergeShapes = [
                 (mainRect, mainRect.height * 0.5),
                 (searchInUnion, searchInUnion.height * 0.5),
@@ -772,7 +772,7 @@ final class LGTabBar: UIView {
             )
             backgroundGlassView.stretchScale = CGPoint(x: 1, y: 1)
             backgroundGlassView.shapeOffset = .zero
-            backgroundGlassView.mergeSmoothing = 6.0
+            backgroundGlassView.mergeSmoothing = 12.0
             backgroundGlassView.mergeShapes = [
                 (mainRect, mainRect.height * 0.5),
                 (searchInUnion, searchInUnion.height * 0.5),

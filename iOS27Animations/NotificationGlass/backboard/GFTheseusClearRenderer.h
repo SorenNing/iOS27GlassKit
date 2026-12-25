@@ -345,6 +345,20 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
                                          float pixelsPerPoint,
                                          float cornerRadiusPt);
 
+BOOL GFTheseusRenderUIGlassToDestinationEx(id<MTLDevice> device,
+                                           id<MTLLibrary> _Nullable explicitLibrary,
+                                           id<MTLCommandBuffer> commandBuffer,
+                                           id<MTLTexture> sourceTexture,
+                                           id<MTLTexture> destinationTexture,
+                                           const GFSurfaceRect * _Nullable sourceRect,
+                                           const GFSurfaceRect * _Nullable destinationRect,
+                                           uint32_t matKind,
+                                           bool isDark,
+                                           float pixelsPerPoint,
+                                           float cornerRadiusPt,
+                                           bool isMergedSearch,
+                                           float mergeGapPt);
+
 void GFTheseusRendererShutdown(void);
 
 NS_ASSUME_NONNULL_END

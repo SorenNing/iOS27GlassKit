@@ -135,17 +135,19 @@ BOOL GFTheseusRenderToDestination(id<MTLDevice> device,
                                                  nil, nil, geometry, isDark, false, 0, 0, nullptr);
 }
 
-BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
-                                         id<MTLLibrary> explicitLibrary,
-                                         id<MTLCommandBuffer> commandBuffer,
-                                         id<MTLTexture> sourceTexture,
-                                         id<MTLTexture> destinationTexture,
-                                         const GFSurfaceRect *sourceRect,
-                                         const GFSurfaceRect *destinationRect,
-                                         bool isRegular,
-                                         bool isDark,
-                                         float pixelsPerPoint,
-                                         float cornerRadiusPt) {
+BOOL GFTheseusRenderUIGlassToDestinationEx(id<MTLDevice> device,
+                                           id<MTLLibrary> explicitLibrary,
+                                           id<MTLCommandBuffer> commandBuffer,
+                                           id<MTLTexture> sourceTexture,
+                                           id<MTLTexture> destinationTexture,
+                                           const GFSurfaceRect *sourceRect,
+                                           const GFSurfaceRect *destinationRect,
+                                           uint32_t matKind,
+                                           bool isDark,
+                                           float pixelsPerPoint,
+                                           float cornerRadiusPt,
+                                           bool isMergedSearch,
+                                           float mergeGapPt) {
     if (!device || !commandBuffer || !sourceTexture || !destinationTexture) return NO;
     const uint64_t srcTexW = sourceTexture.width;
     const uint64_t srcTexH = sourceTexture.height;
@@ -175,6 +177,13 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
     const uint64_t cropX = sRect.x + (sW - cropW) / 2ULL;
     const uint64_t cropY = sRect.y + (sH - cropH) / 2ULL;
 
+    const float scale = (pixelsPerPoint >= 1.0f && pixelsPerPoint <= 4.0f) ? pixelsPerPoint : 3.0f;
+    const bool isRegular = (matKind == LN_UI_MAT_REGULAR);
+    const float totalShortPt = fminf((float)dW, (float)dH) / scale;
+    const float solvedInsetPt = isMergedSearch
+        ? LN_UI_GLASS_PAD_PT
+        : LNUIGlassSolveInsetFromTotal(totalShortPt, isRegular);
+
     LGBackboardRenderRequest req{};
     req.widthPx = (float)dW;
     req.heightPx = (float)dH;
@@ -182,9 +191,9 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
     req.fullHeightPx = (float)dH;
     req.clipOffsetX = 0.0f;
     req.clipOffsetY = 0.0f;
-    req.cornerRadiusPt = cornerRadiusPt;
-    req.insetPt = LN_UI_GLASS_PAD_PT;
-    req.pixelsPerPoint = (pixelsPerPoint >= 1.0f && pixelsPerPoint <= 4.0f) ? pixelsPerPoint : 3.0f;
+    req.cornerRadiusPt = isMergedSearch ? -1.0f : cornerRadiusPt;
+    req.insetPt = solvedInsetPt;
+    req.pixelsPerPoint = scale;
     req.srcCropX = cropX;
     req.srcCropY = cropY;
     req.srcCropW = cropW;
@@ -194,6 +203,11 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
     req.coversFullDestination = (dRect.x == 0ULL && dRect.y == 0ULL && dW == dstTexW && dH == dstTexH);
     req.isDark = isDark;
     req.isRegular = isRegular;
+    // Map LN_UI_MAT_* (0..4) -> LGBackboardRenderRequest.materialKind (1..5)
+    req.materialKind = (uint8_t)((matKind <= LN_UI_MAT_THUMB) ? (matKind + 1U) : 1U);
+    req.hasMergedSearch = isMergedSearch;
+    req.mergeGapPt = mergeGapPt;
+    req.mergeMeltPt = 12.0f;
 
 #ifndef GF_TESTING
     const uint8_t *bytes = kGFTheseusMetallibBytes;
@@ -204,6 +218,24 @@ BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
 #endif
     return LGBackboardRenderGlass(device, explicitLibrary, bytes, size,
                                   commandBuffer, sourceTexture, destinationTexture, &req);
+}
+
+BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
+                                         id<MTLLibrary> explicitLibrary,
+                                         id<MTLCommandBuffer> commandBuffer,
+                                         id<MTLTexture> sourceTexture,
+                                         id<MTLTexture> destinationTexture,
+                                         const GFSurfaceRect *sourceRect,
+                                         const GFSurfaceRect *destinationRect,
+                                         bool isRegular,
+                                         bool isDark,
+                                         float pixelsPerPoint,
+                                         float cornerRadiusPt) {
+    return GFTheseusRenderUIGlassToDestinationEx(
+        device, explicitLibrary, commandBuffer, sourceTexture, destinationTexture,
+        sourceRect, destinationRect,
+        isRegular ? LN_UI_MAT_REGULAR : LN_UI_MAT_CLEAR,
+        isDark, pixelsPerPoint, cornerRadiusPt, false, 0.0f);
 }
 
 void GFTheseusRendererShutdown(void) {

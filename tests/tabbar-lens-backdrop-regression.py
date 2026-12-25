@@ -34,7 +34,7 @@ assert 'bool isRegular;' in bb_h
 assert 'BOOL LGBackboardRenderGlass(' in bb_mm
 assert 'BOOL LGBackboardRenderClear(' in bb_mm
 assert 'kMaxPyramidLevels = 7' in bb_mm
-assert 'if (req->isRegular)' in bb_mm
+assert 'if (matKind == 1U)' in bb_mm
 assert 'lgBackboardGlassFragment' in bb_mm
 
 # 4. Universal zero-IPC UI glass routes registered in backboardd

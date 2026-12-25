@@ -46,7 +46,7 @@ main['items'] = [
 
     grp('液态底栏'), sw('启用液态底栏', 'TabBarEnabled', False, True),
     *mat_app('LGTabBarMaterialMode', 'LGTabBarAppearanceMode', 0),
-    sw('启用独立搜索', 'TabBarStandaloneSearchEnabled', False, True),
+    sw('启用独立搜索', 'TabBarStandaloneSearchEnabled', True, True),
     sw('底栏自适应宽度', 'TabBarAdaptiveWidthEnabled', False, True),
     lnk('隐藏底栏冗余按钮', 'CG27PageController', 'TabBarHiddenTabs'),
 
@@ -63,6 +63,7 @@ main['items'] = [
 
     grp('系统全局玻璃'), sw('启用系统全局玻璃', 'SystemGlassEnabled', False, False),
     *mat_app('LGSystemGlassMaterialMode', 'LGSystemGlassAppearanceMode', 0),
+    sw('启用顶部渐变模糊', 'LGTopProgressiveBlurEnabled', False, True),
     lnk('系统全局玻璃设置', 'I27SystemGlassPage', 'SystemGlass'),
 
     grp('通知液态玻璃'), sw('启用通知液态玻璃', 'NotificationGlassEnabled', False, False),

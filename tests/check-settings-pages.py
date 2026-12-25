@@ -22,7 +22,7 @@ assert groups == [
     ['Glass3DEnabled', 'LGGlass3DMaterialMode', 'LGGlass3DAppearanceMode', 'Glass3D'],
     ['PopupGlassEnabled', 'LGPopupMaterialMode', 'LGPopupAppearanceMode', 'PopupGlass'],
     ['GlassEditMenuEnabled', 'LGEditMenuMaterialMode', 'LGEditMenuAppearanceMode'],
-    ['SystemGlassEnabled', 'LGSystemGlassMaterialMode', 'LGSystemGlassAppearanceMode', 'SystemGlass'],
+    ['SystemGlassEnabled', 'LGSystemGlassMaterialMode', 'LGSystemGlassAppearanceMode', 'LGTopProgressiveBlurEnabled', 'SystemGlass'],
     ['NotificationGlassEnabled', 'LGNotificationMaterialMode', 'LGNotificationAppearanceMode', 'NotificationGlass'],
     ['LGSwitchEnabled', 'LGSliderEnabled', 'LGSegmentedEnabled', 'LGMaterialMode', 'LGAppearanceMode', 'LGFingerGlowEnabled'],
     ['Flashlight27Enabled', 'BannerAnimationEnabled', 'BannerAnimation'],

@@ -178,9 +178,11 @@ final class LGSegmentedControl: UIView {
     }
 
     private var trackRect: CGRect {
-        let insetY: CGFloat = floatsOnGlass ? 0.0 : 1.0
-        let r = bounds.insetBy(dx: 0, dy: insetY)
-        return r.height >= 16.0 ? r : bounds
+        // Ensure segmented control feels full & comfortable (>= 36pt tall) without clipping
+        let minH: CGFloat = floatsOnGlass ? 40.0 : 36.0
+        let targetH = max(bounds.height, minH)
+        let dy = (bounds.height - targetH) * 0.5
+        return CGRect(x: bounds.minX, y: bounds.minY + dy, width: bounds.width, height: targetH)
     }
 
     private var insetPt: CGFloat {

@@ -44,7 +44,7 @@ typedef struct {
 } CG27TBConfig;
 
 static inline CG27TBConfig CG27TBDefaultConfig(void) {
-    CG27TBConfig config = {NO, NO, NO, CG27TBHiddenMaskAll};
+    CG27TBConfig config = {NO, YES, NO, CG27TBHiddenMaskAll};
     return config;
 }
 

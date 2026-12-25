@@ -168,7 +168,7 @@
 			<key>defaults</key>
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>PostNotification</key>
 			<string>com.ning.ios2627anims/changed</string>
 		</dict>
@@ -523,6 +523,20 @@
 				<string>浅色</string>
 				<string>深色</string>
 			</array>
+			<key>PostNotification</key>
+			<string>com.ning.ios2627anims/changed</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>label</key>
+			<string>启用顶部渐变模糊</string>
+			<key>key</key>
+			<string>LGTopProgressiveBlurEnabled</string>
+			<key>defaults</key>
+			<string>com.ning.ios2627anims</string>
+			<key>default</key>
+			<false/>
 			<key>PostNotification</key>
 			<string>com.ning.ios2627anims/changed</string>
 		</dict>

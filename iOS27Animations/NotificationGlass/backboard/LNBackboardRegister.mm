@@ -246,9 +246,15 @@ static bool registerNotifications() {
 }
 
 static bool registerUIGlass() {
-    uint32_t atoms[2 * 2 * 2 * LN_UI_RADIUS_COUNT];
+    constexpr unsigned kMaxAtoms = (2 * 2 * 2 * LN_UI_RADIUS_COUNT)
+                                 + (3 * 2 * 2)
+                                 + (2 * 2 * 2 * LN_UI_MERGE_GAP_COUNT);
+    uint32_t atoms[kMaxAtoms];
     unsigned index = 0;
+
+    // 1. Regular & Clear single-shape surfaces across 17 radius buckets
     for (unsigned reg = 0; reg < 2; ++reg) {
+        const uint32_t matKind = reg ? LN_UI_MAT_REGULAR : LN_UI_MAT_CLEAR;
         for (unsigned dark = 0; dark < 2; ++dark) {
             for (unsigned sc = 0; sc < 2; ++sc) {
                 const bool is3x = (sc == 1);
@@ -261,14 +267,59 @@ static bool registerUIGlass() {
                              rIdx);
                     auto atom = symbols.internAtom(name);
                     bool fresh = false;
-                    const uint32_t packed = LNUIGlassPackSlot(reg != 0, is3x, rIdx);
+                    const uint32_t packed = LNUIGlassPackSlotEx(matKind, is3x, rIdx, false);
                     if (!uiGlassRoutes.insert(atom, packed, dark != 0, &fresh) || !fresh) return false;
                     atoms[index++] = atom;
                 }
             }
         }
     }
-    for (auto atom : atoms) symbols.addFilter(atom, symbols.gaussianDescriptor);
+
+    // 2. Native backboardd chained lenses: lens ('n'), knob ('k'), thumb ('t')
+    const uint32_t lensKinds[3] = { LN_UI_MAT_LENS, LN_UI_MAT_KNOB, LN_UI_MAT_THUMB };
+    const char lensChars[3] = { 'n', 'k', 't' };
+    for (unsigned lk = 0; lk < 3; ++lk) {
+        for (unsigned dark = 0; dark < 2; ++dark) {
+            for (unsigned sc = 0; sc < 2; ++sc) {
+                const bool is3x = (sc == 1);
+                char name[128];
+                snprintf(name, sizeof(name), LN_UI_FILTER_PREFIX "%c.%c.%u.0",
+                         lensChars[lk],
+                         dark ? 'd' : 'l',
+                         is3x ? 3u : 2u);
+                auto atom = symbols.internAtom(name);
+                bool fresh = false;
+                const uint32_t packed = LNUIGlassPackSlotEx(lensKinds[lk], is3x, 0U, false);
+                if (!uiGlassRoutes.insert(atom, packed, dark != 0, &fresh) || !fresh) return false;
+                atoms[index++] = atom;
+            }
+        }
+    }
+
+    // 3. Single-layer dual-capsule metaball merge (main tab bar + standalone search orb)
+    for (unsigned reg = 0; reg < 2; ++reg) {
+        const uint32_t matKind = reg ? LN_UI_MAT_REGULAR : LN_UI_MAT_CLEAR;
+        for (unsigned dark = 0; dark < 2; ++dark) {
+            for (unsigned sc = 0; sc < 2; ++sc) {
+                const bool is3x = (sc == 1);
+                for (uint32_t gIdx = 0; gIdx < LN_UI_MERGE_GAP_COUNT; ++gIdx) {
+                    char name[128];
+                    snprintf(name, sizeof(name), LN_UI_FILTER_PREFIX "m.%c.%c.%u.%u",
+                             reg ? 'r' : 'c',
+                             dark ? 'd' : 'l',
+                             is3x ? 3u : 2u,
+                             gIdx);
+                    auto atom = symbols.internAtom(name);
+                    bool fresh = false;
+                    const uint32_t packed = LNUIGlassPackSlotEx(matKind, is3x, gIdx, true);
+                    if (!uiGlassRoutes.insert(atom, packed, dark != 0, &fresh) || !fresh) return false;
+                    atoms[index++] = atom;
+                }
+            }
+        }
+    }
+
+    for (unsigned i = 0; i < index; ++i) symbols.addFilter(atoms[i], symbols.gaussianDescriptor);
     uiGlassActive.store(true, std::memory_order_release);
     return true;
 }

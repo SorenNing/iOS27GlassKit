@@ -266,8 +266,13 @@ static void restoreNavGS(UIView *owner){
         }
     }
     if([owner isKindOfClass:UINavigationBar.class]){
+        Class pbCls=NSClassFromString(@"LGProgressiveBlurView");
+        SEL rmSel=NSSelectorFromString(@"removeFromBarBackground:");
         for(UIView *sub in owner.subviews){
             if(sub.layer.zPosition==1.0)sub.layer.zPosition=0.0;
+            if([sub isKindOfClass:gsClsUIBarBackgroundGS()] && pbCls && [pbCls respondsToSelector:rmSel]){
+                ((void(*)(id,SEL,id))objc_msgSend)(pbCls,rmSel,sub);
+            }
         }
     }
     if([owner isKindOfClass:UINavigationBar.class] || [owner isKindOfClass:UIToolbar.class])gsNavRestoreLabelColorGS(owner,1);
@@ -394,24 +399,22 @@ static UINavigationBar *navBarForBgVevGS(UIView *vev){
 static void gsSyncBarBgVevPlatterGS(UIVisualEffectView *vev,GSUNavMaterial *m){
     if(!vev || !m)return;
     UIView *target=vev.contentView ?: vev;
-    if(!m.active){
-        UIView *existing=objc_getAssociatedObject(target,&gsPlatterKey);
-        if(existing && existing.alpha>0.0)[UIView performWithoutAnimation:^{existing.alpha=0.0;}];
-        return;
-    }
-    CGRect b=navRectGS(target.bounds)?target.bounds:vev.bounds;
-    if(!navRectGS(b) || b.size.width<20 || b.size.height<20)return;
-    m.host=target;
-    UIView *glass=objc_getAssociatedObject(target,&gsPlatterKey);
-    if(!glass){
-        glass=(__bridge_transfer UIView *)I27GSCreateNavBarPlatter();
-        glass.userInteractionEnabled=NO;
-        objc_setAssociatedObject(target,&gsPlatterKey,glass,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    glass=GSPlatterApply(target,b,0.0,22.0,75.0,58.0,45.0);
-    if(glass){
-        glass.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-        if(glass.alpha<0.99)[UIView performWithoutAnimation:^{glass.alpha=1.0;}];
+    // Requirement 5: NEVER attach a full-width rectangular glass platter to _UIBarBackground.
+    GSPlatterRemove(target);
+    GSPlatterRemove(vev);
+    UIView *barBg=ancestorGS(vev,gsClsUIBarBackgroundGS());
+    if(barBg){
+        // Hide 1px native bottom hairline shadow inside _UIBarBackground
+        for(UIView *sub in barBg.subviews){
+            if([sub isKindOfClass:UIImageView.class] && sub.bounds.size.height<=2.0 && sub.alpha>0.01){
+                [UIView performWithoutAnimation:^{sub.alpha=0.0;}];
+            }
+        }
+        Class pbCls=NSClassFromString(@"LGProgressiveBlurView");
+        SEL syncSel=NSSelectorFromString(@"syncOnBarBackground:");
+        if(pbCls && [pbCls respondsToSelector:syncSel]){
+            ((void(*)(id,SEL,id))objc_msgSend)(pbCls,syncSel,barBg);
+        }
     }
 }
 static BOOL gsInterceptNavBgEffectsGS(UIVisualEffectView *vev,NSArray<UIVisualEffect *> *effects){
@@ -620,21 +623,22 @@ static void gsNavContentInHostGS(UIView *v,UIView *bar,UIView *pillsHost,NSInteg
 }
 static CGRect gsNavButtonPlatterRectGS(CGRect contentBox,CGRect barBoundsInTarget,BOOL hasLabel){
     if(!navRectGS(contentBox))return CGRectZero;
-    CGFloat minH=36.0;
-    CGFloat h=MAX(minH,MIN(40.0,ceil(contentBox.size.height+12.0)));
+    // Requirement 4: Uniformly enlarge all circular and pill capsules to lush iOS 26/27 44pt height.
+    CGFloat minH=44.0;
+    CGFloat h=MAX(minH,MIN(46.0,ceil(contentBox.size.height+14.0)));
     CGFloat w;
     if(!hasLabel && contentBox.size.width<=contentBox.size.height+14.0){
         w=h;
     }else{
-        w=MAX(h,ceil(contentBox.size.width+22.0));
+        w=MAX(h,ceil(contentBox.size.width+28.0));
     }
     CGFloat cx=CGRectGetMidX(contentBox);
     CGFloat cy=CGRectGetMidY(contentBox);
     CGFloat x=round(cx-w*0.5);
     CGFloat y=round(cy-h*0.5);
     if(navRectGS(barBoundsInTarget)){
-        CGFloat minX=CGRectGetMinX(barBoundsInTarget)+6.0;
-        CGFloat maxX=CGRectGetMaxX(barBoundsInTarget)-6.0;
+        CGFloat minX=CGRectGetMinX(barBoundsInTarget)+3.0;
+        CGFloat maxX=CGRectGetMaxX(barBoundsInTarget)-3.0;
         if(w>(maxX-minX))w=MAX(h,maxX-minX);
         if(x<minX)x=minX;
         if(x+w>maxX)x=maxX-w;
@@ -860,9 +864,35 @@ static void gsNavClearSegmentedBgGS(UISegmentedControl *seg,CGSize outerSize){
         }
     }
 }
+static void gsNavUnifySmallButtonFontGS(UIView *v,NSInteger depth){
+    if(!v || depth<=0 || gsIsPlatterViewGS(v) || [v isKindOfClass:GSUNavPillsHost.class])return;
+    if([v isKindOfClass:UILabel.class]){
+        UILabel *l=(UILabel *)v;
+        if(l.text.length && l.text.length<=8 && l.font && l.font.pointSize>=10.0 && l.font.pointSize<16.2){
+            // Requirement 2: Normalize undersized nav bar button labels (e.g. Photos "选择") to standard 17pt
+            UIFont *target=[UIFont systemFontOfSize:17.0 weight:UIFontWeightRegular];
+            if(target && fabs(l.font.pointSize-17.0)>0.5)l.font=target;
+        }
+        return;
+    }
+    for(UIView *c in v.subviews)gsNavUnifySmallButtonFontGS(c,depth-1);
+}
+static void gsAttachButtonFlexGS(UIView *btn,UIView *pill){
+    if(!btn || !pill)return;
+    Class cls=NSClassFromString(@"LGButtonFlexBehavior");
+    SEL sel=NSSelectorFromString(@"attachIfNeededTo:pill:");
+    if(cls && [cls respondsToSelector:sel]){
+        ((void(*)(id,SEL,id,id))objc_msgSend)(cls,sel,btn,pill);
+    }
+}
 static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar *bar,GSUNavPillsHost *pillsHost,GSUNavState *state,BOOL usePresentation){
     UIView *btn=entry.button;
     if(!btn || !btn.window || ![btn isDescendantOfView:bar]){
+        if(entry.pill){[entry.pill removeFromSuperview];entry.pill=nil;}
+        return NO;
+    }
+    // Requirement 11: UISegmentedControl is owned exclusively by standalone LGSegmentedControl.
+    if(gsNavFindSegmentedGS(btn,8)!=nil){
         if(entry.pill){[entry.pill removeFromSuperview];entry.pill=nil;}
         return NO;
     }
@@ -885,85 +915,48 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
     BOOL hasLabel=NO,hasNativeBg=NO;
     CGFloat maxContentAlpha=0.0,maxLabelAlpha=0.0,maxImageAlpha=0.0;
     CGFloat effAlpha=btnChainAlpha;
-    UISegmentedControl *segCtrl=gsNavFindSegmentedGS(btn,8);
-    if(segCtrl){
-        UIView *lgSeg=[segCtrl viewWithTag:7391499];
-        if(lgSeg && !lgSeg.hidden && lgSeg.alpha>0.01){
-            if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
-            return anyAnim;
-        }
-        effAlpha=MIN(btnChainAlpha,gsNavChainOpacityGS(segCtrl,bar,usePresentation));
-        if(effAlpha<0.25){
-            gsNavClearSegmentedBgGS(segCtrl,CGSizeZero);
-            if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
-            return anyAnim;
-        }
-        CGRect segUnion=segCtrl.bounds;
-        for(UIView *sub in segCtrl.subviews){
-            if(gsClassNameEqualsGS(object_getClass(sub),"UISegment") && navRectGS(sub.frame) && !sub.hidden && sub.alpha>0.01){
-                segUnion=CGRectUnion(segUnion,sub.frame);
+    BOOL isTitleCtrl=[btn isKindOfClass:gsClsNavTitleControlGS()] || [btn isKindOfClass:gsClsNavTitleViewGS()];
+    BOOL isMergedRightGroup=[btn isKindOfClass:gsClsButtonBarStackGS()];
+
+    gsNavContentInHostGS(btn,bar,pillsHost,6,usePresentation,&boxInHost,&labelBox,&imageBox,&hasLabel,&hasNativeBg,&maxContentAlpha,&maxLabelAlpha,&maxImageAlpha,&anyAnim);
+    if(isMergedRightGroup){
+        gsNavUnifySmallButtonFontGS(btn,6);
+        suppressNavVevGS(btn,bar,state,6);
+        // Hide native small gray pill backgrounds inside merged right button group (e.g. Photos "选择" + "•••")
+        for(UIView *sub in btn.subviews){
+            for(UIView *c in sub.subviews){
+                if([c isKindOfClass:gsClsSystemBgGS()] && c.alpha>0.01){
+                    [UIView performWithoutAnimation:^{c.alpha=0.0;}];
+                }
             }
         }
-        if(navRectGS(segUnion) && segUnion.size.width>=40 && segUnion.size.height>=20){
-            CGRect r=gsNavConvertRectGS(segCtrl,segUnion,pillsHost,usePresentation);
-            CGFloat targetW=ceil(r.size.width+16.0);
-            CGFloat targetH=MAX(40.0,ceil(r.size.height+8.0));
-            CGFloat cx=CGRectGetMidX(r),cy=CGRectGetMidY(r);
-            CGFloat x=round(cx-targetW*0.5),y=round(cy-targetH*0.5);
-            if(navRectGS(pillsHost.bounds)){
-                CGFloat minX=CGRectGetMinX(pillsHost.bounds)+6.0;
-                CGFloat maxX=CGRectGetMaxX(pillsHost.bounds)-6.0;
-                if(targetW>(maxX-minX))targetW=maxX-minX;
-                if(x<minX)x=minX;
-                if(x+targetW>maxX)x=maxX-targetW;
-            }
-            frameInHost=CGRectMake(x,y,targetW,targetH);
-            gsNavClearSegmentedBgGS(segCtrl,CGSizeMake(targetW,targetH));
-        }else{
-            gsNavClearSegmentedBgGS(segCtrl,CGSizeZero);
+    }else if(!isTitleCtrl){
+        gsNavUnifySmallButtonFontGS(btn,5);
+    }
+    // Requirement 1: Weld glass 1:1 to button/arrow/title — NEVER kill pill during swipe-back!
+    // Follow live chain alpha linearly (no splitGap cut, no 0.25 floor, no t*t drop-off).
+    effAlpha=MIN(btnChainAlpha,MAX(maxContentAlpha,0.0));
+    if(!usePresentation && [btn isKindOfClass:gsClsNavTitleControlGS()]){
+        SEL caSel=NSSelectorFromString(@"contentAlpha");
+        if([btn respondsToSelector:caSel]){
+            CGFloat ca=((double(*)(id,SEL))objc_msgSend)(btn,caSel);
+            if(ca<effAlpha)effAlpha=ca;
         }
-    }else{
-        gsNavContentInHostGS(btn,bar,pillsHost,6,usePresentation,&boxInHost,&labelBox,&imageBox,&hasLabel,&hasNativeBg,&maxContentAlpha,&maxLabelAlpha,&maxImageAlpha,&anyAnim);
-        effAlpha=MIN(btnChainAlpha,maxContentAlpha);
-        if(!usePresentation && [btn isKindOfClass:gsClsNavTitleControlGS()]){
-            SEL caSel=NSSelectorFromString(@"contentAlpha");
-            if([btn respondsToSelector:caSel]){
-                CGFloat ca=((double(*)(id,SEL))objc_msgSend)(btn,caSel);
-                if(ca<effAlpha)effAlpha=ca;
-            }
+    }
+    if(effAlpha<0.02){
+        if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
+        return anyAnim;
+    }
+    if(hasNativeBg && !isMergedRightGroup){
+        suppressNavVevGS(btn,bar,state,6);
+        UIView *sysBg=nil;
+        for(UIView *c in btn.subviews){
+            if([c isKindOfClass:gsClsSystemBgGS()]){sysBg=c;break;}
         }
-        // During interactive swipe-back, UIKit pins '<' on the left while sliding the back title right.
-        // Never stretch a hollow ghost capsule across top-left when chevron & title split apart.
-        if(!CGRectIsEmpty(labelBox) && !CGRectIsEmpty(imageBox)){
-            CGFloat splitGap=MAX(CGRectGetMinX(labelBox)-CGRectGetMaxX(imageBox),
-                                 CGRectGetMinX(imageBox)-CGRectGetMaxX(labelBox));
-            if(splitGap>12.0){
-                CGFloat fade=MAX(0.0,MIN(1.0,1.0-(splitGap-12.0)/8.0));
-                effAlpha*=fade;
-            }
-            if(usePresentation && (maxImageAlpha<0.85 || maxLabelAlpha<0.85)){
-                effAlpha=MIN(effAlpha,MIN(maxImageAlpha,maxLabelAlpha));
-            }
-        }
-        // Cut off faint low-alpha transition ghost shadows cleanly while keeping settled pills at 1.0.
-        if(effAlpha<0.25){
-            if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
-            return anyAnim;
-        }
-        if(effAlpha<0.98){
-            CGFloat t=(effAlpha-0.25)/0.73;
-            effAlpha=t*t;
-        }
-        if(hasNativeBg){
-            suppressNavVevGS(btn,bar,state,6);
-            UIView *sysBg=nil;
-            for(UIView *c in btn.subviews){
-                if([c isKindOfClass:gsClsSystemBgGS()]){sysBg=c;break;}
-            }
-            if(sysBg && navRectGS(sysBg.bounds) && sysBg.bounds.size.width>=16 && sysBg.bounds.size.height>=16){
-                GSPlatterRemove(sysBg);
-                frameInHost=gsNavConvertRectGS(sysBg,sysBg.bounds,pillsHost,usePresentation);
-            }
+        if(sysBg && navRectGS(sysBg.bounds) && sysBg.bounds.size.width>=16 && sysBg.bounds.size.height>=16){
+            GSPlatterRemove(sysBg);
+            // Hide native gray background so our unified 44pt liquid glass capsule shines cleanly
+            if(sysBg.alpha>0.01)[UIView performWithoutAnimation:^{sysBg.alpha=0.0;}];
         }
     }
     if(CGRectIsEmpty(frameInHost)){
@@ -971,7 +964,25 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
             if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
             return anyAnim;
         }
-        frameInHost=gsNavButtonPlatterRectGS(boxInHost,pillsHost.bounds,hasLabel);
+        frameInHost=gsNavButtonPlatterRectGS(boxInHost,pillsHost.bounds,hasLabel || isMergedRightGroup);
+        // Requirement 1b: Guarantee '<' back chevron left tip is ALWAYS fully enclosed with symmetrical left padding!
+        if(!CGRectIsEmpty(imageBox)){
+            CGFloat desiredLeft=floor(CGRectGetMinX(imageBox)-12.0);
+            if(desiredLeft<2.0)desiredLeft=2.0;
+            if(frameInHost.origin.x>desiredLeft){
+                CGFloat delta=frameInHost.origin.x-desiredLeft;
+                frameInHost.origin.x=desiredLeft;
+                frameInHost.size.width+=delta;
+            }
+        }
+        if(!CGRectIsEmpty(labelBox)){
+            CGFloat desiredRight=ceil(CGRectGetMaxX(labelBox)+14.0);
+            CGFloat maxR=navRectGS(pillsHost.bounds)?(CGRectGetMaxX(pillsHost.bounds)-2.0):desiredRight;
+            if(desiredRight>maxR)desiredRight=maxR;
+            if(CGRectGetMaxX(frameInHost)<desiredRight){
+                frameInHost.size.width=desiredRight-frameInHost.origin.x;
+            }
+        }
     }
     if(!navRectGS(frameInHost) || frameInHost.size.width<16 || frameInHost.size.height<16){
         if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
@@ -1018,15 +1029,15 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
             [CATransaction commit];
         }];
     }
+    if(!isTitleCtrl)gsAttachButtonFlexGS(btn,pill);
     return anyAnim;
 }
 static void applyNavButtonGS(UIView *btn,UINavigationBar *bar,GSUNavState *state){
     if(!btn || !bar)return;
+    // Requirement 11: Skip UISegmentedControl (owned by standalone LGSegmentedControl)
+    if(gsNavFindSegmentedGS(btn,8)!=nil)return;
     BOOL isPhotoOverlay=[btn isKindOfClass:gsClsPhotoOverlayBtnGS()];
-    UISegmentedControl *seg=gsNavFindSegmentedGS(btn,8);
-    BOOL isSegmented=(seg!=nil);
-    if(isSegmented)gsNavClearSegmentedBgGS(seg,CGSizeZero);
-    if(!isPhotoOverlay && !isSegmented)gsNavApplyLabelColorGS(btn,6);
+    if(!isPhotoOverlay)gsNavApplyLabelColorGS(btn,6);
     GSUNavPillsHost *pillsHost=ensureNavPillsHostGS(bar,state);
     if(!pillsHost)return;
     GSUNavButtonPlatter *entry=ensureNavButtonEntryGS(btn,state,!isPhotoOverlay,YES);
@@ -1057,13 +1068,31 @@ static BOOL gsNavHasTrackedButtonGS(UIView *btn,GSUNavState *state){
     }
     return NO;
 }
+static BOOL gsNavIsMergeableRightStackGS(UIView *view,UINavigationBar *bar){
+    if(!view || !bar || ![view isKindOfClass:gsClsButtonBarStackGS()])return NO;
+    CGRect inBar=[view convertRect:view.bounds toView:bar];
+    if(!navRectGS(inBar) || CGRectGetMidX(inBar)<bar.bounds.size.width*0.52)return NO;
+    NSInteger visCount=0;
+    for(UIView *sub in view.subviews){
+        if(!sub.hidden && sub.alpha>0.05 && navRectGS(sub.bounds) && sub.bounds.size.width>=16.0 && gsNavHasVisibleTextOrImageGS(sub,5)){
+            visCount++;
+        }
+    }
+    return visCount>=2;
+}
 static void scanNavButtonsGS(UIView *view,UINavigationBar *bar,GSUNavState *state,NSInteger depth,BOOL discoverOnly){
     if(!view || depth<=0 || view.hidden || gsIsPlatterViewGS(view) || [view isKindOfClass:GSUNavPillsHost.class])return;
-    if([view isKindOfClass:gsClsUIBarBackgroundGS()] || [view isKindOfClass:UISearchBar.class])return;
+    if([view isKindOfClass:gsClsUIBarBackgroundGS()] || [view isKindOfClass:UISearchBar.class] ||
+       [view isKindOfClass:UISegmentedControl.class])return;
+    // Requirement 2: Merge right-side adjacent button group (e.g. Photos "选择" + "•••") into ONE unified liquid glass pill
+    if(gsNavIsMergeableRightStackGS(view,bar)){
+        if(discoverOnly && gsNavHasTrackedButtonGS(view,state))return;
+        applyNavButtonGS(view,bar,state);
+        return;
+    }
     Class photoCls=gsClsPhotoOverlayBtnGS();
     BOOL matched=NO;
-    if([view isKindOfClass:UISegmentedControl.class] ||
-       [view isKindOfClass:gsClsButtonBarButtonGS()] ||
+    if([view isKindOfClass:gsClsButtonBarButtonGS()] ||
        (photoCls && [view isKindOfClass:photoCls]) ||
        [view isKindOfClass:gsClsNavTitleControlGS()] ||
        [view isKindOfClass:gsClsNavTitleViewGS()]){
@@ -1264,22 +1293,28 @@ static void renderNavGS(UINavigationBar *bar,UIView *trigger){
     // GlassPlatter inherits native alpha/hidden/frame 100% automatically.
     if(trigger && [trigger isKindOfClass:gsClsUIBarBackgroundGS()]){
         applyBarBgVevsGS(trigger,bar,state,5);
+        Class pbCls=NSClassFromString(@"LGProgressiveBlurView");
+        SEL syncSel=NSSelectorFromString(@"syncOnBarBackground:");
+        if(pbCls && [pbCls respondsToSelector:syncSel]){
+            ((void(*)(id,SEL,id))objc_msgSend)(pbCls,syncSel,trigger);
+        }
         ensureNavPillsHostGS(bar,state);
         return;
     }
     if(trigger){
+        if([trigger isKindOfClass:UISegmentedControl.class])return;
+        UIView *parentStack=ancestorGS(trigger,gsClsButtonBarStackGS());
+        if(parentStack && gsNavIsMergeableRightStackGS(parentStack,bar)){
+            applyNavButtonGS(parentStack,bar,state);
+            pruneStaleNavPillsGS(bar,state);
+            return;
+        }
         Class photoCls=gsClsPhotoOverlayBtnGS();
         if([trigger isKindOfClass:gsClsButtonBarButtonGS()] ||
            (photoCls && [trigger isKindOfClass:photoCls]) ||
            [trigger isKindOfClass:gsClsNavTitleControlGS()] ||
            [trigger isKindOfClass:gsClsNavTitleViewGS()]){
             applyNavButtonGS(trigger,bar,state);
-            pruneStaleNavPillsGS(bar,state);
-            return;
-        }
-        if([trigger isKindOfClass:UISegmentedControl.class]){
-            UIView *titleHost=ancestorGS(trigger,gsClsNavTitleControlGS()) ?: ancestorGS(trigger,gsClsNavTitleViewGS()) ?: trigger;
-            applyNavButtonGS(titleHost,bar,state);
             pruneStaleNavPillsGS(bar,state);
             return;
         }
@@ -1295,6 +1330,11 @@ static void renderNavGS(UINavigationBar *bar,UIView *trigger){
     for(UIView *branch in bar.subviews){
         if([branch isKindOfClass:gsClsUIBarBackgroundGS()]){
             applyBarBgVevsGS(branch,bar,state,5);
+            Class pbCls=NSClassFromString(@"LGProgressiveBlurView");
+            SEL syncSel=NSSelectorFromString(@"syncOnBarBackground:");
+            if(pbCls && [pbCls respondsToSelector:syncSel]){
+                ((void(*)(id,SEL,id))objc_msgSend)(pbCls,syncSel,branch);
+            }
         }else if([branch isKindOfClass:gsClsNavBarContentGS()]){
             scanNavButtonsGS(branch,bar,state,6,NO);
         }
@@ -1473,6 +1513,7 @@ static void updateToolbarButtonPillGS(GSUNavButtonPlatter *entry,UIToolbar *tb,G
             [CATransaction commit];
         }];
     }
+    gsAttachButtonFlexGS(btn,pill);
 }
 static void scanToolbarButtonsGS(UIView *view,UIToolbar *tb,GSUNavPillsHost *pillsHost,GSUNavState *state,NSInteger depth){
     if(!view || depth<=0 || view.hidden || gsIsPlatterViewGS(view) || [view isKindOfClass:GSUNavPillsHost.class])return;
@@ -1534,6 +1575,77 @@ static void pruneStaleToolbarPillsGS(UIToolbar *tb,GSUNavState *state){
     }];
     if(dead.count)[state.buttons removeObjectsAtIndexes:dead];
 }
+static BOOL gsToolbarButtonHasVisibleTextGS(UIView *v,NSInteger depth){
+    if(!v || depth<=0 || v.hidden || v.alpha<0.02 || gsIsPlatterViewGS(v))return NO;
+    if([v isKindOfClass:UILabel.class]){
+        UILabel *l=(UILabel *)v;
+        if(l.text.length || l.attributedText.length)return YES;
+    }
+    for(UIView *c in v.subviews){
+        if(gsToolbarButtonHasVisibleTextGS(c,depth-1))return YES;
+    }
+    return NO;
+}
+static void gsMergePureIconToolbarMiddleGS(UIToolbar *tb,GSUNavPillsHost *pillsHost,GSUNavState *state){
+    static const NSInteger kMergedMidTag=7392819;
+    UIView *existingMid=[pillsHost viewWithTag:kMergedMidTag];
+    NSMutableArray<GSUNavButtonPlatter *> *visible=[NSMutableArray array];
+    BOOL anyHasText=NO;
+    for(GSUNavButtonPlatter *b in state.buttons){
+        if(!b.inBarHost || !b.button || !b.pill)continue;
+        if(b.button.hidden || b.button.alpha<0.02 || !navRectGS(b.pill.frame))continue;
+        if(gsToolbarButtonHasVisibleTextGS(b.button,5))anyHasText=YES;
+        [visible addObject:b];
+    }
+    // Requirement 3:
+    // - ONLY merge middle icons when toolbar has 4 or 5 PURE-ICON items (e.g. Photos [Share, Heart, Info, Trash]).
+    // - NEVER merge when ANY item has text (e.g. Photos multi-select [Share, "已选择 3 项", Trash, More]).
+    if(anyHasText || visible.count<4 || visible.count>5){
+        if(existingMid)[existingMid removeFromSuperview];
+        return;
+    }
+    [visible sortUsingComparator:^NSComparisonResult(GSUNavButtonPlatter *a,GSUNavButtonPlatter *b){
+        CGFloat ax=CGRectGetMidX(a.pill.frame),bx=CGRectGetMidX(b.pill.frame);
+        if(ax<bx)return NSOrderedAscending;
+        if(ax>bx)return NSOrderedDescending;
+        return NSOrderedSame;
+    }];
+    CGRect midUnion=CGRectZero;
+    for(NSUInteger i=1;i+1<visible.count;i++){
+        GSUNavButtonPlatter *entry=visible[i];
+        midUnion=CGRectIsEmpty(midUnion)?entry.pill.frame:CGRectUnion(midUnion,entry.pill.frame);
+        if(entry.pill.alpha>0.0){
+            [UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
+        }
+    }
+    if(CGRectIsEmpty(midUnion)){
+        if(existingMid)[existingMid removeFromSuperview];
+        return;
+    }
+    CGFloat h=MAX(44.0,midUnion.size.height);
+    CGRect mergedFrame=CGRectMake(round(midUnion.origin.x-4.0),
+                                  round(CGRectGetMidY(midUnion)-h*0.5),
+                                  round(midUnion.size.width+8.0),
+                                  h);
+    UIView *midPill=existingMid;
+    BOOL created=NO;
+    if(!midPill){
+        midPill=(__bridge_transfer UIView *)I27GSCreateNavBarPlatter();
+        midPill.tag=kMergedMidTag;
+        midPill.userInteractionEnabled=NO;
+        [pillsHost addSubview:midPill];
+        created=YES;
+    }
+    CGFloat rad=h*0.5;
+    [UIView performWithoutAnimation:^{
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        if(!CGRectEqualToRect(midPill.frame,mergedFrame))midPill.frame=mergedFrame;
+        if(midPill.alpha<0.99)midPill.alpha=1.0;
+        if(created)I27GSConfigurePlatter((__bridge void *)midPill,rad,24.0,85.0,68.0,55.0);
+        [CATransaction commit];
+    }];
+}
 static void toolbarGS(UIView *view){
     if(!view)return;
     UIToolbar *tb=(UIToolbar *)ancestorGS(view,UIToolbar.class);
@@ -1560,6 +1672,7 @@ static void toolbarGS(UIView *view){
         }
     }
     pruneStaleToolbarPillsGS(tb,state);
+    gsMergePureIconToolbarMiddleGS(tb,pillsHost,state);
     BOOL tbGeomChanged=!CGRectEqualToRect(state.lastToolbarBounds,tb.bounds) || state.lastToolbarBtnCount!=state.buttons.count;
     state.lastToolbarBounds=tb.bounds;
     state.lastToolbarBtnCount=state.buttons.count;
@@ -1581,6 +1694,7 @@ static void toolbarGS(UIView *view){
                 }
             }
             pruneStaleToolbarPillsGS(t,st);
+            gsMergePureIconToolbarMiddleGS(t,ph,st);
         });
     }
 }

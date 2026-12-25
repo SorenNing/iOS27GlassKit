@@ -190,7 +190,7 @@ def main():
                                   text=True, capture_output=True, check=True)
         plan = json.loads(resource.stdout)
         assert plan['info_plist']['CFBundleIdentifier'] == 'com.ning.ios2627anims.tabbarresources'
-        assert plan['info_plist']['CFBundleVersion'] == '1.0.25'
+        assert plan['info_plist']['CFBundleVersion'] == '1.0.26'
         assert not plan['compilation_executed']
         report['resource_plan'] = {'status': 'passed', **plan}
         objc_paths = sorted((ROOT / 'Generated').glob('I27TB_*.m'))

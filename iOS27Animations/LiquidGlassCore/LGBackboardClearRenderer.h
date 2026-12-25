@@ -28,6 +28,10 @@ typedef struct LGBackboardRenderRequest {
     bool coversFullDestination;
     bool isDark;
     bool isRegular; // false = exact upstream `clear(side, pixelRatio)`, true = exact upstream `regular(side, dark, pixelRatio)`
+    uint8_t materialKind;   // 0 = legacy isRegular/clear, 1 = regular, 2 = clear, 3 = lens, 4 = knob, 5 = thumb
+    bool hasMergedSearch;   // true = dual-capsule metaball (left main pill + right circular search button)
+    float mergeGapPt;       // gap between left main pill and right search orb in points
+    float mergeMeltPt;      // metaball smoothing radius in points (upstream GlassGroup default ~12pt)
 } LGBackboardRenderRequest;
 
 NS_ASSUME_NONNULL_BEGIN

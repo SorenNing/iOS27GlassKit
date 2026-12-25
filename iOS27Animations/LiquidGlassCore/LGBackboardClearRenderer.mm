@@ -253,8 +253,10 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
     }
 
     const float hlSpread = Lerp((80.0f * (float)M_PI) / 180.0f, (float)M_PI * 0.5f, Clamp01((side - 96.0f) / 96.0f));
+    // Resolve materialKind: 0 = legacy (isRegular ? regular : clear), 1=regular, 2=clear, 3=lens, 4=knob, 5=thumb
+    const uint8_t matKind = (req->materialKind == 0U) ? (req->isRegular ? 1U : 2U) : req->materialKind;
 
-    if (req->isRegular) {
+    if (matKind == 1U) {
         // 1:1 exact `regular(side, dark, pixelRatio)` from recipe.ts
         const float large = Clamp01((side - 64.0f) / 96.0f);
         r[LG_INNER_AMOUNT] = -fminf(side * 0.5f, 60.0f);
@@ -307,7 +309,7 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
         r[LG_HIGHLIGHT_SPREAD] = hlSpread;
         r[LG_GLOW_GAIN] = dark ? 4.0f : 1.67f;
         r[LG_SHARP] = 0.0f;
-    } else {
+    } else if (matKind == 2U) {
         // 1:1 exact `clear(side, pixelRatio)` from recipe.ts
         r[LG_INNER_AMOUNT] = -fminf(0.65f * side, 60.0f);
         r[LG_INNER_HEIGHT] = fminf(0.36f * side, 20.0f);
@@ -334,6 +336,40 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
         r[LG_HIGHLIGHT_SATURATION] = 1.3333f;
         r[LG_HIGHLIGHT_GAIN] = 1.2667f;
         r[LG_HIGHLIGHT_LIFT] = 0.2f;
+    } else {
+        // 1:1 exact `makeLifted` from recipe.ts (`lens`=3, `knob`=4, `thumb`=5)
+        const bool isKnob = (matKind != 3U);
+        const float rimBias = r[LG_RIM_BIAS];
+        r[LG_INNER_AMOUNT] = -fminf((isKnob ? 0.3f : 0.15f) * side, 60.0f);
+        r[LG_INNER_HEIGHT] = fminf((isKnob ? 0.18f : 0.1f) * side, 20.0f);
+        r[LG_FACE_BLACK] = isKnob ? 0.1f : 0.0f;
+        r[LG_BLEED_DARKENS] = dark ? 0.0f : 1.0f;
+
+        r[LG_RING_WIDTH] = 4.0f;
+        r[LG_RING_BLUR] = 3.0f;
+        r[LG_RING_OFFSET] = 8.0f;
+        r[LG_RING_OPACITY] = isKnob ? (dark ? 0.4f : 0.15f) : 0.1f;
+        r[LG_RING_MASK] = 0.0f;
+
+        r[LG_SHADOW_OPACITY] = (inset >= 4.0f) ? (isKnob ? 0.0018f : 0.001f) : 0.0f;
+        r[LG_SHADOW_RADIUS] = 8.0f;
+        r[LG_SHADOW_OFFSET] = 7.0f;
+
+        r[LG_RIM_AMOUNT] = 0.5f;
+        r[LG_RIM_HEIGHT] = 1.0f;
+        r[LG_RIM_SPREAD] = (2.0f * (float)M_PI) / 3.0f;
+        r[LG_RIM_OFFSET] = -2.0f / fmaxf(scale, 1.0f);
+        r[LG_RIM_BIAS] = rimBias;
+
+        r[LG_HIGHLIGHT] = 1.0f;
+        r[LG_HIGHLIGHT_SPREAD] = hlSpread;
+
+        r[LG_FRINGE] = isKnob ? 0.0f : (side / 19.0f);
+        r[LG_FRINGE_ANGLE] = -(float)M_PI / 12.0f;
+        r[LG_FRINGE_BAND] = 14.0f;
+
+        r[LG_WARP_AMOUNT] = (matKind == 5U) ? 0.0f : 9.0f;
+        r[LG_WARP_HEIGHT] = 36.0f;
     }
 
     // Exact `toneMatrix(white, black, saturation, veil)`
@@ -377,8 +413,23 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
     const float maxRad = fminf(hw, hh);
     const float rad = (req->cornerRadiusPt < 0.0f) ? maxRad : fminf(fmaxf(req->cornerRadiusPt, 0.0f), maxRad);
 
-    u->shapes[0] = simd_make_float4(cx, cy, hw, hh);
-    u->radii[0] = simd_make_float4(rad, rad, rad, rad);
+    if (req->hasMergedSearch && shapeW > shapeH * 1.4f) {
+        const float orbD = shapeH;
+        const float orbR = orbD * 0.5f;
+        const float mainW = fmaxf(shapeH, shapeW - orbD - req->mergeGapPt);
+        const float mainHW = mainW * 0.5f;
+        const float leftEdge = cx - hw;
+        const float rightEdge = cx + hw;
+        u->count = 2;
+        u->melt = (req->mergeMeltPt > 0.1f) ? req->mergeMeltPt : 12.0f;
+        u->shapes[0] = simd_make_float4(leftEdge + mainHW, cy, mainHW, hh);
+        u->radii[0] = simd_make_float4(orbR, orbR, orbR, orbR);
+        u->shapes[1] = simd_make_float4(rightEdge - orbR, cy, orbR, orbR);
+        u->radii[1] = simd_make_float4(orbR, orbR, orbR, orbR);
+    } else {
+        u->shapes[0] = simd_make_float4(cx, cy, hw, hh);
+        u->radii[0] = simd_make_float4(rad, rad, rad, rad);
+    }
 }
 
 } // namespace

@@ -163,13 +163,14 @@ final class LGSlider: UIView {
         }
     }
 
-    // MARK: - Touch Handling (1:1 slider.ts)
+    // MARK: - Touch Handling (1:1 slider.ts — supports direct UIControl tracking replacement)
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isUserInteractionEnabled, let touch = touches.first, !bounds.isEmpty else { return }
-        let x = mirrorX(touch.location(in: self).x)
+    @discardableResult
+    func handleTrackingBegan(at point: CGPoint) -> Bool {
+        guard isUserInteractionEnabled, !bounds.isEmpty else { return false }
+        let x = mirrorX(point.x)
         let near = abs(x - centreX(for: atSpring.value)) <= max(reach, thumbWidth * 0.5)
-        if !near && !jumps { return }
+        if !near && !jumps { return false }
 
         isHeld = true
         pullScale = 1.0
@@ -180,14 +181,15 @@ final class LGSlider: UIView {
         if !near {
             onChange?(nearest(goal, step: stepValue))
         }
-        lensSizeSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
-        lensGlassSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
+        lensSizeSpring.to(1.0, LGTiming(response: 0.22, damping: 1.0))
+        lensGlassSpring.to(1.0, LGTiming(response: 0.18, damping: 1.0))
         ensureAnimating()
+        return true
     }
 
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isHeld, let touch = touches.first, bounds.width > 1 else { return }
-        let x = mirrorX(touch.location(in: self).x)
+    func handleTrackingMoved(to point: CGPoint) {
+        guard isHeld, bounds.width > 1 else { return }
+        let x = mirrorX(point.x)
         goal += Float((x - lastX) / bounds.width)
         lastX = x
         atSpring.to(heldValue(goal, step: stepValue), LGTiming(response: 0.4, damping: 1.0))
@@ -195,12 +197,27 @@ final class LGSlider: UIView {
         ensureAnimating()
     }
 
+    func handleTrackingEnded(cancelled: Bool) {
+        finishTouch(cancelled: cancelled)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first else { return }
+        _ = handleTrackingBegan(at: touch.location(in: self))
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first else { return }
+        handleTrackingMoved(to: touch.location(in: self))
+    }
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         finishTouch(cancelled: false)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishTouch(cancelled: true)
+        // Never snap back when an outer gesture cancels mid-drag — commit current position gracefully
+        finishTouch(cancelled: false)
     }
 
     private func finishTouch(cancelled: Bool) {

@@ -30,6 +30,7 @@ final class LGSwitch: UIView {
     private var isHeld: Bool = false
     private var isTap: Bool = false
     private var beforeOn: Bool = false
+    private var tapPulseRemaining: Float = 0.0
     private(set) var isOn: Bool = false
 
     private var displayLink: CADisplayLink?
@@ -106,15 +107,15 @@ final class LGSwitch: UIView {
     }
 
     private var scaleFactor: CGFloat {
-        let h = bounds.height > 1 ? bounds.height : baseHeight
-        return h / baseHeight
+        // Keep exact upstream 63x28pt proportions instead of shrinking to UISwitch's narrow 51x31 box
+        return 1.0
     }
 
     private var isMirrored: Bool {
         effectiveUserInterfaceLayoutDirection == .rightToLeft
     }
 
-    private var isInteracting: Bool { isHeld || lensGlassSpring.value > 0.005 }
+    private var isInteracting: Bool { isHeld || tapPulseRemaining > 0.001 || lensGlassSpring.value > 0.005 }
 
     func setOn(_ on: Bool, animated: Bool) {
         if on == isOn || isInteracting { return }
@@ -144,7 +145,7 @@ final class LGSwitch: UIView {
         let trackW = baseWidth * k
         let trackH = baseHeight * k
         let trackFrame = CGRect(
-            x: (bounds.width - trackW) * 0.5,
+            x: bounds.width - trackW,
             y: (bounds.height - trackH) * 0.5,
             width: trackW,
             height: trackH
@@ -158,25 +159,26 @@ final class LGSwitch: UIView {
         }
     }
 
-    // MARK: - Touch Handling (1:1 switch.ts)
+    // MARK: - Touch Handling (1:1 switch.ts — supports direct UIControl tracking replacement)
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isUserInteractionEnabled, let touch = touches.first else { return }
+    func handleTrackingBegan(at point: CGPoint) {
+        guard isUserInteractionEnabled else { return }
         isHeld = true
         isTap = true
-        fromX = Float(touch.location(in: self).x)
+        tapPulseRemaining = 0.0
+        fromX = Float(point.x)
         give = 1.0
         beforeOn = isOn
         turnedAt = 0
         pull = 0
-        lensSizeSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
-        lensGlassSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
+        lensSizeSpring.to(1.0, LGTiming(response: 0.22, damping: 1.0))
+        lensGlassSpring.to(1.0, LGTiming(response: 0.18, damping: 1.0))
         ensureAnimating()
     }
 
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isHeld, let touch = touches.first else { return }
-        let x = Float(touch.location(in: self).x)
+    func handleTrackingMoved(to point: CGPoint) {
+        guard isHeld else { return }
+        let x = Float(point.x)
         let k = Float(scaleFactor)
         let side: Float = isMirrored ? -1.0 : 1.0
         pull = ((x - fromX) / max(0.1, k)) * side
@@ -188,6 +190,20 @@ final class LGSwitch: UIView {
             turn(!isOn)
         }
         ensureAnimating()
+    }
+
+    func handleTrackingEnded(cancelled: Bool) {
+        finishTouch(cancelled: cancelled)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first else { return }
+        handleTrackingBegan(at: touch.location(in: self))
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first else { return }
+        handleTrackingMoved(to: touch.location(in: self))
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -203,11 +219,20 @@ final class LGSwitch: UIView {
         isHeld = false
         if cancelled {
             turn(beforeOn)
+            tapPulseRemaining = 0.0
+            lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
+            lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
         } else if isTap {
             turn(!isOn)
+            // Keep lifted liquid lens visible during a quick tap so normal tap shows the full water-droplet glide!
+            tapPulseRemaining = 0.22
+            lensSizeSpring.to(1.0, LGTiming(response: 0.18, damping: 1.0))
+            lensGlassSpring.to(1.0, LGTiming(response: 0.16, damping: 1.0))
+        } else {
+            tapPulseRemaining = 0.0
+            lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
+            lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
         }
-        lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
-        lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
         if isOn != beforeOn {
             onValueChanged?(isOn)
         }
@@ -239,6 +264,14 @@ final class LGSwitch: UIView {
     @discardableResult
     private func stepPhysics(_ dt: Float) -> Bool {
         guard !bounds.isEmpty else { return false }
+        if !isHeld && tapPulseRemaining > 0.0 && dt > 0 {
+            tapPulseRemaining -= dt
+            if tapPulseRemaining <= 0.0 {
+                tapPulseRemaining = 0.0
+                lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
+                lensGlassSpring.to(0.0, LGTiming(response: 0.35, damping: 1.0))
+            }
+        }
         let atBase: (Bool) -> Float = { $0 ? self.onX : self.offX }
         let wanted = atBase(isHeld ? beforeOn : isOn) + (isHeld ? pull : 0.0)
         let inside = lgClamp(wanted, offX, onX)
@@ -296,6 +329,6 @@ final class LGSwitch: UIView {
             lensSurface.isHidden = true
         }
 
-        return xMoving || sMoving || lsMoving || lgMoving
+        return xMoving || sMoving || lsMoving || lgMoving || tapPulseRemaining > 0.001
     }
 }

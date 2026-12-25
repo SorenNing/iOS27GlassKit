@@ -141,6 +141,35 @@ final class LGBackboardUIBridge {
         return "com.ning.lgui.\(matChar).\(toneChar).\(sc).\(rIdx)"
     }
 
+    func lensFilterName(material: LGMaterial, isDark: Bool, scale: CGFloat) -> String {
+        let matChar: String
+        switch material {
+        case .knob:  matChar = "k"
+        case .thumb: matChar = "t"
+        default:     matChar = "n"
+        }
+        let toneChar = isDark ? "d" : "l"
+        let sc = (scale >= 2.5) ? 3 : 2
+        return "com.ning.lgui.\(matChar).\(toneChar).\(sc).0"
+    }
+
+    func mergedSearchFilterName(isRegular: Bool, isDark: Bool, scale: CGFloat, gapPt: CGFloat) -> String {
+        let matChar = isRegular ? "r" : "c"
+        let toneChar = isDark ? "d" : "l"
+        let sc = (scale >= 2.5) ? 3 : 2
+        let rawIdx = Int(((gapPt + 6.0) * 0.5).rounded())
+        let gIdx = max(0, min(15, rawIdx))
+        return "com.ning.lgui.m.\(matChar).\(toneChar).\(sc).\(gIdx)"
+    }
+
+    /// Exact upstream recipe.ts outset(recipe) = ceil(shadowRadius * 1.7 + shadowOffset)
+    static func outsetFor(side: CGFloat, isRegular: Bool) -> CGFloat {
+        guard isRegular else { return 15.0 }
+        let t = max(0.0, min(1.0, (side - 64.0) / 96.0))
+        let shadowRadius = 4.0 + 20.0 * t
+        return max(15.0, ceil(shadowRadius * 1.7 + 8.0))
+    }
+
     func makeFilter(typeName: String) -> AnyObject? {
         guard let cls = Self.filterClass as? NSObject.Type,
               cls.responds(to: Self.filterWithTypeSel),
@@ -447,7 +476,7 @@ final class LGGlassSurface: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !bounds.isEmpty else { return }
-        if !isLens && LGBackboardUIBridge.shared.isAvailable {
+        if LGBackboardUIBridge.shared.isAvailable {
             renderNativeBackboard()
             return
         }
@@ -540,15 +569,25 @@ final class LGGlassSurface: UIView {
         }
         let isRegular = (LUI27Config.shared.materialMode(for: featureModule) == 0)
 
-        var targetShapes: [(frame: CGRect, radius: CGFloat, isCapsule: Bool)] = []
-        if !mergeShapes.isEmpty {
+        // Single-layer dual-capsule metaball merge (TabBar + standalone Search orb)
+        let isMergedSearchPair = (!isLens && mergeShapes.count == 2 && mergeSmoothing > 0.5)
+        var targetShapes: [(frame: CGRect, radius: CGFloat, isCapsule: Bool, mergeGap: CGFloat?)] = []
+        if isMergedSearchPair {
+            let s0 = mergeShapes[0].frame
+            let s1 = mergeShapes[1].frame
+            if s0.width >= 2, s0.height >= 2, s1.width >= 2, s1.height >= 2 {
+                let unionRect = s0.union(s1)
+                let gap = s1.minX - s0.maxX
+                targetShapes.append((unionRect, unionRect.height * 0.5, true, gap))
+            }
+        } else if !mergeShapes.isEmpty {
             targetShapes.reserveCapacity(mergeShapes.count)
             for sh in mergeShapes {
                 guard sh.frame.width >= 2, sh.frame.height >= 2 else { continue }
                 let halfShort = min(sh.frame.width, sh.frame.height) * 0.5
                 let isCap = (sh.cornerRadius < 0) || (sh.cornerRadius >= halfShort - 0.5)
                 let rad = isCap ? halfShort : min(max(0, sh.cornerRadius), halfShort)
-                targetShapes.append((sh.frame, rad, isCap))
+                targetShapes.append((sh.frame, rad, isCap, nil))
             }
         }
         if targetShapes.isEmpty {
@@ -565,7 +604,7 @@ final class LGGlassSurface: UIView {
             let halfShort = min(w, h) * 0.5
             let isCap = (cornerRadiusValue < 0) || (cornerRadiusValue >= halfShort - 0.5)
             let rad = isCap ? halfShort : min(max(0, cornerRadiusValue), halfShort)
-            targetShapes.append((rect, rad, isCap))
+            targetShapes.append((rect, rad, isCap, nil))
         }
 
         guard ensureNativeUnitCount(targetShapes.count) else { return }
@@ -575,30 +614,44 @@ final class LGGlassSurface: UIView {
         }
 
         let bb = LGBackboardUIBridge.shared
+        let targetOpacity: Float = isLens ? lgClamp(lensLift) : 1.0
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for i in 0..<targetShapes.count {
             let shape = targetShapes[i]
-            let fName = bb.filterName(
-                isRegular: isRegular,
-                isDark: isDark,
-                scale: scale,
-                radiusPt: shape.radius,
-                isCapsule: shape.isCapsule
-            )
+            let fName: String
+            let pad: CGFloat
+            if isLens {
+                fName = bb.lensFilterName(material: liftedMaterial, isDark: isDark, scale: scale)
+                pad = Self.nativeBackboardPadPt
+            } else if let gap = shape.mergeGap {
+                fName = bb.mergedSearchFilterName(isRegular: isRegular, isDark: isDark, scale: scale, gapPt: gap)
+                pad = Self.nativeBackboardPadPt
+            } else {
+                fName = bb.filterName(
+                    isRegular: isRegular,
+                    isDark: isDark,
+                    scale: scale,
+                    radiusPt: shape.radius,
+                    isCapsule: shape.isCapsule
+                )
+                pad = LGBackboardUIBridge.outsetFor(side: min(shape.frame.width, shape.frame.height), isRegular: isRegular)
+            }
             let unit = nativeUnits[i]
             let frameChanged = (unit.lastFrame != shape.frame)
             let radChanged = abs(unit.lastRadius - shape.radius) > 0.1
-            let matChanged = (unit.lastRegular != isRegular) || (unit.lastDark != isDark)
+            let matChanged = (unit.lastRegular != isRegular) || (unit.lastDark != isDark) || (unit.lastFilterName != fName)
 
             if frameChanged || radChanged || matChanged {
-                let pad = Self.nativeBackboardPadPt
                 unit.backdropLayer.frame = shape.frame.insetBy(dx: -pad, dy: -pad)
                 unit.backdropLayer.cornerRadius = shape.radius + pad
                 nativeUnits[i].lastFrame = shape.frame
                 nativeUnits[i].lastRadius = shape.radius
                 nativeUnits[i].lastRegular = isRegular
                 nativeUnits[i].lastDark = isDark
+            }
+            if abs(unit.backdropLayer.opacity - targetOpacity) > 0.005 {
+                unit.backdropLayer.opacity = targetOpacity
             }
 
             if unit.lastFilterName != fName {
@@ -679,8 +732,8 @@ final class LGGlassSurface: UIView {
     func renderFrame(forceCapture: Bool = false, inScrollFlow: Bool = false) {
         guard let win = window, isEffectivelyVisible else { return }
 
-        // Primary path: Zero-Copy Native Backboardd 120Hz Glass for ALL non-lens surfaces!
-        if !isLens && LGBackboardUIBridge.shared.isAvailable {
+        // Primary path: Zero-Copy Native Backboardd 120Hz Glass for ALL surfaces INCLUDING chained lenses!
+        if LGBackboardUIBridge.shared.isAvailable {
             renderNativeBackboard()
             return
         }
@@ -727,12 +780,32 @@ final class LGGlassSurface: UIView {
         var activeBackdropVersion: UInt64 = localBackdropVersion
 
         if isLens {
-            // Active finger-drag magnifying lens:
-            // Uses lightweight 1x1 neutral glass base (ZERO window drawHierarchy!) + live tinted icon content capture (<0.15ms!)
-            cachedBackdrop = isDark ? ctx.darkThemeTransitionTexture : ctx.lightThemeTransitionTexture
-            lastCapturedWinRect = winRect
-            detectedDarkness = isDark ? 0.90 : 0.10
-            activeBackdropVersion = isDark ? 1001 : 1002
+            // Safe-Mode Metal fallback only (primary path uses native backboardd zero-copy chained CABackdropLayer).
+            // Capture real backdrop behind lens instead of solid 1x1 white/black fake texture!
+            var excluded: [UIView] = [self]
+            excluded.append(contentsOf: extraExcludedViews)
+            var sampledDarkness: Float = detectedDarkness
+            var pixelsChanged: Bool = false
+            if let captured = backdropCapturer.captureWindowBackdrop(
+                window: win,
+                regionInWindow: winRect,
+                scale: 0.5,
+                excluding: excluded,
+                device: ctx.device,
+                darkHint: isDark,
+                captureLowerWindows: false,
+                outDarkness: &sampledDarkness,
+                outChanged: &pixelsChanged
+            ) {
+                cachedBackdrop = captured
+                lastCapturedWinRect = winRect
+                detectedDarkness = sampledDarkness
+                lastCaptureTime = now
+                if pixelsChanged || localBackdropVersion == 0 {
+                    localBackdropVersion = backdropCapturer.lastUploadVersion
+                }
+            }
+            activeBackdropVersion = localBackdropVersion
             if let srcView = contentSourceView {
                 let srcRect = convert(layerFrame, to: srcView)
                 cachedContent = contentCapturer.captureViewContent(

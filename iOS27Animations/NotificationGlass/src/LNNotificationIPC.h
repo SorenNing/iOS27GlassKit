@@ -30,7 +30,40 @@
 #define LN_UI_READY_STATE            "com.ning.lgui.backboard.ready"
 #define LN_UI_GROUP_NAMESPACE        @"com.ning.lgui.glass"
 #define LN_UI_RADIUS_COUNT           17U
+#define LN_UI_MERGE_GAP_COUNT        16U
 #define LN_UI_GLASS_PAD_PT           15.0f
+
+// UI glass material kinds packed into 16-bit route slotId
+#define LN_UI_MAT_REGULAR            0U
+#define LN_UI_MAT_CLEAR              1U
+#define LN_UI_MAT_LENS               2U
+#define LN_UI_MAT_KNOB               3U
+#define LN_UI_MAT_THUMB              4U
+
+static inline float LNUIGlassOutsetForSide(float side, bool isRegular) {
+    if (!isRegular) return LN_UI_GLASS_PAD_PT;
+    float t = (side - 64.0f) / 96.0f;
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    float shadowRadius = 4.0f + 20.0f * t;
+    float out = ceilf(shadowRadius * 1.7f + 8.0f);
+    return out < LN_UI_GLASS_PAD_PT ? LN_UI_GLASS_PAD_PT : out;
+}
+
+// Inverse of totalShort = side + 2 * LNUIGlassOutsetForSide(side, isRegular)
+static inline float LNUIGlassSolveInsetFromTotal(float totalShortPt, bool isRegular) {
+    if (!isRegular) return LN_UI_GLASS_PAD_PT;
+    if (totalShortPt <= 94.0f) return LN_UI_GLASS_PAD_PT; // side <= 64 -> outset = 15
+    if (totalShortPt >= 258.0f) return 49.0f;             // side >= 160 -> outset = 49
+    float lo = 64.0f, hi = 160.0f;
+    for (int i = 0; i < 12; ++i) {
+        float mid = 0.5f * (lo + hi);
+        float tot = mid + 2.0f * LNUIGlassOutsetForSide(mid, true);
+        if (tot < totalShortPt) lo = mid;
+        else hi = mid;
+    }
+    return LNUIGlassOutsetForSide(0.5f * (lo + hi), true);
+}
 
 static inline float LNUIGlassRadiusForIndex(uint32_t idx) {
     static const float kRadii[LN_UI_RADIUS_COUNT] = {
@@ -55,14 +88,42 @@ static inline float LNUIGlassRadiusForIndex(uint32_t idx) {
     return idx < LN_UI_RADIUS_COUNT ? kRadii[idx] : -1.0f;
 }
 
-static inline uint32_t LNUIGlassPackSlot(bool isRegular, bool is3x, uint32_t radiusIdx) {
-    return (isRegular ? 1U : 0U)
+static inline float LNUIGlassMergeGapForIndex(uint32_t idx) {
+    if (idx >= LN_UI_MERGE_GAP_COUNT) idx = LN_UI_MERGE_GAP_COUNT - 1U;
+    return -6.0f + (float)idx * 2.0f; // -6pt .. +24pt in 2pt steps
+}
+
+// Bit layout of 16-bit slotId:
+// bit 0: isRegular (compat for regular/clear)
+// bit 1: is3x
+// bits 2..7: paramIdx (radiusIdx 0..16 or mergeGapIdx 0..15)
+// bits 8..10: matKind (0=regular, 1=clear, 2=lens, 3=knob, 4=thumb)
+// bit 11: isMergedSearch (dual-capsule metaball)
+static inline uint32_t LNUIGlassPackSlotEx(uint32_t matKind, bool is3x, uint32_t paramIdx, bool isMergedSearch) {
+    bool isReg = (matKind == LN_UI_MAT_REGULAR);
+    return (isReg ? 1U : 0U)
          | ((is3x ? 1U : 0U) << 1)
-         | ((radiusIdx & 0x3FU) << 2);
+         | ((paramIdx & 0x3FU) << 2)
+         | ((matKind & 0x7U) << 8)
+         | ((isMergedSearch ? 1U : 0U) << 11);
+}
+
+static inline uint32_t LNUIGlassPackSlot(bool isRegular, bool is3x, uint32_t radiusIdx) {
+    return LNUIGlassPackSlotEx(isRegular ? LN_UI_MAT_REGULAR : LN_UI_MAT_CLEAR, is3x, radiusIdx, false);
 }
 
 static inline bool LNUIGlassSlotIsRegular(uint32_t packed) {
     return (packed & 1U) != 0U;
+}
+
+static inline uint32_t LNUIGlassSlotMatKind(uint32_t packed) {
+    uint32_t mk = (packed >> 8) & 0x7U;
+    if (mk == 0U && !(packed & 1U)) return LN_UI_MAT_CLEAR;
+    return mk;
+}
+
+static inline bool LNUIGlassSlotIsMergedSearch(uint32_t packed) {
+    return ((packed >> 11) & 1U) != 0U;
 }
 
 static inline float LNUIGlassSlotScale(uint32_t packed) {
@@ -70,7 +131,12 @@ static inline float LNUIGlassSlotScale(uint32_t packed) {
 }
 
 static inline float LNUIGlassSlotRadius(uint32_t packed) {
+    if (LNUIGlassSlotIsMergedSearch(packed)) return -1.0f;
     return LNUIGlassRadiusForIndex((packed >> 2) & 0x3FU);
+}
+
+static inline float LNUIGlassSlotMergeGap(uint32_t packed) {
+    return LNUIGlassMergeGapForIndex((packed >> 2) & 0x3FU);
 }
 
 #define LN_READY_OFF                 0ULL

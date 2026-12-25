@@ -36,6 +36,7 @@ static NSString *const I27LGFingerGlowKey = @"LGFingerGlowEnabled";
 static NSString *const I27LGSwitchEnabledKey = @"LGSwitchEnabled";
 static NSString *const I27LGSliderEnabledKey = @"LGSliderEnabled";
 static NSString *const I27LGSegmentedEnabledKey = @"LGSegmentedEnabled";
+static NSString *const I27LGTopProgressiveBlurKey = @"LGTopProgressiveBlurEnabled";
 
 static inline BOOL I27LGIsManagedKey(NSString *key) {
     if (!key) return NO;
@@ -58,7 +59,8 @@ static inline BOOL I27LGIsManagedKey(NSString *key) {
         || [key isEqualToString:I27LGFingerGlowKey]
         || [key isEqualToString:I27LGSwitchEnabledKey]
         || [key isEqualToString:I27LGSliderEnabledKey]
-        || [key isEqualToString:I27LGSegmentedEnabledKey];
+        || [key isEqualToString:I27LGSegmentedEnabledKey]
+        || [key isEqualToString:I27LGTopProgressiveBlurKey];
 }
 
 static inline BOOL I27LGPublishSavedPreference(NSError **error) {
@@ -85,6 +87,7 @@ static inline BOOL I27LGPublishSavedPreference(NSError **error) {
         I27LGSwitchEnabledKey: @NO,
         I27LGSliderEnabledKey: @NO,
         I27LGSegmentedEnabledKey: @NO,
+        I27LGTopProgressiveBlurKey: @NO,
     };
     NSMutableDictionary *snap = [NSMutableDictionary dictionary];
     for (NSString *k in defaults) {

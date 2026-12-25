@@ -104,7 +104,7 @@ def stage_payload(stage, scheme, receipt, profile=False):
         payload[RES / 'default.metallib'] = (blob, 0o644)
         payload[RES / 'Info.plist'] = (plistlib.dumps({
             'CFBundleIdentifier':'com.ning.glassswitchdock.resources','CFBundleName':'GlassSwitchDockResources',
-            'CFBundlePackageType':'BNDL','CFBundleVersion':'1.0.25',
+            'CFBundlePackageType':'BNDL','CFBundleVersion':'1.0.26',
         }),0o644)
         includes = ['-I'+str(tmp), '-I'+str(CORE)] + ['-I'+str(tree / folder) for tree in (DOCK,FOLDER)
                     for folder in ('src','backboard','packaging/include')]
