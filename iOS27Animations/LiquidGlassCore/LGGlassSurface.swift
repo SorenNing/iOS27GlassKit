@@ -3,6 +3,14 @@ import QuartzCore
 import Metal
 import Darwin
 
+@_silgen_name("notify_register_check")
+private func lg_notify_register_check(_ name: UnsafePointer<CChar>, _ outToken: UnsafeMutablePointer<Int32>) -> UInt32
+
+@_silgen_name("notify_get_state")
+private func lg_notify_get_state(_ token: Int32, _ state64: UnsafeMutablePointer<UInt64>) -> UInt32
+
+private let kLGNotifyStatusOK: UInt32 = 0
+
 // MARK: - Zero-Copy Backboardd Native 120Hz Bridge (0% Main-Thread CPU, 0 Residue, Works Over Wallpaper/Metal/WebKit)
 
 @MainActor
@@ -56,7 +64,7 @@ final class LGBackboardUIBridge {
 
         if notifyToken < 0 {
             var tok: Int32 = -1
-            if Self.readyStateName.withCString({ notify_register_check($0, &tok) }) == NOTIFY_STATUS_OK {
+            if Self.readyStateName.withCString({ lg_notify_register_check($0, &tok) }) == kLGNotifyStatusOK {
                 notifyToken = tok
             }
         }
@@ -65,7 +73,7 @@ final class LGBackboardUIBridge {
             return false
         }
         var state: UInt64 = 0
-        if notify_get_state(notifyToken, &state) == NOTIFY_STATUS_OK {
+        if lg_notify_get_state(notifyToken, &state) == kLGNotifyStatusOK {
             cachedState = (state == 1 || state == 3) ? state : 0
         } else {
             cachedState = 0
