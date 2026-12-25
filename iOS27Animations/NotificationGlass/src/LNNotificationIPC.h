@@ -25,6 +25,53 @@
 #define LN_GROUP_NAMESPACE           @"com.ning.liquidnotification.glass"
 #define LN_GROUP_NAME_FMT            "com.ning.liquidnotification.p%d.slot%u"
 
+// Universal zero-IPC in-app & SpringBoard UI glass filter protocol (backboardd native 120Hz)
+#define LN_UI_FILTER_PREFIX          "com.ning.lgui."
+#define LN_UI_READY_STATE            "com.ning.lgui.backboard.ready"
+#define LN_UI_GROUP_NAMESPACE        @"com.ning.lgui.glass"
+#define LN_UI_RADIUS_COUNT           17U
+
+static inline float LNUIGlassRadiusForIndex(uint32_t idx) {
+    static const float kRadii[LN_UI_RADIUS_COUNT] = {
+        -1.0f,  // 0: capsule (min(w, h) * 0.5)
+        0.0f,   // 1
+        6.0f,   // 2
+        8.0f,   // 3
+        10.0f,  // 4
+        12.0f,  // 5
+        14.0f,  // 6
+        16.0f,  // 7
+        18.0f,  // 8
+        20.0f,  // 9
+        22.0f,  // 10
+        24.0f,  // 11
+        26.0f,  // 12
+        28.0f,  // 13
+        30.0f,  // 14
+        34.0f,  // 15
+        40.0f   // 16
+    };
+    return idx < LN_UI_RADIUS_COUNT ? kRadii[idx] : -1.0f;
+}
+
+static inline uint32_t LNUIGlassPackSlot(bool isRegular, bool is3x, uint32_t radiusIdx) {
+    return (isRegular ? 1U : 0U)
+         | ((is3x ? 1U : 0U) << 1)
+         | ((radiusIdx & 0x3FU) << 2);
+}
+
+static inline bool LNUIGlassSlotIsRegular(uint32_t packed) {
+    return (packed & 1U) != 0U;
+}
+
+static inline float LNUIGlassSlotScale(uint32_t packed) {
+    return ((packed >> 1) & 1U) ? 3.0f : 2.0f;
+}
+
+static inline float LNUIGlassSlotRadius(uint32_t packed) {
+    return LNUIGlassRadiusForIndex((packed >> 2) & 0x3FU);
+}
+
 #define LN_READY_OFF                 0ULL
 #define LN_READY_IDENTITY_HOOKED     1ULL
 #define LN_READY_PROBE_FALLBACK      3ULL

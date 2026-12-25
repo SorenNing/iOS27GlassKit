@@ -13,8 +13,9 @@ struct ScopedLock {
     ~ScopedLock() { os_unfair_lock_unlock(lock); }
 };
 
-static constexpr uint32_t kMipCacheSlots = 16;
+static constexpr uint32_t kMipCacheSlots = 24;
 static constexpr NSUInteger kMaxPyramidDim = 1024;
+static constexpr NSUInteger kMaxPyramidLevels = 7;
 static constexpr MTLPixelFormat kPyramidFormat = MTLPixelFormatBGRA8Unorm;
 
 struct LGMipSlot {
@@ -171,7 +172,7 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     }
     const NSUInteger maxDim = w > h ? w : h;
     NSUInteger levels = 1;
-    while ((1UL << levels) <= maxDim && levels < 5u) ++levels;
+    while ((1UL << levels) <= maxDim && levels < kMaxPyramidLevels) ++levels;
     MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:kPyramidFormat
                                                                                     width:w
                                                                                    height:h
@@ -190,13 +191,13 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     return tex;
 }
 
-/// 1:1 exact upstream `@glass-hq/liquid-glass` `optics/recipe.ts` `clear(side, pixelRatio)` + `optics/color.ts` `toneMatrix`.
-static void BuildExactClearUniforms(const LGBackboardRenderRequest *req,
-                                    NSUInteger activePyrW,
-                                    NSUInteger activePyrH,
-                                    NSUInteger texPyrW,
-                                    NSUInteger texPyrH,
-                                    LGGlassUniforms *u) {
+/// 1:1 exact upstream `@glass-hq/liquid-glass` `optics/recipe.ts` (`regular` & `clear`) + `optics/color.ts` `toneMatrix`.
+static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
+                                     NSUInteger activePyrW,
+                                     NSUInteger activePyrH,
+                                     NSUInteger texPyrW,
+                                     NSUInteger texPyrH,
+                                     LGGlassUniforms *u) {
     memset(u, 0, sizeof(*u));
 
     const float scale = fmaxf(req->pixelsPerPoint, 1.0f);
@@ -207,6 +208,7 @@ static void BuildExactClearUniforms(const LGBackboardRenderRequest *req,
     const float clipOffX = req->clipOffsetX / scale;
     const float clipOffY = req->clipOffsetY / scale;
     const float side = fminf(fullW, fullH);
+    const bool dark = req->isDark;
 
     // Base `none` defaults from recipe.ts
     float *r = u->recipe;
@@ -253,31 +255,89 @@ static void BuildExactClearUniforms(const LGBackboardRenderRequest *req,
         r[LG_RIM_BIAS] = -0.25f;
     }
 
-    // Exact `clear(side, pixelRatio)` from recipe.ts
-    r[LG_INNER_AMOUNT] = -fminf(0.65f * side, 60.0f);
-    r[LG_INNER_HEIGHT] = fminf(0.36f * side, 20.0f);
-    r[LG_OUTER_AMOUNT] = 0.2f * side;
-    r[LG_OUTER_HEIGHT] = 0.125f * side;
+    const float hlSpread = Lerp((80.0f * (float)M_PI) / 180.0f, (float)M_PI * 0.5f, Clamp01((side - 96.0f) / 96.0f));
 
-    r[LG_BLUR] = 0.75f;
-    r[LG_BLUR_DEPTH] = -side * 0.5f;
-    r[LG_BLUR_AT_0] = 1.0f;
-    r[LG_BLUR_AT_1] = 0.5f;
-    r[LG_BLUR_AT_2] = 0.5f;
-    r[LG_BLUR_AT_3] = 1.0f;
+    if (req->isRegular) {
+        // 1:1 exact `regular(side, dark, pixelRatio)` from recipe.ts
+        const float large = Clamp01((side - 64.0f) / 96.0f);
+        r[LG_INNER_AMOUNT] = -fminf(side * 0.5f, 60.0f);
+        r[LG_INNER_HEIGHT] = fminf(side * 0.25f, 20.0f);
+        r[LG_OUTER_AMOUNT] = fmaxf(16.0f, side * 0.25f);
+        r[LG_OUTER_HEIGHT] = fmaxf(16.0f, side * 0.2f);
+        r[LG_OUTER_OPACITY] = 0.6f;
 
-    r[LG_FACE_WHITE] = 1.08f;
-    r[LG_FACE_BLACK] = 0.125f;
-    r[LG_FACE_SATURATION] = 1.06f;
+        r[LG_BLUR] = 5.0f;
+        r[LG_BLUR_DEPTH] = -side * 0.5f;
+        r[LG_BLUR_AT_0] = 0.8f * large;
+        r[LG_BLUR_AT_1] = 0.4f * large;
+        r[LG_BLUR_AT_2] = 0.5f;
+        r[LG_BLUR_AT_3] = 1.0f;
 
-    r[LG_RING_MASK] = 0.0f;
-    r[LG_SHADOW_ALPHA] = 0.1f;
+        r[LG_FILL_BLUR] = 8.0f;
+        r[LG_FILL_DARKEN] = dark ? 0.9f : 0.0f;
+        r[LG_FILL_LIGHTEN] = dark ? 0.0f : 0.9f;
+        r[LG_FILL_NORMAL] = 0.5f;
 
-    r[LG_HIGHLIGHT] = 1.0f;
-    r[LG_HIGHLIGHT_SPREAD] = Lerp((80.0f * (float)M_PI) / 180.0f, (float)M_PI * 0.5f, Clamp01((side - 96.0f) / 96.0f));
-    r[LG_HIGHLIGHT_SATURATION] = 1.3333f;
-    r[LG_HIGHLIGHT_GAIN] = 1.2667f;
-    r[LG_HIGHLIGHT_LIFT] = 0.2f;
+        r[LG_FACE_WHITE] = dark ? 1.125f : 1.03f;
+        r[LG_FACE_BLACK] = dark ? 0.125f : 0.4f;
+        r[LG_FACE_SATURATION] = dark ? 1.3f : 1.2f;
+        r[LG_FACE_VEIL] = dark ? 0.0f : 0.2f;
+        r[LG_MAX_LUMA] = dark ? fmaxf(0.35f, 0.6f * (1.0f - large)) : 0.94f;
+
+        r[LG_BLEED] = 0.35f * side;
+        r[LG_BLEED_BLUR] = large > 0.0f ? fminf(0.35f * side, 160.0f) : 0.0f;
+        r[LG_BLEED_OPACITY] = (dark ? 0.8f : 0.5f) * large;
+        r[LG_BLEED_WHITE] = dark ? 0.5f : 1.0f;
+        r[LG_BLEED_BLACK] = dark ? 0.125f : 0.9f;
+        r[LG_BLEED_SATURATION] = dark ? 1.0f : 1.2f;
+        r[LG_BLEED_DARKENS] = dark ? 0.0f : 1.0f;
+
+        r[LG_OVALIZATION] = large > 0.0f ? 0.5f : 0.0f;
+
+        r[LG_RING_WIDTH] = 4.0f;
+        r[LG_RING_BLUR] = 5.0f;
+        r[LG_RING_OFFSET] = 8.0f;
+        r[LG_RING_OPACITY] = 0.06f;
+        r[LG_RING_MASK] = 1.0f;
+
+        // Drop shadow outside CABackdropLayer bounds is rendered by the host UIView layer.shadowPath
+        r[LG_SHADOW_OPACITY] = 0.0f;
+        r[LG_SHADOW_RADIUS] = Lerp(4.0f, 24.0f, large);
+        r[LG_SHADOW_ALPHA] = 0.3f;
+
+        r[LG_RIM_SPREAD] = dark ? (5.0f * (float)M_PI) / 12.0f : (106.0f * (float)M_PI) / 180.0f;
+        r[LG_HIGHLIGHT] = 1.0f;
+        r[LG_HIGHLIGHT_SPREAD] = hlSpread;
+        r[LG_GLOW_GAIN] = dark ? 4.0f : 1.67f;
+        r[LG_SHARP] = 0.0f;
+    } else {
+        // 1:1 exact `clear(side, pixelRatio)` from recipe.ts
+        r[LG_INNER_AMOUNT] = -fminf(0.65f * side, 60.0f);
+        r[LG_INNER_HEIGHT] = fminf(0.36f * side, 20.0f);
+        r[LG_OUTER_AMOUNT] = 0.2f * side;
+        r[LG_OUTER_HEIGHT] = 0.125f * side;
+
+        r[LG_BLUR] = 0.75f;
+        r[LG_BLUR_DEPTH] = -side * 0.5f;
+        r[LG_BLUR_AT_0] = 1.0f;
+        r[LG_BLUR_AT_1] = 0.5f;
+        r[LG_BLUR_AT_2] = 0.5f;
+        r[LG_BLUR_AT_3] = 1.0f;
+
+        r[LG_FACE_WHITE] = 1.08f;
+        r[LG_FACE_BLACK] = 0.125f;
+        r[LG_FACE_SATURATION] = 1.06f;
+
+        r[LG_RING_MASK] = 0.0f;
+        r[LG_SHADOW_OPACITY] = 0.0f;
+        r[LG_SHADOW_ALPHA] = 0.1f;
+
+        r[LG_HIGHLIGHT] = 1.0f;
+        r[LG_HIGHLIGHT_SPREAD] = hlSpread;
+        r[LG_HIGHLIGHT_SATURATION] = 1.3333f;
+        r[LG_HIGHLIGHT_GAIN] = 1.2667f;
+        r[LG_HIGHLIGHT_LIFT] = 0.2f;
+    }
 
     // Exact `toneMatrix(white, black, saturation, veil)`
     const float luma[3] = { 0.2126f, 0.7152f, 0.0722f };
@@ -311,7 +371,7 @@ static void BuildExactClearUniforms(const LGBackboardRenderRequest *req,
     u->soft = 0.0f;
     u->count = 1;
     u->hasContent = 0;
-    u->tintOut = req->isDark ? 0 : 1;
+    u->tintOut = dark ? 0 : 1;
 
     const float hw = fullW * 0.5f;
     const float hh = fullH * 0.5f;
@@ -326,7 +386,7 @@ static void BuildExactClearUniforms(const LGBackboardRenderRequest *req,
 
 } // namespace
 
-BOOL LGBackboardRenderClear(id<MTLDevice> device,
+BOOL LGBackboardRenderGlass(id<MTLDevice> device,
                             id<MTLLibrary> explicitLibrary,
                             const uint8_t *embeddedMetallibBytes,
                             size_t embeddedMetallibSize,
@@ -348,7 +408,7 @@ BOOL LGBackboardRenderClear(id<MTLDevice> device,
     const NSUInteger cropH = request->srcCropH > 0 ? (NSUInteger)request->srcCropH : origSrcH;
     if (cropX + cropW > origSrcW || cropY + cropH > origSrcH) return NO;
 
-    // Cap pyramid mip0 resolution at <= 1024px (and <= 0.5x on large surfaces > 512px) for <0.12ms 120Hz speed
+    // Cap pyramid mip0 resolution at <= 1024px (and <= 0.5x on large surfaces > 512px) for <0.15ms 120Hz speed
     NSUInteger pyrW = cropW;
     NSUInteger pyrH = cropH;
     if (pyrW > kMaxPyramidDim || pyrH > kMaxPyramidDim) {
@@ -411,9 +471,11 @@ BOOL LGBackboardRenderClear(id<MTLDevice> device,
     [copyEnc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     [copyEnc endEncoding];
 
-    // Pass 2: Build 13-tap diamond blur pyramid (levels 1..min(3, mipmapLevelCount-1))
-    // `clear` material uses blur=0.75 (max mip level ~2.5), so 3 downsampled levels are optically exact & ultra fast.
-    const NSUInteger maxLevels = mipTex.mipmapLevelCount < 4u ? mipTex.mipmapLevelCount : 4u;
+    // Pass 2: Build 13-tap diamond blur pyramid
+    // - `clear` material uses blur=0.75 (max mip ~2.5) -> 4 levels
+    // - `regular` material uses blur=5, fillBlur=8, bleedBlur=up to 160 -> up to 7 levels (exact upstream optics)
+    const NSUInteger targetLevels = request->isRegular ? kMaxPyramidLevels : 4u;
+    const NSUInteger maxLevels = mipTex.mipmapLevelCount < targetLevels ? mipTex.mipmapLevelCount : targetLevels;
     for (NSUInteger dstLvl = 1; dstLvl < maxLevels; ++dstLvl) {
         const NSUInteger srcLvl = dstLvl - 1;
         const NSUInteger srcW = (texW >> srcLvl) > 1 ? (texW >> srcLvl) : 1;
@@ -444,9 +506,9 @@ BOOL LGBackboardRenderClear(id<MTLDevice> device,
         [bEnc endEncoding];
     }
 
-    // Pass 3: Render unified @glass-hq/liquid-glass `clear` shader into QuartzCore destinationTexture
+    // Pass 3: Render unified @glass-hq/liquid-glass shader into QuartzCore destinationTexture
     LGGlassUniforms glassU{};
-    BuildExactClearUniforms(request, pyrW, pyrH, texW, texH, &glassU);
+    BuildExactRecipeUniforms(request, pyrW, pyrH, texW, texH, &glassU);
 
     MTLRenderPassDescriptor *gPass = [MTLRenderPassDescriptor renderPassDescriptor];
     gPass.colorAttachments[0].texture = destinationTexture;
@@ -470,6 +532,21 @@ BOOL LGBackboardRenderClear(id<MTLDevice> device,
     [gEnc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
     [gEnc endEncoding];
     return YES;
+}
+
+BOOL LGBackboardRenderClear(id<MTLDevice> device,
+                            id<MTLLibrary> explicitLibrary,
+                            const uint8_t *embeddedMetallibBytes,
+                            size_t embeddedMetallibSize,
+                            id<MTLCommandBuffer> commandBuffer,
+                            id<MTLTexture> sourceTexture,
+                            id<MTLTexture> destinationTexture,
+                            const LGBackboardRenderRequest *request) {
+    if (!request) return NO;
+    LGBackboardRenderRequest copy = *request;
+    copy.isRegular = false;
+    return LGBackboardRenderGlass(device, explicitLibrary, embeddedMetallibBytes, embeddedMetallibSize,
+                                  commandBuffer, sourceTexture, destinationTexture, &copy);
 }
 
 void LGBackboardRendererShutdown(void) {

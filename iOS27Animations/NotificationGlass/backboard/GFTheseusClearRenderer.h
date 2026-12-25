@@ -333,6 +333,18 @@ BOOL GFTheseusRenderToDestination(id<MTLDevice> device,
                                   const GFFolderGeometryState * _Nullable geometry,
                                   bool isDark);
 
+BOOL GFTheseusRenderUIGlassToDestination(id<MTLDevice> device,
+                                         id<MTLLibrary> _Nullable explicitLibrary,
+                                         id<MTLCommandBuffer> commandBuffer,
+                                         id<MTLTexture> sourceTexture,
+                                         id<MTLTexture> destinationTexture,
+                                         const GFSurfaceRect * _Nullable sourceRect,
+                                         const GFSurfaceRect * _Nullable destinationRect,
+                                         bool isRegular,
+                                         bool isDark,
+                                         float pixelsPerPoint,
+                                         float cornerRadiusPt);
+
 void GFTheseusRendererShutdown(void);
 
 NS_ASSUME_NONNULL_END

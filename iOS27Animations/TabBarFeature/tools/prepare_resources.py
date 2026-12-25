@@ -18,7 +18,7 @@ SHADER = CORE_DIR / 'LiquidGlass.metal'
 HEADER = CORE_DIR / 'LGShaderTypes.h'
 INSTALL_RELATIVE = 'Library/Application Support/iOS27Animations/TabBarResources.bundle'
 BUNDLE_ID = 'com.ning.ios2627anims.tabbarresources'
-VERSION = '1.0.19'
+VERSION = '1.0.20'
 MIN_IOS = '16.0'
 
 

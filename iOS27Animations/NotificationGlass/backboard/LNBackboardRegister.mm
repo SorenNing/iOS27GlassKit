@@ -20,14 +20,28 @@ using Hook = void (*)(void *, void *, void **);
 
 static GFBackboardResolvedSymbols symbols{};
 static GFBackboardRouteTable notifRoutes;
+static GFBackboardRouteTable uiGlassRoutes;
 static unsigned osMajor;
 static unsigned attempts;
 static std::atomic<Identity> originalIdentity{nullptr};
 static std::atomic<GFGaussianRender13Fn> original13{nullptr};
 static std::atomic<GFGaussianRender14Fn> original14{nullptr};
 static std::atomic<bool> notifActive{false};
+static std::atomic<bool> uiGlassActive{false};
 static bool identityHooked;
 static int readyToken = -1;
+static int uiReadyToken = -1;
+
+static void publishUIReady(uint64_t state) {
+    if (uiReadyToken < 0) {
+        int token = -1;
+        if (notify_register_check(LN_UI_READY_STATE, &token) == NOTIFY_STATUS_OK) uiReadyToken = token;
+    }
+    if (uiReadyToken >= 0) {
+        notify_set_state(uiReadyToken, state);
+        notify_post(LN_UI_READY_STATE);
+    }
+}
 
 static void publish(uint64_t state, bool safe = false) {
     if (readyToken < 0) {
@@ -127,8 +141,15 @@ static bool isNotifFilter(void *filter, GFBackboardRoute *route = nullptr) {
     return notifRoutes.lookup(atom, route ? &route->slot : nullptr, route ? &route->isDark : nullptr);
 }
 
+static bool isUIGlassFilter(void *filter, GFBackboardRoute *route = nullptr) {
+    if (!filter || !uiGlassActive.load(std::memory_order_acquire)) return false;
+    uint32_t atom;
+    memcpy(&atom, static_cast<const char *>(filter) + (osMajor < 15 ? 0x14 : 0x18), sizeof(atom));
+    return uiGlassRoutes.lookup(atom, route ? &route->slot : nullptr, route ? &route->isDark : nullptr);
+}
+
 static uintptr_t identity(void *self, void *filter) {
-    if (isNotifFilter(filter)) return 0;
+    if (isNotifFilter(filter) || isUIGlassFilter(filter)) return 0;
     auto next = originalIdentity.load(std::memory_order_acquire);
     return next ? next(self, filter) : 0;
 }
@@ -140,6 +161,10 @@ static void render13(void *s, void *f, uintptr_t o, void *c, float a, void *surf
         GFBackboardRender13(s, f, o, c, a, surf, scale, flags, x, y, z, route);
         return;
     }
+    if (isUIGlassFilter(f, &route)) {
+        GFBackboardRenderUIGlass13(s, f, o, c, a, surf, scale, flags, x, y, z, route);
+        return;
+    }
     if (auto next = original13.load(std::memory_order_acquire)) next(s, f, o, c, a, surf, scale, flags, x, y, z);
 }
 
@@ -148,6 +173,10 @@ static void render14(void *s, void *f, uintptr_t o, void *c, float a, void *surf
     GFBackboardRoute route{};
     if (isNotifFilter(f, &route)) {
         GFBackboardRender14(s, f, o, c, a, surf, scale, d, x, y, z, route);
+        return;
+    }
+    if (isUIGlassFilter(f, &route)) {
+        GFBackboardRenderUIGlass14(s, f, o, c, a, surf, scale, d, x, y, z, route);
         return;
     }
     if (auto next = original14.load(std::memory_order_acquire)) next(s, f, o, c, a, surf, scale, d, x, y, z);
@@ -216,9 +245,37 @@ static bool registerNotifications() {
     return true;
 }
 
+static bool registerUIGlass() {
+    uint32_t atoms[2 * 2 * 2 * LN_UI_RADIUS_COUNT];
+    unsigned index = 0;
+    for (unsigned reg = 0; reg < 2; ++reg) {
+        for (unsigned dark = 0; dark < 2; ++dark) {
+            for (unsigned sc = 0; sc < 2; ++sc) {
+                const bool is3x = (sc == 1);
+                for (uint32_t rIdx = 0; rIdx < LN_UI_RADIUS_COUNT; ++rIdx) {
+                    char name[128];
+                    snprintf(name, sizeof(name), LN_UI_FILTER_PREFIX "%c.%c.%u.%u",
+                             reg ? 'r' : 'c',
+                             dark ? 'd' : 'l',
+                             is3x ? 3u : 2u,
+                             rIdx);
+                    auto atom = symbols.internAtom(name);
+                    bool fresh = false;
+                    const uint32_t packed = LNUIGlassPackSlot(reg != 0, is3x, rIdx);
+                    if (!uiGlassRoutes.insert(atom, packed, dark != 0, &fresh) || !fresh) return false;
+                    atoms[index++] = atom;
+                }
+            }
+        }
+    }
+    for (auto atom : atoms) symbols.addFilter(atom, symbols.gaussianDescriptor);
+    uiGlassActive.store(true, std::memory_order_release);
+    return true;
+}
+
 static void registerWhenReady() {
     if (!*symbols.filterTableSlot) {
-        if (++attempts >= 40) { publish(LN_READY_OFF); return; }
+        if (++attempts >= 40) { publish(LN_READY_OFF); publishUIReady(LN_READY_OFF); return; }
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC),
                        dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ registerWhenReady(); });
         return;
@@ -227,8 +284,12 @@ static void registerWhenReady() {
     if (started.exchange(true, std::memory_order_acq_rel)) return;
     if (symbols.renderSlot <= 0 || symbols.renderSlot >= 22 ||
         !symbols.gaussianVtable[0] || !symbols.gaussianVtable[symbols.renderSlot] ||
-        !installHooks()) { publish(LN_READY_OFF); return; }
-    publish(registerNotifications() ? (identityHooked ? LN_READY_IDENTITY_HOOKED : LN_READY_PROBE_FALLBACK) : LN_READY_OFF);
+        !installHooks()) { publish(LN_READY_OFF); publishUIReady(LN_READY_OFF); return; }
+    const uint64_t readyMode = identityHooked ? LN_READY_IDENTITY_HOOKED : LN_READY_PROBE_FALLBACK;
+    const bool notifOK = registerNotifications();
+    publish(notifOK ? readyMode : LN_READY_OFF);
+    const bool uiOK = notifOK && registerUIGlass();
+    publishUIReady(uiOK ? readyMode : LN_READY_OFF);
 }
 } // namespace
 
@@ -238,10 +299,11 @@ __attribute__((constructor)) static void LiquidNotificationBackboardInit() {
             ![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.backboardd"]) return;
         osMajor = static_cast<unsigned>(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion);
         if (osMajor < 15) return;
-        if (!allowStartup()) { publish(LN_READY_OFF, true); return; }
+        if (!allowStartup()) { publish(LN_READY_OFF, true); publishUIReady(LN_READY_OFF); return; }
         if (!GFBackboardResolveSymbols(&symbols, osMajor) || !symbols.filterTableSlot ||
             !symbols.gaussianVtable || !symbols.gaussianDescriptor || !symbols.internAtom || !symbols.addFilter) {
             publish(LN_READY_OFF);
+            publishUIReady(LN_READY_OFF);
             return;
         }
         registerWhenReady();

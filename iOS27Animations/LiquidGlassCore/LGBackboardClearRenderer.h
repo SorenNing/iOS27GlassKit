@@ -26,12 +26,23 @@ typedef struct LGBackboardRenderRequest {
     uint64_t dstY;
     bool coversFullDestination;
     bool isDark;
+    bool isRegular; // false = exact upstream `clear(side, pixelRatio)`, true = exact upstream `regular(side, dark, pixelRatio)`
 } LGBackboardRenderRequest;
 
 NS_ASSUME_NONNULL_BEGIN
 
 /// Renders a QuartzCore backboardd surface using the exact unified @glass-hq/liquid-glass
-/// `clear` material (71-field LiquidGlass.metal + 13-tap blur pyramid) at native 120Hz.
+/// `regular` or `clear` material (71-field LiquidGlass.metal + 13-tap blur pyramid) at native 120Hz.
+BOOL LGBackboardRenderGlass(id<MTLDevice> device,
+                            id<MTLLibrary> _Nullable explicitLibrary,
+                            const uint8_t * _Nullable embeddedMetallibBytes,
+                            size_t embeddedMetallibSize,
+                            id<MTLCommandBuffer> commandBuffer,
+                            id<MTLTexture> sourceTexture,
+                            id<MTLTexture> destinationTexture,
+                            const LGBackboardRenderRequest *request);
+
+/// Convenience wrapper for `clear` material (Desktop Dock/Folders & Notifications).
 BOOL LGBackboardRenderClear(id<MTLDevice> device,
                             id<MTLLibrary> _Nullable explicitLibrary,
                             const uint8_t * _Nullable embeddedMetallibBytes,

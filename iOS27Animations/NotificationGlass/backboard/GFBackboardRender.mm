@@ -367,6 +367,64 @@ static void ExecuteRender(const RenderCall &a, GFBackboardRoute route) {
 
 }
 
+static void ExecuteUIGlassRender(const RenderCall &a, GFBackboardRoute route) {
+    if (!gConfigured) {
+        RunStockPass(a);
+        return;
+    }
+    const GFBackboardRenderLayout &layout = gBindings.layout;
+    if (layout.commandBufferOffset < 0 || layout.sourceTextureOffset < 0 ||
+        layout.destinationTextureOffset < 0 || layout.contextDestinationOffset < 0) {
+        RunStockPass(a);
+        return;
+    }
+
+    // Run stock pass at scale=0 to let QuartzCore allocate and bind the destination surface.
+    RunStockPass(a);
+
+    id<MTLTexture> source = ReadObjCField(a.surface, layout.sourceTextureOffset);
+    void *destSurface = ReadField<void *>(a.context, layout.contextDestinationOffset);
+    id<MTLTexture> destination = (uintptr_t)destSurface >= 0x10000u
+        ? ReadObjCField(destSurface, layout.destinationTextureOffset) : nil;
+    id<MTLCommandBuffer> command = ReadObjCField(a.context, layout.commandBufferOffset);
+
+    if ((uintptr_t)destSurface < 0x10000u || !destination || !command || !source) return;
+    id<MTLDevice> device = source.device;
+    if (!device || destination.device != device || command.device != device) return;
+
+    const NSUInteger srcW = source.width, srcH = source.height;
+    const NSUInteger dstW = destination.width, dstH = destination.height;
+    const ptrdiff_t minTexOff = layout.sourceTextureOffset < layout.destinationTextureOffset
+        ? layout.sourceTextureOffset : layout.destinationTextureOffset;
+    GFSurfaceRect srcRect{}, dstRect{};
+    int32_t srcWorldX = 0, srcWorldY = 0, dstWorldX = 0, dstWorldY = 0;
+    (void)ResolveSurfaceBoundsPair(a.surface, srcW, srcH,
+                                   destSurface, dstW, dstH,
+                                   minTexOff, &srcRect, &dstRect,
+                                   &srcWorldX, &srcWorldY, &dstWorldX, &dstWorldY);
+
+    const MTLTextureUsage srcUsage = source.usage;
+    if (srcUsage != MTLTextureUsageUnknown && !(srcUsage & MTLTextureUsageShaderRead)) return;
+    const MTLTextureUsage dstUsage = destination.usage;
+    if (dstUsage != MTLTextureUsageUnknown && !(dstUsage & MTLTextureUsageRenderTarget)) return;
+    if (!gBindings.stopEncoders) return;
+
+    gBindings.stopEncoders(a.context);
+    command = ReadObjCField(a.context, layout.commandBufferOffset);
+    if (!command || command.device != device) return;
+    const MTLCommandBufferStatus cmdStatus = command.status;
+    if (cmdStatus != MTLCommandBufferStatusNotEnqueued &&
+        cmdStatus != MTLCommandBufferStatusEnqueued) return;
+
+    const bool isRegular = LNUIGlassSlotIsRegular(route.slot);
+    const float pixelsPerPoint = LNUIGlassSlotScale(route.slot);
+    const float cornerRadiusPt = LNUIGlassSlotRadius(route.slot);
+    (void)GFTheseusRenderUIGlassToDestination(device, nil, command, source, destination,
+                                              &srcRect, &dstRect,
+                                              isRegular, route.isDark,
+                                              pixelsPerPoint, cornerRadiusPt);
+}
+
 } // namespace
 
 GFBackboardRenderLayout GFBackboardLayoutForOS(unsigned major, ptrdiff_t commandBufferOffset) {
@@ -407,6 +465,24 @@ void GFBackboardRender14(void *self, void *filter, uintptr_t opaque2, void *cont
     @autoreleasepool {
         ExecuteRender({self, filter, opaque2, context, opacity, sourceSurface, scale,
                        0, opaque5, opaque6, opaque7, true, opaqueD2}, route);
+    }
+}
+
+void GFBackboardRenderUIGlass13(void *self, void *filter, uintptr_t opaque2, void *context,
+                                float opacity, void *sourceSurface, float scale, uintptr_t flags,
+                                uintptr_t opaque6, uintptr_t opaque7, uintptr_t opaque8, GFBackboardRoute route) {
+    @autoreleasepool {
+        ExecuteUIGlassRender({self, filter, opaque2, context, opacity, sourceSurface, scale,
+                              flags, opaque6, opaque7, opaque8, false, 0.0}, route);
+    }
+}
+
+void GFBackboardRenderUIGlass14(void *self, void *filter, uintptr_t opaque2, void *context,
+                                float opacity, void *sourceSurface, float scale, double opaqueD2,
+                                uintptr_t opaque5, uintptr_t opaque6, uintptr_t opaque7, GFBackboardRoute route) {
+    @autoreleasepool {
+        ExecuteUIGlassRender({self, filter, opaque2, context, opacity, sourceSurface, scale,
+                              0, opaque5, opaque6, opaque7, true, opaqueD2}, route);
     }
 }
 

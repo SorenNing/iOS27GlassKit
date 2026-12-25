@@ -49,6 +49,12 @@ void GFBackboardRender13(void *self, void *filter, uintptr_t opaque2, void *cont
 void GFBackboardRender14(void *self, void *filter, uintptr_t opaque2, void *context,
                          float opacity, void *sourceSurface, float scale, double opaqueD2,
                          uintptr_t opaque5, uintptr_t opaque6, uintptr_t opaque7, GFBackboardRoute route);
+void GFBackboardRenderUIGlass13(void *self, void *filter, uintptr_t opaque2, void *context,
+                                float opacity, void *sourceSurface, float scale, uintptr_t flags,
+                                uintptr_t opaque6, uintptr_t opaque7, uintptr_t opaque8, GFBackboardRoute route);
+void GFBackboardRenderUIGlass14(void *self, void *filter, uintptr_t opaque2, void *context,
+                                float opacity, void *sourceSurface, float scale, double opaqueD2,
+                                uintptr_t opaque5, uintptr_t opaque6, uintptr_t opaque7, GFBackboardRoute route);
 void GFBackboardRenderShutdown(void);
 
 #ifdef __cplusplus

@@ -240,8 +240,9 @@ final class LGTabBar: UIView {
         clipsToBounds = false
 
         backgroundGlassView.cornerRadiusValue = -1
-        backgroundGlassView.keepOutputTexture = true
-        backgroundGlassView.useSharedWindowBackdrop = true
+        backgroundGlassView.keepOutputTexture = false
+        backgroundGlassView.useSharedWindowBackdrop = false
+        backgroundGlassView.autoLiveBackdrop = false
         addSubview(backgroundGlassView)
 
         // Resting selection pill: slightly darker than the glass in both light and dark (measured.md)
@@ -257,8 +258,8 @@ final class LGTabBar: UIView {
         addSubview(tintedRow)
 
         lensSurface.isLens = true
+        lensSurface.skipWindowBackdropForLens = true
         lensSurface.cornerRadiusValue = -1
-        lensSurface.compositeBackdropSurface = backgroundGlassView
         lensSurface.contentSourceView = tintedRow
         lensSurface.extraExcludedViews = [itemsRow, selectionPillView]
         lensSurface.isHidden = true
@@ -517,8 +518,6 @@ final class LGTabBar: UIView {
         if !ngHostIsInteracting && items.indices.contains(selectedIndex) {
             xSpring.jump(centerX(for: selectedIndex))
         }
-        // Only update frame geometry synchronously inside layoutSubviews; schedule Metal capture/draw asynchronously
-        // so CALayer.render(in:) never re-enters layoutSubviews().
         let tabW = items.indices.contains(max(0, selectedIndex)) ? slotRect(for: max(0, selectedIndex)).width : bounds.width
         let restW = Float(max(20, tabW - 2 * insetPt))
         let restH = Float(max(20, bounds.height - 2 * insetPt))
@@ -531,9 +530,53 @@ final class LGTabBar: UIView {
             selectionPillView.layer.cornerRadius = box.height * 0.5
             updateStaticSelectionVisibility()
         }
-        DispatchQueue.main.async { [weak self] in
-            self?.updateLayoutFromPhysics()
+        // Synchronously update lightweight backboardd glass geometry (0 CPU capture, never re-enters layoutSubviews)
+        if backgroundGlassView.isUsingNativeBackboard || LGBackboardUIBridge.shared.isAvailable {
+            updateBackgroundGlassGeometryOnly()
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.updateLayoutFromPhysics()
+            }
         }
+    }
+
+    private func updateBackgroundGlassGeometryOnly() {
+        guard !bounds.isEmpty else { return }
+        if let sr = mergedSearchRect, !sr.isEmpty {
+            let unionRect = bounds.union(sr)
+            backgroundGlassView.frame = unionRect
+            let sx = CGFloat(flex.scaleX.value)
+            let sy = CGFloat(flex.scaleY.value)
+            let dx = CGFloat(flex.x.value)
+            let dy = CGFloat(flex.y.value)
+            let mainW = bounds.width * sx
+            let mainH = bounds.height * sy
+            let mainRect = CGRect(
+                x: (bounds.midX + dx - mainW * 0.5) - unionRect.minX,
+                y: (bounds.midY + dy - mainH * 0.5) - unionRect.minY,
+                width: mainW,
+                height: mainH
+            )
+            let searchInUnion = CGRect(
+                x: sr.minX - unionRect.minX,
+                y: sr.minY - unionRect.minY,
+                width: sr.width,
+                height: sr.height
+            )
+            backgroundGlassView.stretchScale = CGPoint(x: 1, y: 1)
+            backgroundGlassView.shapeOffset = .zero
+            backgroundGlassView.mergeSmoothing = 6.0
+            backgroundGlassView.mergeShapes = [
+                (mainRect, mainRect.height * 0.5),
+                (searchInUnion, searchInUnion.height * 0.5),
+            ]
+        } else {
+            backgroundGlassView.frame = bounds
+            backgroundGlassView.mergeShapes = []
+            backgroundGlassView.stretchScale = CGPoint(x: CGFloat(flex.scaleX.value), y: CGFloat(flex.scaleY.value))
+            backgroundGlassView.shapeOffset = CGPoint(x: CGFloat(flex.x.value), y: CGFloat(flex.y.value))
+        }
+        backgroundGlassView.renderFrame(forceCapture: false)
     }
 
     // MARK: - Touch Handling (1:1 tabs.ts)
