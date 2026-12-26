@@ -83,10 +83,10 @@ final class LGTouchAnchorTracker {
 // No cloned menu, delayed screenshot, or second overlay window.
 private final class LGDropSprings {
     private static let timing = LGTiming(response: 0.35, damping: 0.75)
-    let x = LGSpring(0, timing), y = LGSpring(0, timing)
-    let w = LGSpring(0, timing), h = LGSpring(0, timing)
-    let scale = LGSpring(1, timing), radius = LGSpring(0, timing)
-    let kick = LGSpring(0, timing)
+    let x = LGSpring(0, LGDropSprings.timing), y = LGSpring(0, LGDropSprings.timing)
+    let w = LGSpring(0, LGDropSprings.timing), h = LGSpring(0, LGDropSprings.timing)
+    let scale = LGSpring(1, LGDropSprings.timing), radius = LGSpring(0, LGDropSprings.timing)
+    let kick = LGSpring(0, LGDropSprings.timing)
 
     func aim(at centre: CGPoint, size: CGSize, factor: CGFloat, corner: CGFloat, timing: LGTiming, jump: Bool = false) {
         func set(_ spring: LGSpring, _ value: CGFloat) {
@@ -1227,6 +1227,7 @@ final class LGMenuHighlightTracker: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func tick(_ link: CADisplayLink) {
+        guard hostView?.window != nil else { displayLink?.invalidate(); displayLink = nil; return }
         let dt = lastTS > 0 ? Float(min(0.05, max(1.0 / 240.0, link.timestamp - lastTS))) : (1.0 / 60.0)
         lastTS = link.timestamp
         let m1 = ySpring.step(dt, rest: 0.1)
@@ -1238,7 +1239,7 @@ final class LGMenuHighlightTracker: NSObject, UIGestureRecognizerDelegate {
         highlightPill.frame = f
         highlightPill.alpha = CGFloat(lgClamp(alphaSpring.value))
         if !m1 && !m2 && !m3 {
-            displayLink?.isPaused = true
+            displayLink?.invalidate(); displayLink = nil
         }
     }
 }
@@ -1333,6 +1334,7 @@ final class LGColorPadLoupe: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func tick(_ link: CADisplayLink) {
+        guard hostView?.window != nil else { displayLink?.invalidate(); displayLink = nil; return }
         let dt = lastTS > 0 ? Float(min(0.05, max(1.0 / 240.0, link.timestamp - lastTS))) : (1.0 / 60.0)
         lastTS = link.timestamp
         let moving = liftSpring.step(dt, rest: 0.005)
@@ -1349,7 +1351,7 @@ final class LGColorPadLoupe: NSObject, UIGestureRecognizerDelegate {
             loupeSurface.isHidden = true
         }
         if !moving {
-            displayLink?.isPaused = true
+            displayLink?.invalidate(); displayLink = nil
         }
     }
 }

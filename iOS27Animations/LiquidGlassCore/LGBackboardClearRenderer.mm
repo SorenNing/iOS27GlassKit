@@ -23,7 +23,9 @@ struct LGMipSlot {
     NSUInteger w = 0;
     NSUInteger h = 0;
     uint64_t lastUse = 0;
-    uintptr_t lastCmdKey = 0;
+    NSArray<id<MTLTexture>> *views = nil;
+    bool busy = false;
+    NSUInteger bytes = 0;
 };
 
 static os_unfair_lock gLock = OS_UNFAIR_LOCK_INIT;
@@ -61,7 +63,9 @@ static void ResetLocked(id<MTLDevice> device) {
         gMipCache[i].w = 0;
         gMipCache[i].h = 0;
         gMipCache[i].lastUse = 0;
-        gMipCache[i].lastCmdKey = 0;
+        gMipCache[i].views = nil;
+        gMipCache[i].busy = false;
+        gMipCache[i].bytes = 0;
     }
 }
 
@@ -145,23 +149,61 @@ static id<MTLRenderPipelineState> EnsureGlassPipelineLocked(id<MTLDevice> device
     return pso;
 }
 
-static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NSUInteger reqH, uintptr_t cmdKey) {
+// A slot is leased until its exact command buffer completes. Different
+// queues, not just the current encoder, must never alias writable mips.
+static constexpr NSUInteger kIdleBudget = 48u * 1024u * 1024u;
+static void TrimIdleLocked(bool pressure) {
+    NSUInteger idle = 0;
+    for (auto &slot : gMipCache) if (!slot.busy) idle += slot.bytes;
+    while (idle && (pressure || idle > kIdleBudget)) {
+        LGMipSlot *oldest = nullptr;
+        for (auto &slot : gMipCache) {
+            if (slot.busy || !slot.tex) continue;
+            if (!oldest || slot.lastUse < oldest->lastUse) oldest = &slot;
+        }
+        if (!oldest) break;
+        idle -= oldest->bytes;
+        *oldest = LGMipSlot{};
+    }
+}
+
+static void InstallPressureHandlerLocked(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        static dispatch_source_t pressure;
+        pressure = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0,
+            DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL,
+            dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+        if (pressure) {
+            dispatch_source_set_event_handler(pressure, ^{
+                ScopedLock guard(&gLock);
+                TrimIdleLocked(true);
+            });
+            dispatch_resume(pressure);
+        }
+    });
+}
+
+static bool AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NSUInteger reqH,
+                             NSUInteger neededLevels, LGMipSlot &lease, int &index) {
+    InstallPressureHandlerLocked();
     const NSUInteger w = reqW < 16u ? 16u : (reqW > kMaxPyramidDim ? kMaxPyramidDim : reqW);
     const NSUInteger h = reqH < 16u ? 16u : (reqH > kMaxPyramidDim ? kMaxPyramidDim : reqH);
     const uint64_t tick = ++gMipUseTick;
     int lruIdx = -1;
     uint64_t lruTick = UINT64_MAX;
+    if ((tick & 63u) == 0) TrimIdleLocked(false);
     for (uint32_t i = 0; i < kMipCacheSlots; ++i) {
-        if (gMipCache[i].lastCmdKey == cmdKey) continue; // NEVER alias an in-flight texture on this commandBuffer!
-        if (gMipCache[i].tex && gMipCache[i].w == w && gMipCache[i].h == h) {
-            gMipCache[i].lastUse = tick;
-            gMipCache[i].lastCmdKey = cmdKey;
-            return gMipCache[i].tex;
+        auto &slot = gMipCache[i];
+        if (slot.busy) continue;
+        if (slot.tex && slot.w == w && slot.h == h && slot.views.count >= MIN(neededLevels,slot.tex.mipmapLevelCount)-1) {
+            slot.lastUse = tick;
+            slot.busy = true;
+            index = (int)i;
+            lease = slot;
+            return true;
         }
-        if (gMipCache[i].lastUse < lruTick) {
-            lruTick = gMipCache[i].lastUse;
-            lruIdx = (int)i;
-        }
+        if (slot.lastUse < lruTick) { lruTick = slot.lastUse; lruIdx = (int)i; }
     }
     const NSUInteger maxDim = w > h ? w : h;
     NSUInteger levels = 1;
@@ -174,14 +216,21 @@ static id<MTLTexture> AcquireMipLocked(id<MTLDevice> device, NSUInteger reqW, NS
     desc.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
     desc.storageMode = MTLStorageModePrivate;
     id<MTLTexture> tex = [device newTextureWithDescriptor:desc];
-    if (tex && lruIdx >= 0) {
-        gMipCache[lruIdx].tex = tex;
-        gMipCache[lruIdx].w = w;
-        gMipCache[lruIdx].h = h;
-        gMipCache[lruIdx].lastUse = tick;
-        gMipCache[lruIdx].lastCmdKey = cmdKey;
+    if (!tex) return false;
+    const NSUInteger count = MIN(levels, neededLevels);
+    NSMutableArray<id<MTLTexture>> *views = [NSMutableArray arrayWithCapacity:count-1];
+    for (NSUInteger level = 1; level < count; ++level) {
+        id<MTLTexture> view = [tex newTextureViewWithPixelFormat:kPyramidFormat
+            textureType:MTLTextureType2D levels:NSMakeRange(level, 1) slices:NSMakeRange(0, 1)];
+        if (!view) return false;
+        [views addObject:view];
     }
-    return tex;
+    lease.tex = tex;
+    lease.w = w; lease.h = h; lease.bytes = tex.allocatedSize;
+    lease.lastUse = tick; lease.busy = true; lease.views = views;
+    index = lruIdx;
+    if (index >= 0) gMipCache[index] = lease;
+    return true;
 }
 
 /// 1:1 exact upstream `@glass-hq/liquid-glass` `optics/recipe.ts` (`regular` & `clear`) + `optics/color.ts` `toneMatrix`.
@@ -471,7 +520,7 @@ BOOL LGBackboardRenderGlass(id<MTLDevice> device,
     const NSUInteger cropH = request->srcCropH > 0 ? (NSUInteger)request->srcCropH : origSrcH;
     if (cropX + cropW > origSrcW || cropY + cropH > origSrcH) return NO;
 
-    // Cap pyramid mip0 resolution at <= 1024px (and <= 0.5x on large surfaces > 512px) for <0.15ms 120Hz speed
+    // Retain the original source crop and resolution limit.
     NSUInteger pyrW = cropW;
     NSUInteger pyrH = cropH;
     if (pyrW > kMaxPyramidDim || pyrH > kMaxPyramidDim) {
@@ -484,7 +533,9 @@ BOOL LGBackboardRenderGlass(id<MTLDevice> device,
     id<MTLRenderPipelineState> blurPipe = nil;
     id<MTLRenderPipelineState> glassPipe = nil;
     id<MTLTexture> clearTex = nil;
-    id<MTLTexture> mipTex = nil;
+    LGMipSlot lease{};
+    int slotIndex = -1;
+    const NSUInteger targetLevels = request->isRegular ? kMaxPyramidLevels : 4u;
     {
         ScopedLock guard(&gLock);
         ResetLocked(device);
@@ -493,11 +544,20 @@ BOOL LGBackboardRenderGlass(id<MTLDevice> device,
         if (!EnsureSharedPipelinesLocked(device, lib)) return NO;
         glassPipe = EnsureGlassPipelineLocked(device, lib, destinationTexture.pixelFormat);
         clearTex = EnsureClear1x1Locked(device);
-        const uintptr_t cmdKey = (uintptr_t)(__bridge void *)commandBuffer;
-        mipTex = AcquireMipLocked(device, pyrW, pyrH, cmdKey);
+        if (!AcquireMipLocked(device, pyrW, pyrH, targetLevels, lease, slotIndex)) return NO;
         copyPipe = gCopyPipe;
         blurPipe = gBlurPipe;
     }
+    id<MTLTexture> mipTex = lease.tex;
+    NSArray<id<MTLTexture>> *mipViews = lease.views;
+    const uint64_t ticket = lease.lastUse;
+    [commandBuffer addCompletedHandler:^(__unused id<MTLCommandBuffer> completed) {
+        // Strong references also protect encoders created with unretained resources.
+        (void)mipViews; (void)mipTex;
+        if (slotIndex < 0) return;
+        ScopedLock guard(&gLock);
+        if (gMipCache[slotIndex].lastUse == ticket) gMipCache[slotIndex].busy = false;
+    }];
     if (!copyPipe || !blurPipe || !glassPipe || !clearTex || !mipTex) return NO;
 
     const NSUInteger texW = mipTex.width;
@@ -537,7 +597,6 @@ BOOL LGBackboardRenderGlass(id<MTLDevice> device,
     // Pass 2: Build 13-tap diamond blur pyramid
     // - `clear` material uses blur=0.75 (max mip ~2.5) -> 4 levels
     // - `regular` material uses blur=5, fillBlur=8, bleedBlur=up to 160 -> up to 7 levels (exact upstream optics)
-    const NSUInteger targetLevels = request->isRegular ? kMaxPyramidLevels : 4u;
     const NSUInteger maxLevels = mipTex.mipmapLevelCount < targetLevels ? mipTex.mipmapLevelCount : targetLevels;
     for (NSUInteger dstLvl = 1; dstLvl < maxLevels; ++dstLvl) {
         const NSUInteger srcLvl = dstLvl - 1;
@@ -546,17 +605,13 @@ BOOL LGBackboardRenderGlass(id<MTLDevice> device,
         const NSUInteger dstActiveW = (pyrW >> dstLvl) > 1 ? (pyrW >> dstLvl) : 1;
         const NSUInteger dstActiveH = (pyrH >> dstLvl) > 1 ? (pyrH >> dstLvl) : 1;
 
-        id<MTLTexture> dstView = [mipTex newTextureViewWithPixelFormat:kPyramidFormat
-                                                           textureType:MTLTextureType2D
-                                                                levels:NSMakeRange(dstLvl, 1)
-                                                                slices:NSMakeRange(0, 1)];
-        if (!dstView) break;
+        id<MTLTexture> dstView = mipViews[dstLvl - 1];
         MTLRenderPassDescriptor *bPass = [MTLRenderPassDescriptor renderPassDescriptor];
         bPass.colorAttachments[0].texture = dstView;
         bPass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         bPass.colorAttachments[0].storeAction = MTLStoreActionStore;
         id<MTLRenderCommandEncoder> bEnc = [commandBuffer renderCommandEncoderWithDescriptor:bPass];
-        if (!bEnc) break;
+        if (!bEnc) return NO;
         MTLViewport bVP = { 0.0, 0.0, (double)dstActiveW, (double)dstActiveH, 0.0, 1.0 };
         [bEnc setViewport:bVP];
         [bEnc setRenderPipelineState:blurPipe];
@@ -627,6 +682,8 @@ void LGBackboardRendererShutdown(void) {
         gMipCache[i].w = 0;
         gMipCache[i].h = 0;
         gMipCache[i].lastUse = 0;
-        gMipCache[i].lastCmdKey = 0;
+        gMipCache[i].views = nil;
+        gMipCache[i].busy = false;
+        gMipCache[i].bytes = 0;
     }
 }

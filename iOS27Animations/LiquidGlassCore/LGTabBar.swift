@@ -689,7 +689,7 @@ final class LGTabBar: UIView {
     }
 
     private func stopDisplayLink() {
-        displayLink?.isPaused = true
+        displayLink?.invalidate(); displayLink = nil
     }
 
     @objc private func stepFrame(_ link: CADisplayLink) {
@@ -1035,7 +1035,7 @@ final class LGSearchGlassButton: UIView {
         let localRect = currentDeformedRect(restingFrame: CGRect(origin: .zero, size: bounds.size))
         onFlexChanged?(localRect, flex.light)
         if !moving {
-            displayLink?.isPaused = true
+            displayLink?.invalidate(); displayLink = nil
         }
     }
 }

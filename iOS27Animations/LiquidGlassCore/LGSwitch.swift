@@ -89,7 +89,9 @@ final class LGSwitch: LGInputControl {
             lensSurface.invalidateBackdrop()
             stepPhysics(0)
         } else {
-            displayLink?.isPaused = true
+            displayLink?.invalidate()
+            displayLink = nil
+            lastTimestamp = 0
         }
     }
 
@@ -247,7 +249,9 @@ final class LGSwitch: LGInputControl {
         lastTimestamp = now
         let moving = stepPhysics(dt)
         if !moving && !isHeld {
-            displayLink?.isPaused = true
+            displayLink?.invalidate()
+            displayLink = nil
+            lastTimestamp = 0
         }
     }
 

@@ -319,6 +319,12 @@ struct LGRecipeBuilder {
 /// GPU 13-tap blur pyramid + 1:1 @glass-hq/liquid-glass render encoder helper.
 final class LGRendererBridge {
     private var mipTexture: MTLTexture?
+    private var levelViews: [MTLTexture] = []
+
+    func releaseIdleResources() {
+        levelViews.removeAll(keepingCapacity: false)
+        mipTexture = nil
+    }
 
     private func ensureMipTexture(device: MTLDevice, width: Int, height: Int) -> MTLTexture? {
         guard width > 0, height > 0 else { return nil }
@@ -336,8 +342,17 @@ final class LGRendererBridge {
         desc.mipmapLevelCount = levels
         desc.usage = [.shaderRead, .renderTarget]
         desc.storageMode = .private
-        mipTexture = device.makeTexture(descriptor: desc)
-        return mipTexture
+        guard let next = device.makeTexture(descriptor: desc) else { return nil }
+        var views: [MTLTexture] = []
+        views.reserveCapacity(levels - 1)
+        for i in 1..<levels {
+            guard let view = next.makeTextureView(pixelFormat: next.pixelFormat, textureType: .type2D,
+                levels: i..<(i + 1), slices: 0..<1) else { return nil }
+            views.append(view)
+        }
+        levelViews = views
+        mipTexture = next
+        return next
     }
 
     func buildBlurPyramid(
@@ -372,19 +387,14 @@ final class LGRendererBridge {
             let srcLevel = dstLevel - 1
             let srcW = max(1, mip.width >> srcLevel)
             let srcH = max(1, mip.height >> srcLevel)
-            guard let dstView = mip.makeTextureView(
-                pixelFormat: mip.pixelFormat,
-                textureType: .type2D,
-                levels: dstLevel..<(dstLevel + 1),
-                slices: 0..<1
-            ) else { continue }
+            let dstView = levelViews[dstLevel - 1]
 
             let pass = MTLRenderPassDescriptor()
             pass.colorAttachments[0].texture = dstView
             pass.colorAttachments[0].loadAction = .dontCare
             pass.colorAttachments[0].storeAction = .store
 
-            guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { continue }
+            guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
             enc.setRenderPipelineState(blurPipeline)
             enc.setFragmentTexture(mip, index: 0)
             var blurUniforms = LGBlurUniforms(

@@ -250,6 +250,12 @@ final class LGButtonFlexBehavior: NSObject, UIGestureRecognizerDelegate {
     @objc private func tick(_ link: CADisplayLink) {
         let dt = lastTS > 0 ? Float(min(0.05, max(1.0 / 240.0, link.timestamp - lastTS))) : (1.0 / 60.0)
         lastTS = link.timestamp
+        guard button?.window != nil, pillView?.window != nil else {
+            isPressed = false; flex.release(); glowLayer.opacity = 0
+            pillView?.transform = .identity
+            displayLink?.invalidate(); displayLink = nil
+            return
+        }
         let moving = flex.step(dt)
         let sx = CGFloat(flex.scaleX.value)
         let sy = CGFloat(flex.scaleY.value)
@@ -278,7 +284,7 @@ final class LGButtonFlexBehavior: NSObject, UIGestureRecognizerDelegate {
         if !moving && !isPressed {
             pillView?.transform = .identity
             glowLayer.opacity = 0.0
-            displayLink?.isPaused = true
+            displayLink?.invalidate(); displayLink = nil
         }
     }
 }

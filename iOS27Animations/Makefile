@@ -15,6 +15,9 @@ iOS2627Anims_SWIFT_FILES += $(wildcard LiquidGlassCore/*.swift) GlassExtras/Inte
 # Older libobjc runtimes cannot load signed class_ro pointers from new clang.
 iOS2627Anims_CFLAGS = -Oz -fobjc-arc -Wall -Wextra -Wno-deprecated-declarations -fno-ptrauth-objc-class-ro -ILiquidGlassCore -I$(FLASHLIGHT_GEN_DIR)/backend -I$(FLASHLIGHT_GEN_DIR)/frontend -I$(FLASHLIGHT_GEN_DIR)/integration
 iOS2627Anims_SWIFTFLAGS = -Osize -whole-module-optimization
+ifeq ($(PROFILE_APP_LIBRARY),1)
+iOS2627Anims_SWIFTFLAGS += -D I27_GLASS_PROFILE
+endif
 iOS2627Anims_LDFLAGS = -Wl,-dead_strip -lc++
 iOS2627Anims_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore CoreGraphics Metal MetalKit CoreVideo IOSurface Accelerate
 iOS2627Anims_SWIFT_VERSION = 5

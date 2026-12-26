@@ -70,6 +70,12 @@ final class LUI27Config: NSObject {
         }
     }
 
+    private var opticalSettings: [Int] {
+        [materialMode, appearanceMode, tabBarMaterialMode, tabBarAppearanceMode,
+         glass3DMaterialMode, glass3DAppearanceMode, popupMaterialMode, popupAppearanceMode,
+         editMenuMaterialMode, editMenuAppearanceMode, systemGlassMaterialMode, systemGlassAppearanceMode,
+         fingerGlowEnabled ? 1 : 0]
+    }
     private static var libSandyApplied = false
     private static func acquireSandboxAccess() {
         guard !libSandyApplied else { return }
@@ -118,6 +124,7 @@ final class LUI27Config: NSObject {
                 guard let obs else { return }
                 let cfg = Unmanaged<LUI27Config>.fromOpaque(obs).takeUnretainedValue()
                 DispatchQueue.main.async {
+                    let look = cfg.opticalSettings
                     let inputs = [cfg.switchEnabled, cfg.sliderEnabled, cfg.segmentedEnabled]
                     let oldTop = cfg.topProgressiveBlurEnabled
                     let oldLoupe = cfg.loupeEnabled
@@ -125,7 +132,7 @@ final class LUI27Config: NSObject {
                     if inputs != [cfg.switchEnabled, cfg.sliderEnabled, cfg.segmentedEnabled] { lgRefreshMountedControls() }
                     if oldTop != cfg.topProgressiveBlurEnabled { LGProgressiveBlurView.refreshBars() }
                     if oldLoupe && !cfg.loupeEnabled { LGColorPadLoupe.dismissAll() }
-                    LGGlassSurface.refreshAllActive()
+                    if look != cfg.opticalSettings { LGGlassSurface.refreshAllActive() }
                 }
             },
             Self.notifyName,

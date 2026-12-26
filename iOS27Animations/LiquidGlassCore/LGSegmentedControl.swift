@@ -174,7 +174,9 @@ final class LGSegmentedControl: LGInputControl {
             lensSurface.invalidateBackdrop()
             stepPhysics(0)
         } else {
-            displayLink?.isPaused = true
+            displayLink?.invalidate()
+            displayLink = nil
+            lastTimestamp = 0
         }
     }
 
@@ -409,7 +411,9 @@ final class LGSegmentedControl: LGInputControl {
         lastTimestamp = now
         let moving = stepPhysics(dt)
         if !moving && overIndex == nil && lensSizeSpring.target == 0 {
-            displayLink?.isPaused = true
+            displayLink?.invalidate()
+            displayLink = nil
+            lastTimestamp = 0
         }
     }
 

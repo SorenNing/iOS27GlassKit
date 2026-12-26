@@ -269,13 +269,20 @@ final class LGGlobalBackdropLoop: NSObject {
 @MainActor
 final class LGGlassSurface: UIView {
     private static let activeSurfaces = NSHashTable<LGGlassSurface>.weakObjects()
+    private static let fallbackCandidates = NSHashTable<LGGlassSurface>.weakObjects()
+
+    private func refreshCandidate() {
+        if window != nil && !isLens && autoLiveBackdrop && !isUsingNativeBackboard {
+            Self.fallbackCandidates.add(self)
+        } else { Self.fallbackCandidates.remove(self) }
+    }
 
     static func allActiveSurfaces() -> [LGGlassSurface] {
         activeSurfaces.allObjects
     }
 
     static var hasAutoLiveSurfaces: Bool {
-        for s in activeSurfaces.allObjects {
+        for s in fallbackCandidates.allObjects {
             if !s.isLens && s.autoLiveBackdrop && !s.isUsingNativeBackboard && s.isEffectivelyVisible {
                 return true
             }
@@ -321,7 +328,7 @@ final class LGGlassSurface: UIView {
         var lastDark: Bool = false
     }
     private var nativeUnits: [NativeGlassUnit] = []
-    private(set) var isUsingNativeBackboard: Bool = false
+    private(set) var isUsingNativeBackboard: Bool = false { didSet { if oldValue != isUsingNativeBackboard { refreshCandidate() } } }
 
     // MARK: - Metal Path (Used for active finger-drag Lens chromatic dispersion, or Safe-Mode fallback)
     private let metalLayer = CAMetalLayer()
@@ -347,7 +354,7 @@ final class LGGlassSurface: UIView {
 
     // Public API (100% compatible with all modules)
     var keepOutputTexture: Bool = false
-    var autoLiveBackdrop: Bool = false
+    var autoLiveBackdrop: Bool = false { didSet { if autoLiveBackdrop != oldValue { refreshCandidate() } } }
     var useSharedWindowBackdrop: Bool = false
     var captureLowerWindows: Bool = false
     var allowZeroAlphaPrewarm: Bool = false
@@ -365,7 +372,7 @@ final class LGGlassSurface: UIView {
     private(set) var detectedDarkness: Float = 0.0
 
     // Optical geometry & parameters
-    var isLens: Bool = false
+    var isLens: Bool = false { didSet { if oldValue != isLens { refreshCandidate() } } }
     var featureModule: LGFeatureModule = .controls
     var liftedMaterial: LGMaterial = .lens
     var lensLift: Float = 0.0
@@ -438,9 +445,6 @@ final class LGGlassSurface: UIView {
         metalLayer.isOpaque = false
         metalLayer.presentsWithTransaction = false
         metalLayer.isHidden = true
-        if let device = LGMetalContext.shared?.device {
-            metalLayer.device = device
-        }
         layer.addSublayer(metalLayer)
         Self.activeSurfaces.add(self)
     }
@@ -451,6 +455,7 @@ final class LGGlassSurface: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        refreshCandidate()
         if let scale = window?.screen.scale {
             metalLayer.contentsScale = scale
             if !bounds.isEmpty {
@@ -506,9 +511,18 @@ final class LGGlassSurface: UIView {
         }
     }
 
-    func pauseRendering() {
+    private func releaseLocalResources() {
         cachedBackdrop = nil
         cachedContent = nil
+        backdropCapturer.releaseIdleResources()
+        contentCapturer.releaseIdleResources()
+        bridge.releaseIdleResources()
+        localBackdropVersion = 0
+        lastRenderedSignature = 0
+    }
+
+    func pauseRendering() {
+        releaseLocalResources()
         outputTexture = nil
         lastRenderedSignature = 0
         hasPresentedOnce = false
@@ -678,7 +692,10 @@ final class LGGlassSurface: UIView {
             }
         }
         isUsingNativeBackboard = true
-        if !metalLayer.isHidden { metalLayer.isHidden = true }
+        if !metalLayer.isHidden {
+            metalLayer.isHidden = true
+            releaseLocalResources()
+        }
         CATransaction.commit()
         if !hasPresentedOnce {
             hasPresentedOnce = true
@@ -750,6 +767,13 @@ final class LGGlassSurface: UIView {
     func renderFrame(forceCapture: Bool = false, inScrollFlow: Bool = false) {
         lastLocalPassSucceeded = false
         guard let win = window, isEffectivelyVisible else { return }
+        #if I27_GLASS_PROFILE
+        let renderBegan = CACurrentMediaTime()
+        defer {
+            LGProfile.record(start: renderBegan, native: isUsingNativeBackboard,
+                             textures: cachedBackdrop?.allocatedSize ?? 0)
+        }
+        #endif
 
         // Primary path: Zero-Copy Native Backboardd 120Hz Glass for ALL surfaces INCLUDING chained lenses!
         if nativeReady && renderNativeBackboard() { return }
@@ -765,6 +789,7 @@ final class LGGlassSurface: UIView {
         }
 
         guard let ctx = LGMetalContext.shared else { return }
+        if metalLayer.device == nil { metalLayer.device = ctx.device }
         lastRenderTimestamp = CACurrentMediaTime()
 
         let scale = win.screen.scale
@@ -792,9 +817,9 @@ final class LGGlassSurface: UIView {
             onToneChanged?(isDark)
         }
 
-        var mapTransformOverride: SIMD4<Float>? = nil
-        var densityOverride: Float? = nil
-        var precomputedMip: MTLTexture? = nil
+        let mapTransformOverride: SIMD4<Float>? = nil
+        let densityOverride: Float? = nil
+        let precomputedMip: MTLTexture? = nil
         var activeBackdropVersion: UInt64 = localBackdropVersion
 
         if isLens {
@@ -854,6 +879,7 @@ final class LGGlassSurface: UIView {
                     device: ctx.device,
                     darkHint: isDark,
                     captureLowerWindows: captureLowerWindows,
+                    requireCurrentPixels: needsLocalShapes,
                     outDarkness: &sampledDarkness,
                     outChanged: &pixelsChanged
                 ) {
@@ -952,3 +978,27 @@ final class LGGlassSurface: UIView {
         }
     }
 }
+
+#if I27_GLASS_PROFILE
+// Opt-in only. Aggregated counters, no UI contents or per-touch logging.
+@MainActor
+private enum LGProfile {
+    static var since: CFTimeInterval = 0
+    static var nativeCount = 0, localCount = 0, slowCount = 0, maxTextureBytes = 0
+    static var maximum: CFTimeInterval = 0
+    static func record(start: CFTimeInterval, native: Bool, textures: Int) {
+        let now = CACurrentMediaTime(), cost = now - start
+        if since == 0 { since = now }
+        if native { nativeCount += 1 } else { localCount += 1 }
+        if cost > 1.0 / 120.0 { slowCount += 1 }
+        maximum = max(maximum, cost)
+        maxTextureBytes = max(maxTextureBytes, textures)
+        guard now - since >= 5 else { return }
+        let all = LGGlassSurface.allActiveSurfaces()
+        let count = all.filter { $0.isEffectivelyVisible }.count
+        let thermal = ProcessInfo.processInfo.thermalState.rawValue
+        NSLog("[GlassKit.Profile] native=\(nativeCount) local=\(localCount) slowSubmits=\(slowCount) maxMS=\(maximum*1000) visible=\(count) maxInputBytes=\(maxTextureBytes) thermal=\(thermal)")
+        since = now; nativeCount = 0; localCount = 0; slowCount = 0; maximum = 0; maxTextureBytes = 0
+    }
+}
+#endif

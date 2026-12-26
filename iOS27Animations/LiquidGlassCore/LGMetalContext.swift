@@ -141,6 +141,15 @@ final class LGTextureCapturer {
     private(set) var lastContentHash: UInt64 = 0
     private(set) var lastUploadVersion: UInt64 = 0
     private var lastTexSize: (Int, Int) = (0, 0)
+    private let rgbSpace = CGColorSpaceCreateDeviceRGB()
+
+    func releaseIdleResources() {
+        guard !isCapturing else { return }
+        texture = nil
+        pixelBuffer.removeAll(keepingCapacity: false)
+        lastTexSize = (0, 0)
+        lastContentHash = 0
+    }
 
     private func ensureTexture(device: MTLDevice, width: Int, height: Int) -> MTLTexture? {
         guard width > 0, height > 0 else { return nil }
@@ -328,6 +337,7 @@ final class LGTextureCapturer {
         device: MTLDevice,
         darkHint: Bool,
         captureLowerWindows: Bool = false,
+        requireCurrentPixels: Bool = false,
         outDarkness: UnsafeMutablePointer<Float>? = nil,
         outChanged: UnsafeMutablePointer<Bool>? = nil
     ) -> MTLTexture? {
@@ -337,7 +347,7 @@ final class LGTextureCapturer {
         }
         let texW = max(1, Int(ceil(regionInWindow.width * scale)))
         let texH = max(1, Int(ceil(regionInWindow.height * scale)))
-        guard texW <= 2048, texH <= 2048 else {
+        guard texW <= 4096, texH <= 4096, texW * texH <= 8_388_608 else {
             outChanged?.pointee = false
             return nil
         }
@@ -370,7 +380,7 @@ final class LGTextureCapturer {
         }
 
         let lowerWins: [UIWindow] = captureLowerWindows ? Self.visibleLowerWindows(below: window) : []
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let colorSpace = rgbSpace
         let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
 
         LUI27CaptureState.begin()
@@ -527,7 +537,7 @@ final class LGTextureCapturer {
             darkPtr.pointee = Float(1.0 - min(1.0, max(0.0, avgLuma)))
         }
 
-        let changed = recreated || (hash != lastContentHash) || (lastUploadVersion == 0)
+        let changed = requireCurrentPixels || recreated || (hash != lastContentHash) || (lastUploadVersion == 0)
         outChanged?.pointee = changed
         if changed {
             lastContentHash = hash
@@ -574,7 +584,7 @@ final class LGTextureCapturer {
         view.layer.opacity = 1.0
         CATransaction.commit()
 
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let colorSpace = rgbSpace
         let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
 
         pixelBuffer.withUnsafeMutableBytes { raw in
