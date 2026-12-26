@@ -923,7 +923,9 @@ private func lgInstallControlStateHooks() {
     lgSwizzle(UISlider.self, #selector(setter: UISlider.isEnabled), #selector(UISlider.i27lg_setEnabled(_:)))
     lgSwizzle(UISegmentedControl.self, #selector(setter: UISegmentedControl.isEnabled), #selector(UISegmentedControl.i27lg_setEnabled(_:)))
     lgSwizzle(UISwitch.self, #selector(setter: UISwitch.isOn), #selector(UISwitch.i27lg_setOnFlag(_:)))
-    lgSwizzle(UISlider.self, #selector(setter: UISlider.value), #selector(UISlider.i27lg_setRawValue(_:)))
+    // Xcode 26.6 also resolves UISlider.value to NSObject.value(forKey:).
+    // The single-float property setter is distinct from setValue:animated:.
+    lgSwizzle(UISlider.self, NSSelectorFromString("setValue:"), #selector(UISlider.i27lg_setRawValue(_:)))
     lgSwizzle(UISegmentedControl.self, #selector(UISegmentedControl.setEnabled(_:forSegmentAt:)), #selector(UISegmentedControl.i27lg_setSegmentEnabled(_:forSegmentAt:)))
 }
 

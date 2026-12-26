@@ -11,6 +11,11 @@ hooks = (core / 'LGControlsHooks.swift').read_text()
 controls = hooks.split('private func lgUnclipControlAndSafeAncestors(', 1)[1].split('final class LGMenuHighlightTracker:', 1)[0]
 base = controls.split('class LGInputControl: UIControl {', 1)[1].split('private func lgInstallControlStateHooks()', 1)[0]
 assert hooks.count('lgInstallControlStateHooks()') == 2
+# The property setter and the animated API have different Objective-C ABIs.
+assert '#selector(setter: UISlider.value)' not in hooks
+assert hooks.count('lgSwizzle(UISlider.self, NSSelectorFromString("setValue:"), #selector(UISlider.i27lg_setRawValue(_:)))') == 1
+assert 'func i27lg_setRawValue(_ val: Float)' in controls
+assert hooks.count('lgSwizzle(UISlider.self, #selector(UISlider.setValue(_:animated:)), #selector(UISlider.i27lg_setValue(_:animated:)))') == 1
 assert '@MainActor\nfunc lgRefreshMountedControls()' in controls
 assert 'lgRefreshMountedControls()' in (core / 'LUI27Config.swift').read_text()
 assert 'NSHashTable<UIControl>.weakObjects()' in controls and 'lgControlHosts.allObjects' in controls
