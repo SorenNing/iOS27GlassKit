@@ -1,4 +1,4 @@
-name: iOS27GlassKit 1.0.26 arm64 + arm64e
+name: iOS27GlassKit 1.0.27 arm64 + arm64e
 on:
   workflow_dispatch:
     inputs:

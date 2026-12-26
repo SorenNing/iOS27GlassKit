@@ -97,7 +97,7 @@ final class LGBackboardUIBridge {
         }
     }
 
-    func makeBackdropLayer(groupName: String) -> CALayer? {
+    func makeBackdropLayer(groupName: String, ignoresScreenClip: Bool) -> CALayer? {
         guard let cls = Self.backdropLayerClass else { return nil }
         let layer = cls.init()
         layer.masksToBounds = true
@@ -105,7 +105,7 @@ final class LGBackboardUIBridge {
         layer.allowsEdgeAntialiasing = true
         Self.safeSet(layer, "scale", "setScale:", NSNumber(value: 1.0))
         Self.safeSet(layer, "enabled", "setEnabled:", NSNumber(value: true))
-        Self.safeSet(layer, "ignoresScreenClip", "setIgnoresScreenClip:", NSNumber(value: false))
+        Self.safeSet(layer, "ignoresScreenClip", "setIgnoresScreenClip:", NSNumber(value: ignoresScreenClip))
         Self.safeSet(layer, "marginWidth", "setMarginWidth:", NSNumber(value: 0.0))
         Self.safeSet(layer, "zoom", "setZoom:", NSNumber(value: 0.0))
         Self.safeSet(layer, "allowsInPlaceFiltering", "setAllowsInPlaceFiltering:", NSNumber(value: false))
@@ -377,6 +377,19 @@ final class LGGlassSurface: UIView {
     var mergeShapes: [(frame: CGRect, cornerRadius: CGFloat)] = []
     var mergeSmoothing: CGFloat = 6.0
     var softEdgePt: Float = 0.0
+    // Arbitrary animated shapes are not tab/search pairs. Keep their source
+    // and destination in one drawable and evaluate the shader's soft field.
+    var morphSides: SIMD3<Float>? // destination, source, recipe blend
+    var opticalGains = SIMD3<Float>(repeating: 1)
+    fileprivate var needsLocalShapes: Bool {
+        morphSides != nil || opticalGains != SIMD3<Float>(repeating: 1)
+            || (mergeShapes.count == 2 && mergeShapes[1].frame.midX < mergeShapes[0].frame.midX)
+    }
+    private(set) var lastLocalPassSucceeded = false
+    private var rejectedFilterUntil: CFTimeInterval = 0
+    private var nativeReady: Bool {
+        !needsLocalShapes && CACurrentMediaTime() >= rejectedFilterUntil && LGBackboardUIBridge.shared.isAvailable
+    }
 
     var currentBackdropTexture: MTLTexture? { cachedBackdrop }
     var continuousUpdate: Bool = false
@@ -455,7 +468,7 @@ final class LGGlassSurface: UIView {
         super.traitCollectionDidChange(previousTraitCollection)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             lastRenderedSignature = 0
-            if isUsingNativeBackboard {
+            if isUsingNativeBackboard && nativeReady {
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
                 renderFrame(forceCapture: false)
@@ -476,10 +489,7 @@ final class LGGlassSurface: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !bounds.isEmpty else { return }
-        if LGBackboardUIBridge.shared.isAvailable {
-            renderNativeBackboard()
-            return
-        }
+        if nativeReady && renderNativeBackboard() { return }
         let layerFrame = bounds.insetBy(dx: -paddingPt, dy: -paddingPt)
         let scale = window?.screen.scale ?? UIScreen.main.scale
         metalLayer.contentsScale = scale
@@ -507,10 +517,7 @@ final class LGGlassSurface: UIView {
     func invalidateBackdrop() {
         lastCaptureTime = 0
         lastRenderedSignature = 0
-        if isUsingNativeBackboard {
-            renderNativeBackboard()
-            return
-        }
+        if isUsingNativeBackboard && nativeReady && renderNativeBackboard() { return }
         if useSharedWindowBackdrop {
             LGWindowBackdropPool.shared.invalidate(window: window)
         }
@@ -547,7 +554,13 @@ final class LGGlassSurface: UIView {
         }
         while nativeUnits.count < count {
             let gName = bridge.allocateGroupName()
-            guard let backdrop = bridge.makeBackdropLayer(groupName: gName) else {
+            // The filter infers the inset from the full texture with no clip offset.
+            // Keep the full local surface when an App Library page slides offscreen,
+            // or the renderer rebuilds a shorter capsule inside the visible slice.
+            // The same rule keeps the rim outside menu rows and edge bar buttons.
+            guard let backdrop = bridge.makeBackdropLayer(
+                groupName: gName, ignoresScreenClip: featureModule == .glass3D || featureModule == .systemGlass
+            ) else {
                 teardownNativeUnits()
                 return false
             }
@@ -557,8 +570,8 @@ final class LGGlassSurface: UIView {
         return true
     }
 
-    private func renderNativeBackboard() {
-        guard let win = window, !bounds.isEmpty else { return }
+    private func renderNativeBackboard() -> Bool {
+        guard let win = window, !bounds.isEmpty else { return false }
         let scale = win.screen.scale
         let isDark = resolveEffectiveDark(window: win)
         lastResolvedDark = isDark
@@ -607,10 +620,9 @@ final class LGGlassSurface: UIView {
             targetShapes.append((rect, rad, isCap, nil))
         }
 
-        guard ensureNativeUnitCount(targetShapes.count) else { return }
-        isUsingNativeBackboard = true
-        if !metalLayer.isHidden {
-            metalLayer.isHidden = true
+        guard ensureNativeUnitCount(targetShapes.count) else {
+            rejectedFilterUntil = CACurrentMediaTime() + 0.5
+            return false
         }
 
         let bb = LGBackboardUIBridge.shared
@@ -655,18 +667,24 @@ final class LGGlassSurface: UIView {
             }
 
             if unit.lastFilterName != fName {
-                if let filter = bb.makeFilter(typeName: fName) {
-                    unit.backdropLayer.filters = [filter]
-                    nativeUnits[i].lastFilterName = fName
+                guard let filter = bb.makeFilter(typeName: fName),
+                      LGSurfaceFilter.install(filter, on: unit.backdropLayer) else {
+                    rejectedFilterUntil = CACurrentMediaTime() + 0.5
+                    teardownNativeUnits()
+                    CATransaction.commit()
+                    return false
                 }
+                nativeUnits[i].lastFilterName = fName
             }
         }
+        isUsingNativeBackboard = true
+        if !metalLayer.isHidden { metalLayer.isHidden = true }
         CATransaction.commit()
-
         if !hasPresentedOnce {
             hasPresentedOnce = true
             onPresent?()
         }
+        return true
     }
 
     // MARK: - Render Entrypoint
@@ -730,20 +748,20 @@ final class LGGlassSurface: UIView {
     }
 
     func renderFrame(forceCapture: Bool = false, inScrollFlow: Bool = false) {
+        lastLocalPassSucceeded = false
         guard let win = window, isEffectivelyVisible else { return }
 
         // Primary path: Zero-Copy Native Backboardd 120Hz Glass for ALL surfaces INCLUDING chained lenses!
-        if LGBackboardUIBridge.shared.isAvailable {
-            renderNativeBackboard()
-            return
-        }
+        if nativeReady && renderNativeBackboard() { return }
 
         // Lens path (active finger drag) or Safe-Mode fallback
         if isUsingNativeBackboard {
+            lastRenderedSignature = 0
             teardownNativeUnits()
         }
         if metalLayer.isHidden {
             metalLayer.isHidden = false
+            if autoLiveBackdrop { LGGlobalBackdropLoop.shared.notifyScrollOrMotion() }
         }
 
         guard let ctx = LGMetalContext.shared else { return }
@@ -820,10 +838,10 @@ final class LGGlassSurface: UIView {
         } else {
             // Safe-Mode fallback (strictly throttled, never blocks main thread)
             let minInterval: CFTimeInterval = inScrollFlow ? (1.0 / 15.0) : 0.40
-            let needCapture = forceCapture || cachedBackdrop == nil || (now - lastCaptureTime) >= minInterval
+            let needCapture = needsLocalShapes || forceCapture || cachedBackdrop == nil || (now - lastCaptureTime) >= minInterval
             if needCapture {
                 var excluded: [UIView] = [self]
-                if let sv = superview { excluded.append(sv) }
+                if let sv = superview, morphSides == nil { excluded.append(sv) }
                 if let bar = excludedBar { excluded.append(bar) }
                 excluded.append(contentsOf: extraExcludedViews)
                 var sampledDarkness: Float = detectedDarkness
@@ -831,7 +849,7 @@ final class LGGlassSurface: UIView {
                 if let tex = backdropCapturer.captureWindowBackdrop(
                     window: win,
                     regionInWindow: winRect,
-                    scale: 0.35,
+                    scale: needsLocalShapes ? scale : 0.35,
                     excluding: excluded,
                     device: ctx.device,
                     darkHint: isDark,
@@ -857,7 +875,7 @@ final class LGGlassSurface: UIView {
         let rad: CGFloat = cornerRadiusValue < 0
             ? min(bounds.width, bounds.height) * 0.5
             : cornerRadiusValue
-        let effectiveOpacity: CGFloat = isLens ? (alpha * CGFloat(max(0.0, min(1.0, lensLift)))) : alpha
+        let effectiveOpacity: CGFloat = isLens ? CGFloat(max(0.0, min(1.0, lensLift))) : 1
 
         let sig = computeRenderSignature(
             backdropVersion: activeBackdropVersion,
@@ -868,7 +886,7 @@ final class LGGlassSurface: UIView {
             effectiveOpacity: effectiveOpacity,
             isDark: isDark
         )
-        if !forceCapture && !isLens && hasPresentedOnce && sig == lastRenderedSignature {
+        if !needsLocalShapes && !forceCapture && !isLens && hasPresentedOnce && sig == lastRenderedSignature {
             return
         }
 
@@ -914,6 +932,8 @@ final class LGGlassSurface: UIView {
             mergeShapes: mergeShapes,
             mergeSmoothingPt: mergeSmoothing,
             softEdgePt: softEdgePt,
+            morphSides: morphSides,
+            opticalGains: opticalGains,
             viewportRect: nil,
             backdropMapTransform: mapTransformOverride,
             backdropDensityPt: densityOverride,
@@ -923,6 +943,7 @@ final class LGGlassSurface: UIView {
         if ok {
             cmd.present(drawable)
             cmd.commit()
+            lastLocalPassSucceeded = true
             lastRenderedSignature = sig
             if !hasPresentedOnce {
                 hasPresentedOnce = true

@@ -3,6 +3,7 @@
 #import "LGBackboardClearRenderer.h"
 #include "LGDesktopClearMetallib.inc"
 #include <atomic>
+#include <time.h>
 #include <dispatch/dispatch.h>
 #include <math.h>
 #include <notify.h>
@@ -22,6 +23,13 @@ static uint64_t ReadDesktopDockStylePacked(void) {
     if (!gDockStyleInit.load(std::memory_order_acquire)) {
         os_unfair_lock_lock(&gDockStyleLock);
         if (!gDockStyleInit.load(std::memory_order_relaxed)) {
+            static time_t retryAfter = 0;
+            const time_t now = time(nullptr);
+            if (now < retryAfter) {
+                os_unfair_lock_unlock(&gDockStyleLock);
+                return gDockStylePacked.load(std::memory_order_acquire);
+            }
+            retryAfter = now + 2;
             int tok = -1;
             if (notify_register_dispatch(kDesktopStyleNotify, &tok,
                 dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(int t) {
@@ -35,8 +43,8 @@ static uint64_t ReadDesktopDockStylePacked(void) {
                     gDockStylePacked.store(s, std::memory_order_relaxed);
                 }
                 gDockStyleToken = tok;
+                gDockStyleInit.store(true, std::memory_order_release);
             }
-            gDockStyleInit.store(true, std::memory_order_release);
         }
         os_unfair_lock_unlock(&gDockStyleLock);
     }

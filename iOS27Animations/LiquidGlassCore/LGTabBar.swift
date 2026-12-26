@@ -542,6 +542,19 @@ final class LGTabBar: UIView {
         }
     }
 
+    // The native single-filter path reconstructs a *right*-hand orb. A left
+    // orb must use the existing two-shape path, never a negative bogus gap.
+    // Keep actual coordinates (including deformation) for both renderers.
+    private func applySearchPair(main: CGRect, orb: CGRect) {
+        backgroundGlassView.stretchScale = CGPoint(x: 1, y: 1)
+        backgroundGlassView.shapeOffset = .zero
+        backgroundGlassView.mergeSmoothing = 12
+        backgroundGlassView.mergeShapes = [
+            (main, main.height * 0.5),
+            (orb, orb.height * 0.5),
+        ]
+    }
+
     private func updateBackgroundGlassGeometryOnly() {
         guard !bounds.isEmpty else { return }
         if let sr = mergedSearchRect, !sr.isEmpty {
@@ -565,13 +578,7 @@ final class LGTabBar: UIView {
                 width: sr.width,
                 height: sr.height
             )
-            backgroundGlassView.stretchScale = CGPoint(x: 1, y: 1)
-            backgroundGlassView.shapeOffset = .zero
-            backgroundGlassView.mergeSmoothing = 12.0
-            backgroundGlassView.mergeShapes = [
-                (mainRect, mainRect.height * 0.5),
-                (searchInUnion, searchInUnion.height * 0.5),
-            ]
+            applySearchPair(main: mainRect, orb: searchInUnion)
         } else {
             backgroundGlassView.frame = bounds
             backgroundGlassView.mergeShapes = []
@@ -770,13 +777,7 @@ final class LGTabBar: UIView {
                 width: sr.width,
                 height: sr.height
             )
-            backgroundGlassView.stretchScale = CGPoint(x: 1, y: 1)
-            backgroundGlassView.shapeOffset = .zero
-            backgroundGlassView.mergeSmoothing = 12.0
-            backgroundGlassView.mergeShapes = [
-                (mainRect, mainRect.height * 0.5),
-                (searchInUnion, searchInUnion.height * 0.5),
-            ]
+            applySearchPair(main: mainRect, orb: searchInUnion)
             if let cur = activeLight, cur.amount > 0.001 {
                 activeLight = LGFingerLight(
                     amount: cur.amount,
@@ -854,6 +855,19 @@ final class LGSearchGlassButton: UIView {
     private var displayLink: CADisplayLink?
     private var lastTimestamp: CFTimeInterval = 0
     private var isPressedState = false
+    private(set) var isEnabledState = true
+
+    // Host visibility is transient (transitions, foregrounding, mask repair).
+    // Keep the native item's availability independent of that presentation.
+    func syncHostInteraction(_ interactive: Bool) {
+        let enabled = interactive && isEnabledState
+        if !enabled && isPressedState {
+            setPressedAppearance(false)
+            flex.release()
+            ensureAnimating()
+        }
+        if isUserInteractionEnabled != enabled { isUserInteractionEnabled = enabled }
+    }
 
     var onActivate: (() -> Void)?
     var onFlexChanged: ((CGRect, LGFingerLight?) -> Void)?
@@ -907,8 +921,9 @@ final class LGSearchGlassButton: UIView {
         iconView.image = img?.withRenderingMode(.alwaysTemplate)
         iconView.tintColor = isSelected ? selectedTint : unselectedTint
         accessibilityLabel = accessibility ?? "Search"
-        isUserInteractionEnabled = isEnabled
-        alpha = isEnabled ? 1.0 : 0.45
+        isEnabledState = isEnabled
+        if !isEnabled { syncHostInteraction(false) }
+        accessibilityTraits = isEnabled ? [.button] : [.button, .notEnabled]
 
         let bColor = badgeColor ?? .systemRed
         if let b = badge, !b.isEmpty {
@@ -968,7 +983,7 @@ final class LGSearchGlassButton: UIView {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
+        guard isEnabledState, isUserInteractionEnabled, let touch = touches.first else { return }
         let pt = touch.location(in: self)
         setPressedAppearance(true)
         flex.press(at: pt, width: Float(bounds.width), height: Float(bounds.height),
@@ -977,17 +992,18 @@ final class LGSearchGlassButton: UIView {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
+        guard isPressedState, isEnabledState, isUserInteractionEnabled, let touch = touches.first else { return }
         let pt = touch.location(in: self)
         flex.move(at: pt, reducedMotion: UIAccessibility.isReduceMotionEnabled)
         ensureAnimating()
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let mayActivate = isPressedState && isEnabledState && isUserInteractionEnabled && !isHidden && alpha > 0.01
         setPressedAppearance(false)
         flex.release()
         ensureAnimating()
-        if let pt = touches.first?.location(in: self), bounds.insetBy(dx: -12, dy: -12).contains(pt) {
+        if mayActivate, let pt = touches.first?.location(in: self), bounds.insetBy(dx: -12, dy: -12).contains(pt) {
             onActivate?()
         }
     }

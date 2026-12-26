@@ -53,7 +53,12 @@ final class LGTouchAnchorTracker {
             steps += 1
         }
         lastSourceRectInWindow = bestRect
-        lastTriggerButton = bestButton
+        if let leaf = touch.view, let (bar, pill) = LGButtonFlexBehavior.source(for: leaf) {
+            lastSourceRectInWindow = pill.convert(pill.bounds, to: window)
+            lastTriggerButton = bar
+        } else {
+            lastTriggerButton = bestButton
+        }
     }
 
     func recentSourceInfo(convertedTo targetView: UIView, maxAge: CFTimeInterval = 1.8) -> (rect: CGRect, button: UIView?)? {
@@ -74,333 +79,342 @@ final class LGTouchAnchorTracker {
     }
 }
 
-/// Exact 1:1 @glass-hq/liquid-glass `controls/morph.ts` 120Hz container-level liquid droplet animator.
-/// Animates the REAL menu container (both live backboardd glass AND menu items together — zero clipping, zero ghosts):
-/// - Open: `opens = [0.35, 0.75]`, vertical `kick` overshoot (+80/-80pt for 70ms then spring back),
-///         dynamic droplet corner-radius settle at 70ms, content `zoom` (1.45->1.0 at 84ms), and source button melt.
-/// - Close: `closes = [0.49, 0.8]` native 120Hz CASpringAnimation directly on the real menu container back into the trigger button.
+// Two independently integrated shapes share a timebase and one soft glass field.
+// No cloned menu, delayed screenshot, or second overlay window.
+private final class LGDropSprings {
+    private static let timing = LGTiming(response: 0.35, damping: 0.75)
+    let x = LGSpring(0, timing), y = LGSpring(0, timing)
+    let w = LGSpring(0, timing), h = LGSpring(0, timing)
+    let scale = LGSpring(1, timing), radius = LGSpring(0, timing)
+    let kick = LGSpring(0, timing)
+
+    func aim(at centre: CGPoint, size: CGSize, factor: CGFloat, corner: CGFloat, timing: LGTiming, jump: Bool = false) {
+        func set(_ spring: LGSpring, _ value: CGFloat) {
+            if jump { spring.jump(Float(value)) } else { spring.to(Float(value), timing) }
+        }
+        set(x, centre.x); set(y, centre.y); set(w, size.width); set(h, size.height)
+        set(scale, factor); set(radius, corner)
+        if jump { kick.jump(0) }
+    }
+
+    func advance(_ dt: Float) -> Bool {
+        var moving = scale.step(dt, rest: 0.001)
+        for channel in [x, y, w, h, radius, kick] {
+            if channel.step(dt, rest: 0.1) { moving = true }
+        }
+        return moving
+    }
+
+    var box: CGRect {
+        let s = max(0.001, CGFloat(scale.value))
+        let width = max(0.01, CGFloat(w.value) * s)
+        let height = max(0.01, CGFloat(h.value) * s)
+        return CGRect(x: CGFloat(x.value) - width / 2, y: CGFloat(y.value) + s * CGFloat(kick.value) - height / 2,
+                      width: width, height: height)
+    }
+    var corner: CGFloat { min(min(box.width, box.height) / 2, max(0, CGFloat(radius.value * scale.value))) }
+}
+
 @MainActor
 final class LGMenuMorphAnimator: NSObject {
+    private static weak var current: LGMenuMorphAnimator?
     private weak var platterHost: UIView?
     private weak var menuContainer: UIView?
     private weak var contentView: UIView?
     private weak var surface: LGGlassSurface?
-    private weak var triggerButton: UIView?
-
-    private var displayLink: CADisplayLink?
-    private var lastTimestamp: CFTimeInterval = 0
-    private var elapsed: CFTimeInterval = 0
-    private var kickedBack = false
-    private var clearedZoom = false
-    private var radiusSettled = false
-
-    private let dxSpring = LGSpring(0, LGTiming(response: 0.35, damping: 0.75))
-    private let dySpring = LGSpring(0, LGTiming(response: 0.35, damping: 0.75))
-    private let scaleXSpring = LGSpring(1, LGTiming(response: 0.35, damping: 0.75))
-    private let scaleYSpring = LGSpring(1, LGTiming(response: 0.35, damping: 0.75))
-    private let kickSpring = LGSpring(0, LGTiming(response: 0.14, damping: 1.0))
-    private let radiusSpring = LGSpring(20, LGTiming(response: 0.35, damping: 0.75))
-    private let zoomSpring = LGSpring(1, LGTiming(response: 0.21, damping: 1.0))
-    private let shownSpring = LGSpring(1, LGTiming(response: 0.35, damping: 0.75))
-    private let btnScaleSpring = LGSpring(1, LGTiming(response: 0.35, damping: 0.75))
-    private let btnAlphaSpring = LGSpring(1, LGTiming(response: 0.35, damping: 0.75))
-
-    private var targetBounds: CGRect = .zero
-    private var targetCornerRadius: CGFloat = 20.0
-    private var lastDxStart: CGFloat = 0
-    private var lastDyStart: CGFloat = 0
-    private var lastCollapsedScale: CGFloat = 0.28
-    private var lastKickSign: Float = 1.0
+    private weak var sourceFace: UIView?
+    private weak var sourcePill: UIView?
+    private var originalFaceTransform = CGAffineTransform.identity
+    private var originalFaceAlpha: CGFloat = 1
+    private var originalPillOpacity: Float = 1
+    private var originalContentTransform = CGAffineTransform.identity
+    private var originalContentAlpha: CGFloat = 1
+    private var originalContentMask: CALayer?
+    private let clip = CAShapeLayer()
+    private let openingTiming = LGTiming(response: 0.35, damping: 0.75)
+    private let close = LGTiming(response: 0.49, damping: 0.8)
+    private let menu = LGDropSprings(), face = LGDropSprings()
+    private let shown = LGSpring(0, LGTiming(response: 0.35, damping: 0.75))
+    private let faceShown = LGSpring(1, LGTiming(response: 0.35, damping: 0.75))
+    private let zoom = LGSpring(1, LGTiming(response: 0.21, damping: 1))
+    private let soft = LGSpring(0, LGTiming(response: 0.07, damping: 1))
+    private let blur = LGSpring(0, LGTiming(response: 0.21, damping: 1))
+    private let blend = LGSpring(0, LGTiming(response: 0.35, damping: 0.85))
+    private var origin = CGRect.zero, target = CGRect.zero
+    private var corner: CGFloat = 0
+    private var link: CADisplayLink?
+    private var elapsed: Double = 0, previous: Double = 0
+    private var closing = false, captured = false
+    private var savedPadding: CGFloat = 0
+    private var usingField = false
+    private var standIn: UIView? { sourcePill?.window == nil ? nil : sourcePill }
     private(set) var isRunning = false
 
     init(platterHost: UIView, surface: LGGlassSurface) {
         self.platterHost = platterHost
         self.surface = surface
         super.init()
+        clip.fillColor = UIColor.black.cgColor
+    }
+    deinit { link?.invalidate() }
+    private func middle(_ r: CGRect) -> CGPoint { CGPoint(x: r.midX, y: r.midY) }
+    private var side: CGFloat { min(origin.width, origin.height) }
+    private var collapsed: CGFloat { 0.5 * side / max(1, max(target.width, target.height)) }
+    private var impulse: Float {
+        (target.midY >= origin.midY ? 80.0 : -80.0) * lgClamp(Float((target.height - 60) / 140), 0.5, 1)
     }
 
-    deinit {
-        displayLink?.invalidate()
-        if let btn = triggerButton {
-            DispatchQueue.main.async {
-                btn.transform = .identity
-                btn.alpha = 1.0
-            }
-        }
+    private func positionMenu(collapsing: Bool, jump: Bool) {
+        let size = collapsing ? CGSize(width: target.width, height: target.width) : target.size
+        menu.aim(at: middle(collapsing ? origin : target), size: size,
+                 factor: collapsing ? collapsed : 1, corner: collapsing ? target.width / 2 : target.width,
+                 timing: closing ? close : openingTiming, jump: jump)
     }
 
-    private func findContentListView(in container: UIView) -> UIView? {
-        for sub in container.subviews {
-            if sub === platterHost { continue }
-            if sub is UICollectionView || sub is UIScrollView { return sub }
-            let cname = NSStringFromClass(type(of: sub))
-            if cname.contains("CollectionView") || cname.contains("ContentView") { return sub }
-        }
-        return nil
+    private func sourceRect(_ view: UIView, in host: UIView) -> CGRect? {
+        guard let win = view.window, let dest = host.window, win.screen === dest.screen,
+              win.windowScene === dest.windowScene, let parent = view.superview else { return nil }
+        let home = CGRect(x: view.center.x - view.bounds.width / 2, y: view.center.y - view.bounds.height / 2,
+                          width: view.bounds.width, height: view.bounds.height)
+        let frame = win.convert(parent.convert(home, to: win), to: dest)
+        let local = host.convert(frame, from: dest)
+        guard !local.isEmpty, local.minX.isFinite, local.minY.isFinite,
+              local.width <= 480, local.height <= 140 else { return nil }
+        return local
     }
 
     func playOpen(container: UIView, bounds: CGRect, cornerRadius: CGFloat) {
-        guard !bounds.isEmpty, container.window != nil else { return }
-        stop(resetTransforms: true)
-
+        guard let host = platterHost, let surface, !bounds.isEmpty, container.window != nil,
+              !UIAccessibility.isReduceMotionEnabled, LGSurfaceFilter.menusEnabled() else { return }
+        if Self.current !== self {
+            if let old = Self.current, old.closing { old.stop(resetTransforms: true) }
+            Self.current = self
+        }
+        if captured && !closing { return }
         menuContainer = container
-        contentView = findContentListView(in: container)
-        targetBounds = bounds
-        targetCornerRadius = cornerRadius
-
-        let srcInfo = LGTouchAnchorTracker.shared.recentSourceInfo(convertedTo: container)
-        let srcRect: CGRect
-        if let raw = srcInfo?.rect, !raw.isEmpty {
-            let cx = min(bounds.maxX + 48, max(bounds.minX - 48, raw.midX))
-            let cy = min(bounds.maxY + 48, max(bounds.minY - 48, raw.midY))
-            let sw = min(64, max(28, raw.width))
-            let sh = min(64, max(28, raw.height))
-            srcRect = CGRect(x: cx - sw * 0.5, y: cy - sh * 0.5, width: sw, height: sh)
-        } else {
-            srcRect = CGRect(x: bounds.maxX - 40, y: bounds.minY - 4, width: 38, height: 38)
+        target = bounds
+        corner = cornerRadius
+        if !captured {
+            let info = LGTouchAnchorTracker.shared.recentSourceInfo(convertedTo: host)
+            origin = info?.rect ?? CGRect(x: bounds.maxX - 40, y: bounds.minY - 4, width: 38, height: 38)
+            if let trigger = info?.button, !trigger.isDescendant(of: container), !container.isDescendant(of: trigger),
+               let (button, pill) = LGButtonFlexBehavior.source(for: trigger),
+               let frame = sourceRect(pill, in: host), frame.intersects(bounds.insetBy(dx: -140, dy: -180)) {
+                origin = frame
+                sourceFace = button
+                sourcePill = pill
+                originalFaceAlpha = button.alpha
+                originalFaceTransform = button.transform
+                originalPillOpacity = pill.layer.opacity
+            }
+            if !origin.intersects(bounds.insetBy(dx: -200, dy: -240)) {
+                origin = CGRect(x: bounds.midX - 20, y: bounds.minY - 20, width: 40, height: 40)
+            }
+            // Use only the real list's immediate content, never move an entire window.
+            contentView = container.subviews.first { $0 is UIScrollView } ?? container.subviews.first {
+                $0 !== host && !$0.isHidden && NSStringFromClass(type(of: $0)).contains("ContentView") && !host.isDescendant(of: $0)
+            }
+            if let content = contentView {
+                originalContentTransform = content.transform
+                originalContentAlpha = content.alpha
+                originalContentMask = content.layer.mask
+            }
+            savedPadding = surface.paddingPt
+            usingField = LGMetalContext.shared != nil && contentView != nil && host.superview === container
+            if usingField {
+                let offset = max(max(0, -origin.minX), max(0, origin.maxX - target.maxX))
+                let vertical = max(max(0, -origin.minY), max(0, origin.maxY - target.maxY))
+                let pad = LGBackboardUIBridge.outsetFor(side: min(bounds.width,bounds.height), isRegular: LUI27Config.shared.glass3DMaterialMode == 0)
+                surface.paddingPt = ceil(max(offset, vertical)) + pad + 24
+                surface.excludedBar = container
+                surface.extraExcludedViews = [sourceFace, sourcePill].compactMap { $0 }
+            }
+            positionMenu(collapsing: true, jump: true)
+            face.aim(at: middle(origin), size: origin.size, factor: 1, corner: side / 2, timing: openingTiming, jump: true)
+            shown.jump(0); faceShown.jump(1); zoom.jump(1); blur.jump(0); soft.jump(0); blend.jump(0)
+            captured = true
         }
-
-        // Only melt compact bar buttons (e.g. "..." button), never home screen icons or menu cells
-        if let btn = srcInfo?.button, !btn.isDescendant(of: container), !container.isDescendant(of: btn) {
-            triggerButton = btn
-        } else {
-            triggerButton = nil
-        }
-
-        // Exact morph.ts displacement from source button center to menu resting center
-        let rawDx = srcRect.midX - bounds.midX
-        let rawDy = srcRect.midY - bounds.midY
-        let maxDx = bounds.width * 0.55 + 24.0
-        let maxDy = bounds.height * 0.55 + 24.0
-        lastDxStart = min(maxDx, max(-maxDx, rawDx))
-        lastDyStart = min(maxDy, max(-maxDy, rawDy))
-
-        let minFrom = min(srcRect.width, srcRect.height)
-        let maxTo = max(bounds.width, bounds.height)
-        lastCollapsedScale = min(0.42, max(0.18, (minFrom * 0.65) / max(1, maxTo)))
-        let openingDown = bounds.midY >= srcRect.midY
-        lastKickSign = openingDown ? 1.0 : -1.0
-
-        guard !UIAccessibility.isReduceMotionEnabled else {
-            container.transform = .identity
-            surface?.cornerRadiusValue = cornerRadius
-            surface?.renderFrame(forceCapture: false)
-            return
-        }
-
-        // Strip UIKit's stiff stock transform animation so our 120Hz morph.ts spring owns the motion cleanly
-        container.layer.removeAnimation(forKey: "transform")
-        container.layer.removeAnimation(forKey: "bounds")
-        container.layer.removeAnimation(forKey: "position")
-        container.superview?.layer.removeAnimation(forKey: "transform")
-
-        let opens = LGTiming(response: 0.35, damping: 0.75)
-        let heightFactor = lgClamp(Float((bounds.height - 60.0) / 140.0), 0.5, 1.0)
-        // Upstream morph.ts kick magnitude scaled cleanly for native menu containers
-        let kickMag = lastKickSign * 34.0 * heightFactor
-
-        dxSpring.jump(Float(lastDxStart))
-        dySpring.jump(Float(lastDyStart))
-        scaleXSpring.jump(Float(lastCollapsedScale))
-        scaleYSpring.jump(Float(lastCollapsedScale * 0.85))
-        kickSpring.jump(0.0)
-        let startRad = Float(min(bounds.width, bounds.height) * 0.42)
-        radiusSpring.jump(startRad)
-        zoomSpring.jump(1.0)
-        shownSpring.jump(0.0)
-        btnScaleSpring.jump(1.0)
-        btnAlphaSpring.jump(1.0)
-
-        dxSpring.to(0.0, opens)
-        dySpring.to(0.0, opens)
-        scaleXSpring.to(1.0, opens)
-        scaleYSpring.to(1.0, opens)
-        kickSpring.to(kickMag, LGTiming(response: 0.14, damping: 1.0))
-        // Keep droplet rounded during first 70ms like morph.ts, then settle to targetCornerRadius
-        radiusSpring.to(startRad, opens)
-        let zoomPeak = lgMix(1.38, 1.14, lgClamp(Float((bounds.height - 215.0) / 305.0)))
-        zoomSpring.to(zoomPeak, LGTiming(response: 0.21, damping: 1.0))
-        shownSpring.to(1.0, opens)
-
-        if triggerButton != nil {
-            btnScaleSpring.to(0.32, opens)
-            btnAlphaSpring.to(0.0, opens)
-        }
-
-        elapsed = 0
-        kickedBack = false
-        clearedZoom = false
-        radiusSettled = false
-        isRunning = true
-
-        applyCurrentFrame()
-        startDisplayLink()
+        closing = false
+        positionMenu(collapsing: false, jump: false)
+        let x = origin.midX + (target.midX - origin.midX) / 4
+        let y = origin.midY + (target.midY - origin.midY) / 4
+        face.aim(at: CGPoint(x: x, y: y), size: CGSize(width: side, height: side), factor: 0.25, corner: side / 2, timing: openingTiming)
+        face.w.to(Float(side), LGTiming(response: 0.21, damping: 1))
+        face.h.to(Float(side), LGTiming(response: 0.21, damping: 1))
+        face.kick.to(0, openingTiming)
+        drive()
     }
 
     func playClose(container: UIView?) {
-        stop(resetTransforms: false)
-        restoreTriggerButton(animated: true)
-
-        guard !UIAccessibility.isReduceMotionEnabled,
-              let target = container ?? menuContainer,
-              target.window != nil,
-              !target.bounds.isEmpty else {
-            return
+        guard captured, !closing, let host = platterHost, host.window != nil,
+              !UIAccessibility.isReduceMotionEnabled else {
+            if !closing { stop(resetTransforms: true) }; return
         }
-
-        // Exact upstream morph.ts `closes = [0.49, 0.8]` -> native 120Hz CASpringAnimation directly on real menu container!
-        let omega = (2.0 * CGFloat.pi) / 0.49
-        let stiffness = omega * omega
-        let damping = 2.0 * 0.80 * omega
-
-        let endTransform = CGAffineTransform(
-            translationX: lastDxStart,
-            y: lastDyStart - CGFloat(lastKickSign) * 14.0
-        ).scaledBy(x: lastCollapsedScale, y: lastCollapsedScale)
-
-        let tAnim = CASpringAnimation(keyPath: "transform")
-        tAnim.mass = 1.0
-        tAnim.stiffness = stiffness
-        tAnim.damping = damping
-        tAnim.initialVelocity = 0.0
-        tAnim.fromValue = NSValue(caTransform3D: target.layer.presentation()?.transform ?? target.layer.transform)
-        tAnim.toValue = NSValue(caTransform3D: CATransform3DMakeAffineTransform(endTransform))
-        tAnim.duration = min(0.36, tAnim.settlingDuration)
-        tAnim.fillMode = .forwards
-        tAnim.isRemovedOnCompletion = false
-        tAnim.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-
-        let oAnim = CABasicAnimation(keyPath: "opacity")
-        oAnim.fromValue = target.layer.presentation()?.opacity ?? target.layer.opacity
-        oAnim.toValue = 0.0
-        oAnim.duration = 0.22
-        oAnim.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        oAnim.fillMode = .forwards
-        oAnim.isRemovedOnCompletion = false
-
-        target.layer.removeAnimation(forKey: "transform")
-        target.layer.removeAnimation(forKey: "opacity")
-        target.layer.add(tAnim, forKey: "i27lg.morphCloseTransform")
-        target.layer.add(oAnim, forKey: "i27lg.morphCloseOpacity")
+        closing = true
+        if let pill = standIn, let updated = sourceRect(pill, in: host) { origin = updated }
+        if let surface, usingField {
+            surface.extraExcludedViews = [sourceFace, sourcePill].compactMap { $0 }
+            surface.paddingPt = max(surface.paddingPt, max(max(0, -origin.minY), max(0, origin.maxY - target.maxY)) + 73)
+        }
+        positionMenu(collapsing: true, jump: false)
+        face.aim(at: middle(origin), size: origin.size, factor: 1, corner: side / 2, timing: close)
+        face.kick.to(-impulse / 2, close)
+        drive()
     }
 
-    private func restoreTriggerButton(animated: Bool) {
-        guard let btn = triggerButton else { return }
-        triggerButton = nil
-        if animated && !UIAccessibility.isReduceMotionEnabled && btn.window != nil {
-            UIView.animate(
-                withDuration: 0.34,
-                delay: 0.0,
-                usingSpringWithDamping: 0.80,
-                initialSpringVelocity: 0.0,
-                options: [.beginFromCurrentState, .allowUserInteraction]
-            ) {
-                btn.transform = .identity
-                btn.alpha = 1.0
-            }
-        } else {
-            btn.transform = .identity
-            btn.alpha = 1.0
+    private func drive() {
+        let timing = closing ? close : openingTiming
+        elapsed = 0; previous = 0
+        shown.to(closing ? 0 : 1, timing)
+        faceShown.to(closing ? 1 : 0, timing)
+        blend.to(closing ? 1 : 0)
+        soft.to(20 * lgClamp(Float(target.height / 64)), LGTiming(response: 0.07, damping: 1))
+        blur.to(4, LGTiming(response: 0.21, damping: 1))
+        zoom.to(lgMix(1.65, 1.2, lgClamp(Float((target.height - 215) / 305))), LGTiming(response: 0.21, damping: 1))
+        menu.kick.to(impulse, LGTiming(response: 0.14, damping: 1))
+        isRunning = true
+        draw()
+        if link == nil {
+            let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
+            l.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+            l.add(to: .main, forMode: .common)
+            link = l
         }
+    }
+
+    @objc private func tick(_ l: CADisplayLink) {
+        guard platterHost?.window != nil, menuContainer?.window != nil, LGSurfaceFilter.menusEnabled(),
+              !UIAccessibility.isReduceMotionEnabled else { stop(resetTransforms: true); return }
+        let dt = Float(previous > 0 ? min(0.05, max(1.0 / 240.0, l.timestamp - previous)) : max(1.0 / 240.0, l.targetTimestamp - l.timestamp))
+        previous = l.timestamp
+        let before = elapsed
+        elapsed += Double(dt)
+        func crossed(_ mark: Double) -> Bool { before < mark && elapsed >= mark }
+        var moving = menu.advance(dt)
+        if face.advance(dt) { moving = true }
+        for spring in [shown, faceShown, soft, blur, zoom, blend] {
+            if spring.step(dt) { moving = true }
+        }
+        if crossed(0.070) {
+            menu.kick.to(0, closing ? close : openingTiming)
+            if !closing { menu.radius.to(Float(corner), openingTiming) }
+        }
+        if crossed(closing ? 0.070 : 0.084) {
+            blur.to(0, LGTiming(response: 0.315, damping: 0.8))
+            zoom.to(1, LGTiming(response: 0.315, damping: 0.8))
+        }
+        if crossed(closing ? 0.070 : 0.210) { soft.to(0, LGTiming(response: 0.42, damping: 1)) }
+        if closing && crossed(0.105) { face.kick.to(0, close) }
+        draw()
+        if !moving && elapsed > 0.22 {
+            if closing { stop(resetTransforms: true) } else { settle() }
+        }
+    }
+
+    private func draw() {
+        guard let surface, let container = menuContainer else { return }
+        let box = menu.box
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let tx = box.midX - target.midX, ty = box.midY - target.midY
+        let transform = CGAffineTransform(translationX: tx, y: ty)
+        if usingField {
+            surface.morphSides = SIMD3<Float>(Float(min(target.width, target.height)), Float(side), standIn == nil ? 0 : lgClamp(blend.value))
+            surface.softEdgePt = max(0, soft.value)
+            surface.mergeSmoothing = 0
+            surface.mergeShapes = [(box, menu.corner)]
+        }
+        if let pill = standIn, let button = sourceFace {
+            let buttonScale = CGFloat(max(0.001, face.scale.value))
+            let fx = face.box.midX - origin.midX, fy = face.box.midY - origin.midY
+            let flex = pill.transform
+            let sx = max(0.01, hypot(flex.a, flex.b)), sy = max(0.01, hypot(flex.c, flex.d))
+            let translation = CGAffineTransform(translationX: fx + flex.tx, y: fy + flex.ty)
+            button.transform = originalFaceTransform.concatenating(translation.scaledBy(x: buttonScale * sx, y: buttonScale * sy))
+            button.alpha = originalFaceAlpha * CGFloat(lgClamp(faceShown.value))
+            LGSurfaceFilter.blur(CGFloat(4 * (1 - lgClamp(faceShown.value))) / buttonScale, on: button.layer)
+            if usingField {
+                let r = face.box
+                let drop = CGRect(x: r.midX + flex.tx - r.width * sx / 2, y: r.midY + flex.ty - r.height * sy / 2,
+                                  width: r.width * sx, height: r.height * sy)
+                surface.mergeShapes.append((drop, face.corner * min(sx, sy)))
+                // Keep measuring the source during its own press/release spring.
+                pill.layer.opacity = 0
+            } else {
+                pill.layer.opacity = originalPillOpacity * lgClamp(faceShown.value)
+            }
+        }
+        if usingField {
+            if let list = contentView {
+                let magnitude = CGFloat(max(0.001, menu.scale.value * zoom.value))
+                let y = box.midY - box.height * CGFloat(zoom.value) / 2 + target.height * magnitude / 2 - target.midY
+                let move = CGAffineTransform(translationX: tx, y: y)
+                list.transform = originalContentTransform.concatenating(move.scaledBy(x: magnitude, y: magnitude))
+                list.alpha = originalContentAlpha * CGFloat(lgClamp(shown.value))
+                let local = list.convert(box, from: container)
+                if originalContentMask == nil {
+                    clip.frame = list.bounds
+                    let cut = local.offsetBy(dx: -list.bounds.minX, dy: -list.bounds.minY)
+                    clip.path = UIBezierPath(roundedRect: cut, cornerRadius: menu.corner / magnitude).cgPath
+                    if list.layer.mask !== clip { list.layer.mask = clip }
+                }
+                let amount = blur.value + 4 * max(0, 1 - shown.value)
+                LGSurfaceFilter.blur(CGFloat(amount) / magnitude, on: list.layer)
+            }
+            surface.renderFrame(forceCapture: true)
+            if !surface.lastLocalPassSucceeded {
+                // Large menus or an unavailable drawable must not leave a bare list.
+                // Recover the real/native surface without holding a stale snapshot.
+                if let list = contentView {
+                    list.transform = originalContentTransform
+                    list.alpha = originalContentAlpha
+                    if list.layer.mask === clip { list.layer.mask = originalContentMask }
+                    LGSurfaceFilter.blur(0, on: list.layer)
+                }
+                surface.mergeShapes = []; surface.morphSides = nil; surface.softEdgePt = 0
+                surface.extraExcludedViews = []; surface.paddingPt = savedPadding
+                usingField = false
+            }
+        }
+        if !usingField {
+            container.transform = transform.scaledBy(x: box.width / target.width, y: box.height / target.height)
+            surface.cornerRadiusValue = menu.corner / max(0.01, CGFloat(menu.scale.value))
+            surface.renderFrame(forceCapture: false)
+        }
+    }
+
+    private func settle() {
+        link?.invalidate(); link = nil; isRunning = false
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        if !usingField { menuContainer?.transform = .identity }
+        if let list = contentView {
+            list.transform = originalContentTransform
+            list.alpha = originalContentAlpha
+            if list.layer.mask === clip { list.layer.mask = originalContentMask }
+            LGSurfaceFilter.blur(0, on: list.layer)
+        }
+        if let surface {
+            surface.mergeShapes = []; surface.softEdgePt = 0; surface.morphSides = nil
+            surface.extraExcludedViews = []; surface.paddingPt = savedPadding
+            surface.cornerRadiusValue = corner
+            if surface.window != nil { surface.renderFrame(forceCapture: true) }
+        }
+        CATransaction.commit()
     }
 
     func stop(resetTransforms: Bool = true) {
-        displayLink?.invalidate()
-        displayLink = nil
-        isRunning = false
-        if resetTransforms {
-            menuContainer?.transform = .identity
-            contentView?.transform = .identity
-            contentView?.alpha = 1.0
-            if let surf = surface {
-                surf.cornerRadiusValue = targetCornerRadius
-                surf.renderFrame(forceCapture: false)
-            }
+        guard captured else { return }
+        settle()
+        if let button = sourceFace {
+            LGSurfaceFilter.blur(0, on: button.layer)
+            button.transform = originalFaceTransform
+            button.alpha = originalFaceAlpha
         }
-    }
-
-    private func startDisplayLink() {
-        if displayLink == nil {
-            let link = CADisplayLink(target: self, selector: #selector(onTick(_:)))
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-            link.add(to: .main, forMode: .common)
-            displayLink = link
-        }
-        lastTimestamp = 0
-        displayLink?.isPaused = false
-    }
-
-    @objc private func onTick(_ link: CADisplayLink) {
-        guard let container = menuContainer, container.window != nil else {
-            stop(resetTransforms: true)
-            restoreTriggerButton(animated: false)
-            return
-        }
-        let now = link.timestamp
-        let dt: Float = lastTimestamp > 0 ? Float(min(0.04, max(1.0 / 240.0, now - lastTimestamp))) : (1.0 / 120.0)
-        lastTimestamp = now
-        elapsed += CFTimeInterval(dt)
-
-        let opens = LGTiming(response: 0.35, damping: 0.75)
-        // Exact morph.ts timeline triggers: 0.07s kick-back & radius settle, 0.084s zoom clear
-        if !kickedBack && elapsed >= 0.07 {
-            kickedBack = true
-            kickSpring.to(0.0, opens)
-        }
-        if !radiusSettled && elapsed >= 0.07 {
-            radiusSettled = true
-            radiusSpring.to(Float(targetCornerRadius), opens)
-        }
-        if !clearedZoom && elapsed >= 0.084 {
-            clearedZoom = true
-            zoomSpring.to(1.0, LGTiming(response: 0.315, damping: 0.80))
-        }
-
-        let m0 = dxSpring.step(dt, rest: 0.1)
-        let m1 = dySpring.step(dt, rest: 0.1)
-        let m2 = scaleXSpring.step(dt, rest: 1e-3)
-        let m3 = scaleYSpring.step(dt, rest: 1e-3)
-        let m4 = kickSpring.step(dt, rest: 0.1)
-        let m5 = radiusSpring.step(dt, rest: 0.2)
-        let m6 = zoomSpring.step(dt, rest: 1e-3)
-        let m7 = shownSpring.step(dt, rest: 0.005)
-        let m8 = (triggerButton != nil) ? (btnScaleSpring.step(dt, rest: 1e-3) || btnAlphaSpring.step(dt, rest: 0.005)) : false
-
-        applyCurrentFrame()
-
-        let moving = m0 || m1 || m2 || m3 || m4 || m5 || m6 || m7 || m8
-        if (!moving && kickedBack && clearedZoom && radiusSettled) || elapsed >= 0.58 {
-            stop(resetTransforms: true)
-        }
-    }
-
-    private func applyCurrentFrame() {
-        guard let container = menuContainer else { return }
-        let sx = max(0.10, CGFloat(scaleXSpring.value))
-        let sy = max(0.10, CGFloat(scaleYSpring.value))
-        let tx = CGFloat(dxSpring.value)
-        let ty = CGFloat(dySpring.value) + sy * CGFloat(kickSpring.value)
-
-        container.transform = CGAffineTransform(translationX: tx, y: ty).scaledBy(x: sx, y: sy)
-
-        let curRad = max(0.0, CGFloat(radiusSpring.value))
-        if let surf = surface {
-            surf.cornerRadiusValue = curRad
-            surf.renderFrame(forceCapture: false)
-        }
-        container.layer.cornerRadius = curRad
-
-        if let content = contentView {
-            let z = max(0.85, min(1.50, CGFloat(zoomSpring.value)))
-            content.transform = CGAffineTransform(scaleX: z, y: z)
-            content.alpha = CGFloat(lgClamp(shownSpring.value))
-        }
-
-        if let btn = triggerButton {
-            let bs = max(0.15, CGFloat(btnScaleSpring.value))
-            btn.transform = CGAffineTransform(scaleX: bs, y: bs)
-            btn.alpha = CGFloat(lgClamp(btnAlphaSpring.value))
-        }
+        sourcePill?.layer.opacity = originalPillOpacity
+        sourceFace = nil; sourcePill = nil; contentView = nil; menuContainer = nil
+        if Self.current === self { Self.current = nil }
+        captured = false; closing = false
     }
 }
 
@@ -421,10 +435,18 @@ final class LGLiquidAlertGlassHost: UIView {
         }
     }
 
-    @objc var transparencyPct: CGFloat = 25.0 {
-        didSet {
-            surface.alpha = 1.0
-        }
+    @objc var transparencyPct: CGFloat = 0 {
+        didSet { surface.alpha = max(0, min(1, 1 - transparencyPct / 100)) }
+    }
+
+    @objc(applyGlow:shade:shadow:)
+    func applyGlow(_ glow: CGFloat, shade: CGFloat, shadow: CGFloat) {
+        let gains = SIMD3<Float>(Float(glow), Float(shade), Float(shadow))
+        if surface.opticalGains == gains { return }
+        surface.opticalGains = gains
+        surface.paddingPt = gains == SIMD3<Float>(repeating: 1) ? 20 : 49
+        surface.autoLiveBackdrop = gains != SIMD3<Float>(repeating: 1)
+        surface.invalidateBackdrop()
     }
 
     override init(frame: CGRect) {
@@ -537,6 +559,8 @@ final class LGControlsBootstrap: NSObject {
         didInstall = true
 
         _ = LUI27Config.shared
+        lgInstallControlStateHooks()
+        lgSwizzle(UINavigationBar.self, #selector(UINavigationBar.layoutSubviews), #selector(UINavigationBar.i27lg_topLayout))
 
         // O(1) touch anchor tracker for 1:1 morph.ts menu open/close origin
         lgSwizzle(UIWindow.self, #selector(UIWindow.sendEvent(_:)), #selector(UIWindow.i27lg_sendEvent(_:)))
@@ -556,7 +580,7 @@ final class LGControlsBootstrap: NSObject {
                         Self.triggerContextMenuOpenMorph(controller: obj)
                     }
                 }
-                method_setImplementation(method, imp_implementationWithBlock(block))
+                class_replaceMethod(ctxUICls, presSel, imp_implementationWithBlock(block), method_getTypeEncoding(method))
             }
             let sel = NSSelectorFromString("dismissalTransitionWillBegin")
             if let method = class_getInstanceMethod(ctxUICls, sel) {
@@ -569,27 +593,21 @@ final class LGControlsBootstrap: NSObject {
                         Self.triggerContextMenuCloseMorph(controller: obj)
                     }
                 }
-                method_setImplementation(method, imp_implementationWithBlock(block))
+                class_replaceMethod(ctxUICls, sel, imp_implementationWithBlock(block), method_getTypeEncoding(method))
             }
         }
 
-        // Direct UIControl replacement for UISwitch (visual + native tracking)
+        // Single hit target for UISwitch
         lgSwizzle(UISwitch.self, #selector(UISwitch.layoutSubviews), #selector(UISwitch.i27lg_layoutSubviews))
         lgSwizzle(UISwitch.self, #selector(UISwitch.didMoveToWindow), #selector(UISwitch.i27lg_didMoveToWindow))
         lgSwizzle(UISwitch.self, #selector(UISwitch.setOn(_:animated:)), #selector(UISwitch.i27lg_setOn(_:animated:)))
-        lgSwizzle(UISwitch.self, #selector(UISwitch.beginTracking(_:with:)), #selector(UISwitch.i27lg_beginTracking(_:with:)))
-        lgSwizzle(UISwitch.self, #selector(UISwitch.continueTracking(_:with:)), #selector(UISwitch.i27lg_continueTracking(_:with:)))
-        lgSwizzle(UISwitch.self, #selector(UISwitch.endTracking(_:with:)), #selector(UISwitch.i27lg_endTracking(_:with:)))
-        lgSwizzle(UISwitch.self, #selector(UISwitch.cancelTracking(with:)), #selector(UISwitch.i27lg_cancelTracking(with:)))
+        lgSwizzle(UISwitch.self, #selector(UISwitch.hitTest(_:with:)), #selector(UISwitch.i27lg_hitTest(_:with:)))
 
-        // Direct UIControl replacement for UISlider (visual + native tracking — zero scroll/edge-swipe steal!)
+        // Single hit target for UISlider
         lgSwizzle(UISlider.self, #selector(UISlider.layoutSubviews), #selector(UISlider.i27lg_layoutSubviews))
         lgSwizzle(UISlider.self, #selector(UISlider.didMoveToWindow), #selector(UISlider.i27lg_didMoveToWindow))
         lgSwizzle(UISlider.self, #selector(UISlider.setValue(_:animated:)), #selector(UISlider.i27lg_setValue(_:animated:)))
-        lgSwizzle(UISlider.self, #selector(UISlider.beginTracking(_:with:)), #selector(UISlider.i27lg_beginTracking(_:with:)))
-        lgSwizzle(UISlider.self, #selector(UISlider.continueTracking(_:with:)), #selector(UISlider.i27lg_continueTracking(_:with:)))
-        lgSwizzle(UISlider.self, #selector(UISlider.endTracking(_:with:)), #selector(UISlider.i27lg_endTracking(_:with:)))
-        lgSwizzle(UISlider.self, #selector(UISlider.cancelTracking(with:)), #selector(UISlider.i27lg_cancelTracking(with:)))
+        lgSwizzle(UISlider.self, #selector(UISlider.hitTest(_:with:)), #selector(UISlider.i27lg_hitTest(_:with:)))
 
         // Direct replacement + self-unclipping for UISegmentedControl
         lgSwizzle(UISegmentedControl.self, #selector(UISegmentedControl.layoutSubviews), #selector(UISegmentedControl.i27lg_layoutSubviews))
@@ -603,14 +621,18 @@ final class LGControlsBootstrap: NSObject {
               let menuView = controller.perform(menuSel)?.takeUnretainedValue() as? UIView else {
             return
         }
-        // Strip UIKit's stiff stock transform/scale animation immediately so morph.ts owns the transition
-        menuView.layer.removeAnimation(forKey: "transform")
-        menuView.layer.removeAnimation(forKey: "bounds")
-        menuView.layer.removeAnimation(forKey: "position")
-        menuView.superview?.layer.removeAnimation(forKey: "transform")
-        // Attach <GlassHighlight> sliding liquid highlight tracker to the menu view
-        Task { @MainActor in
-            LGMenuHighlightTracker.attach(to: menuView)
+        guard LGSurfaceFilter.menusEnabled() else { return }
+        Task { @MainActor [weak menuView] in
+            guard let view = menuView, LGSurfaceFilter.menusEnabled() else { return }
+            var stack = [view]
+            while let v = stack.popLast() {
+                if let glass = v as? L3GlassPlatterView {
+                    glass.presentMorph(in: view)
+                    return
+                }
+                stack.append(contentsOf: v.subviews)
+            }
+            // No eligible platter: do not remove UIKit's native animations.
         }
     }
 
@@ -636,8 +658,15 @@ final class LGControlsBootstrap: NSObject {
     }
 }
 
+private extension UINavigationBar {
+    @objc dynamic func i27lg_topLayout() {
+        i27lg_topLayout()
+        if LUI27Config.shared.topProgressiveBlurEnabled { LGProgressiveBlurView.syncNavigation(self) }
+    }
+}
+
 private extension UIWindow {
-    @objc func i27lg_sendEvent(_ event: UIEvent) {
+    @objc dynamic func i27lg_sendEvent(_ event: UIEvent) {
         if event.type == .touches, let touches = event.allTouches {
             for t in touches {
                 if t.phase == .began || t.phase == .ended {
@@ -658,7 +687,7 @@ private extension UIWindow {
 }
 
 private extension UIViewController {
-    @objc func i27lg_viewDidAppear(_ animated: Bool) {
+    @objc dynamic func i27lg_viewDidAppear(_ animated: Bool) {
         i27lg_viewDidAppear(animated)
         LGColorPadLoupe.attachIfColorPicker(self)
         if LGGlassSurface.hasAutoLiveSurfaces, let win = viewIfLoaded?.window {
@@ -669,7 +698,7 @@ private extension UIViewController {
 }
 
 private extension UIScrollView {
-    @objc func i27lg_setContentOffset(_ offset: CGPoint) {
+    @objc dynamic func i27lg_setContentOffset(_ offset: CGPoint) {
         let old = contentOffset
         i27lg_setContentOffset(offset)
         if LGGlassSurface.hasAutoLiveSurfaces && (abs(offset.x - old.x) > 0.5 || abs(offset.y - old.y) > 0.5) {
@@ -685,247 +714,381 @@ private extension UIScrollView {
 }
 
 @MainActor
-private func lgUnclipControlAndSafeAncestors(_ control: UIView) {
-    if control.clipsToBounds { control.clipsToBounds = false }
-    if control.layer.masksToBounds { control.layer.masksToBounds = false }
+private func lgUnclipControlAndSafeAncestors(_ control: UIView, owner: LGInputControl) {
+    var views = [control]
     var cur = control.superview
-    var depth = 0
-    while let sv = cur, depth < 3 {
-        if sv is UIWindow || sv is UIScrollView { break }
+    for _ in 0..<3 {
+        guard let sv = cur, !(sv is UIWindow), !(sv is UIScrollView) else { break }
         let cname = NSStringFromClass(type(of: sv))
         if cname.contains("Adaptor") || cname.contains("TitleControl") || cname.contains("TitleView")
             || cname.contains("CellContentView") || cname.contains("PSTableCell")
-            || cname.contains("UITableViewCell") || cname.contains("StackView") {
-            if sv.clipsToBounds { sv.clipsToBounds = false }
-            if sv.layer.masksToBounds { sv.layer.masksToBounds = false }
+            || sv is UITableViewCell || sv is UIStackView {
+            views.append(sv)
         }
         cur = sv.superview
-        depth += 1
+    }
+    owner.updateClipping(views)
+}
+
+// Multiple controls can share a clipping wrapper. Only the last release restores it.
+@MainActor
+private final class LGClipState: NSObject {
+    static let leases = NSMapTable<UIView, LGClipState>.weakToStrongObjects()
+    let owners = NSHashTable<LGInputControl>.weakObjects()
+    var clipped = false
+    var masked = false
+}
+
+@MainActor
+private let lgControlHosts = NSHashTable<UIControl>.weakObjects()
+
+@MainActor
+private func lgRegisterControl(_ host: UIControl) {
+    if host.window != nil { lgControlHosts.add(host) }
+    else { lgControlHosts.remove(host) }
+}
+
+// Includes native-only controls, so enabling a feature on a static screen works too.
+@MainActor
+func lgRefreshMountedControls() {
+    for host in lgControlHosts.allObjects {
+        if let control = host as? UISwitch { control.i27lg_syncSwitch() }
+        else if let control = host as? UISlider { control.i27lg_syncSlider() }
+        else if let control = host as? UISegmentedControl { control.i27lg_syncSegmented() }
     }
 }
 
+// One hit target for switches/sliders. Segments remain fully native, including
+// per-segment UIActions, momentary reset, accessibility and original hit testing.
+@MainActor
+class LGInputControl: UIControl {
+    private let stockMasks = NSMapTable<UIView, CALayer>.weakToStrongObjects()
+    private let replacedMasks = NSMapTable<UIView, CALayer>.weakToStrongObjects()
+    private let wrappers = NSHashTable<UIView>.weakObjects()
+    private var activeInput = false
+    private var wasInside = false
+    private var changingMount = false
+    private(set) weak var controlHost: UIControl?
+
+    fileprivate func updateClipping(_ views: [UIView]) {
+        let leases = LGClipState.leases
+        for view in wrappers.allObjects where !views.contains(where: { $0 === view }) {
+            wrappers.remove(view)
+            guard let state = leases.object(forKey: view) else { continue }
+            state.owners.remove(self)
+            if state.owners.allObjects.isEmpty {
+                if state.clipped { view.clipsToBounds = true }
+                if state.masked { view.layer.masksToBounds = true }
+                leases.removeObject(forKey: view)
+            }
+        }
+        for view in views {
+            let state = leases.object(forKey: view) ?? LGClipState()
+            if !wrappers.contains(view) {
+                wrappers.add(view)
+                state.owners.add(self)
+                leases.setObject(state, forKey: view)
+            }
+            state.clipped = state.clipped || view.clipsToBounds
+            state.masked = state.masked || view.layer.masksToBounds
+            if view.clipsToBounds { view.clipsToBounds = false }
+            if view.layer.masksToBounds { view.layer.masksToBounds = false }
+        }
+    }
+
+    // A transparent layer mask hides only the artwork, not the UIKit views
+    // backing native hit tests or VoiceOver. Never change host gesture settings.
+    private func updateStock(in host: UIControl?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let tracked = stockMasks.keyEnumerator().allObjects.compactMap { $0 as? UIView }
+        for view in tracked where host == nil || view.superview !== host {
+            if view.layer.mask === stockMasks.object(forKey: view) {
+                view.layer.mask = replacedMasks.object(forKey: view)
+            }
+            replacedMasks.removeObject(forKey: view)
+            stockMasks.removeObject(forKey: view)
+        }
+        guard let host else { return }
+        for view in host.subviews where view !== self {
+            if let mask = stockMasks.object(forKey: view), view.layer.mask === mask { continue }
+            if let original = view.layer.mask { replacedMasks.setObject(original, forKey: view) }
+            else { replacedMasks.removeObject(forKey: view) }
+            let mask = CALayer()
+            mask.backgroundColor = UIColor.clear.cgColor
+            mask.frame = view.bounds
+            stockMasks.setObject(mask, forKey: view)
+            view.layer.mask = mask
+        }
+    }
+
+    func mount(in host: UIControl) {
+        guard !changingMount else { return }
+        changingMount = true
+        defer { changingMount = false }
+        controlHost = host
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+        isUserInteractionEnabled = !(host is UISegmentedControl) && host.isEnabled
+        isEnabled = host.isEnabled
+        alpha = host.isEnabled ? 1 : 0.45
+        if !host.isEnabled { cancelInput() }
+        isHidden = false
+        if frame != host.bounds { frame = host.bounds }
+        if superview !== host { host.addSubview(self) }
+        if host.subviews.last !== self { host.bringSubviewToFront(self) }
+        lgUnclipControlAndSafeAncestors(host, owner: self)
+        updateStock(in: host)
+    }
+
+    func unmount(from host: UIControl) {
+        guard controlHost === host, !changingMount else { return }
+        changingMount = true
+        defer { changingMount = false }
+        cancelInput()
+        controlHost = nil
+        isHidden = true
+        isUserInteractionEnabled = false
+        updateStock(in: nil)
+        updateClipping([])
+        removeFromSuperview()
+    }
+
+    // Let UIControl manage tracking and scroll cancellation. A child control's
+    // targets aren't the host's: forward each touch phase exactly once, with
+    // the actual host as sender, without also calling its touches* methods.
+    func startInput(at point: CGPoint) -> Bool { false }
+    func moveInput(to point: CGPoint) {}
+    func sampleRelease(at point: CGPoint) { moveInput(to: point) }
+    func finishInput(cancelled: Bool) {}
+
+    private var canTrackHost: Bool {
+        guard let host = controlHost, host === superview, host.window != nil,
+              host.isEnabled, host.isUserInteractionEnabled, !host.isHidden, host.alpha > 0.01,
+              isUserInteractionEnabled, isEnabled, !isHidden else { return false }
+        return host is UISwitch ? LUI27Config.shared.switchEnabled : LUI27Config.shared.sliderEnabled
+    }
+
+    private func cancelInput() {
+        guard activeInput else { return }
+        activeInput = false
+        let host = controlHost
+        finishInput(cancelled: true)
+        host?.sendActions(for: .touchCancel)
+    }
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        guard !activeInput, canTrackHost, startInput(at: touch.location(in: self)) else { return false }
+        activeInput = true
+        wasInside = true
+        controlHost?.sendActions(for: .touchDown)
+        if touch.tapCount > 1 && activeInput { controlHost?.sendActions(for: .touchDownRepeat) }
+        if !canTrackHost { cancelInput() }
+        return activeInput
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        guard activeInput, canTrackHost else { cancelInput(); return false }
+        let location = touch.location(in: self)
+        moveInput(to: location)
+        guard activeInput, canTrackHost else { cancelInput(); return false }
+        let inside = point(inside: location, with: event)
+        if inside != wasInside {
+            wasInside = inside
+            controlHost?.sendActions(for: inside ? .touchDragEnter : .touchDragExit)
+        }
+        guard activeInput, canTrackHost else { cancelInput(); return false }
+        controlHost?.sendActions(for: inside ? .touchDragInside : .touchDragOutside)
+        return activeInput
+    }
+
+    override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+        guard activeInput, canTrackHost, let touch, let host = controlHost else { cancelInput(); return }
+        let location = touch.location(in: self)
+        let inside = point(inside: location, with: event)
+        activeInput = false
+        sampleRelease(at: location)
+        finishInput(cancelled: false)
+        host.sendActions(for: inside ? .touchUpInside : .touchUpOutside)
+    }
+
+    override func cancelTracking(with event: UIEvent?) { cancelInput() }
+}
+
+// Called once alongside the existing control swizzles. Keep setter hooks local
+// to the three classes; do not intercept unrelated UIControl instances.
+private func lgInstallControlStateHooks() {
+    lgSwizzle(UISwitch.self, #selector(setter: UISwitch.isEnabled), #selector(UISwitch.i27lg_setEnabled(_:)))
+    lgSwizzle(UISlider.self, #selector(setter: UISlider.isEnabled), #selector(UISlider.i27lg_setEnabled(_:)))
+    lgSwizzle(UISegmentedControl.self, #selector(setter: UISegmentedControl.isEnabled), #selector(UISegmentedControl.i27lg_setEnabled(_:)))
+    lgSwizzle(UISwitch.self, #selector(setter: UISwitch.isOn), #selector(UISwitch.i27lg_setOnFlag(_:)))
+    lgSwizzle(UISlider.self, #selector(setter: UISlider.value), #selector(UISlider.i27lg_setRawValue(_:)))
+    lgSwizzle(UISegmentedControl.self, #selector(UISegmentedControl.setEnabled(_:forSegmentAt:)), #selector(UISegmentedControl.i27lg_setSegmentEnabled(_:forSegmentAt:)))
+}
+
 private extension UISwitch {
-    @objc func i27lg_didMoveToWindow() {
+    @objc dynamic func i27lg_didMoveToWindow() {
         i27lg_didMoveToWindow()
+        lgRegisterControl(self)
         i27lg_syncSwitch()
     }
 
-    @objc func i27lg_layoutSubviews() {
+    @objc dynamic func i27lg_layoutSubviews() {
         i27lg_layoutSubviews()
         i27lg_syncSwitch()
     }
 
-    @objc func i27lg_setOn(_ on: Bool, animated: Bool) {
+    var i27lg_switch: LGSwitch? {
+        objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch
+    }
+
+    @objc dynamic func i27lg_setEnabled(_ enabled: Bool) {
+        i27lg_setEnabled(enabled)
+        if i27lg_switch != nil { i27lg_syncSwitch() }
+    }
+
+    @objc dynamic func i27lg_setOnFlag(_ on: Bool) {
+        i27lg_setOnFlag(on)
+        i27lg_switch?.setOn(isOn, animated: false)
+    }
+
+    @objc dynamic func i27lg_setOn(_ on: Bool, animated: Bool) {
         i27lg_setOn(on, animated: animated)
-        if let lg = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch {
-            lg.setOn(on, animated: animated)
-        }
+        i27lg_switch?.setOn(isOn, animated: animated)
     }
 
-    @objc func i27lg_beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        if LUI27Config.shared.switchEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch,
-           !lg.isHidden {
-            lg.handleTrackingBegan(at: touch.location(in: lg))
-            return true
+    @objc dynamic func i27lg_hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let lg = i27lg_switch, lg.superview === self, !lg.isHidden else { return i27lg_hitTest(point, with: event) }
+        guard LUI27Config.shared.switchEnabled else {
+            i27lg_syncSwitch()
+            return i27lg_hitTest(point, with: event)
         }
-        return i27lg_beginTracking(touch, with: event)
-    }
-
-    @objc func i27lg_continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        if LUI27Config.shared.switchEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch,
-           !lg.isHidden {
-            lg.handleTrackingMoved(to: touch.location(in: lg))
-            return true
-        }
-        return i27lg_continueTracking(touch, with: event)
-    }
-
-    @objc func i27lg_endTracking(_ touch: UITouch?, with event: UIEvent?) {
-        if LUI27Config.shared.switchEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch,
-           !lg.isHidden {
-            lg.handleTrackingEnded(cancelled: false)
-            return
-        }
-        i27lg_endTracking(touch, with: event)
-    }
-
-    @objc func i27lg_cancelTracking(with event: UIEvent?) {
-        if LUI27Config.shared.switchEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch,
-           !lg.isHidden {
-            lg.handleTrackingEnded(cancelled: true)
-            return
-        }
-        i27lg_cancelTracking(with: event)
+        guard isEnabled, isUserInteractionEnabled, !isHidden, alpha > 0.01,
+              self.point(inside: point, with: event) || lg.visibleTrack.contains(convert(point, to: lg)) else { return nil }
+        if !lg.isEnabled { i27lg_syncSwitch() }
+        return lg
     }
 
     func i27lg_syncSwitch() {
         guard LUI27Config.shared.switchEnabled, window != nil, !bounds.isEmpty else {
-            if let existing = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch {
-                existing.isHidden = true
+            if let existing = i27lg_switch {
+                existing.unmount(from: self)
+                objc_setAssociatedObject(self, &LGControlAssoc.switchKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             }
-            for sub in subviews where !(sub is LGSwitch) {
-                sub.alpha = 1.0
-                sub.isUserInteractionEnabled = true
-                for gr in sub.gestureRecognizers ?? [] { gr.isEnabled = true }
-            }
-            for gr in gestureRecognizers ?? [] { gr.isEnabled = true }
             return
         }
-        lgUnclipControlAndSafeAncestors(self)
         let lg: LGSwitch
-        if let existing = objc_getAssociatedObject(self, &LGControlAssoc.switchKey) as? LGSwitch {
+        if let existing = i27lg_switch {
             lg = existing
         } else {
             lg = LGSwitch(frame: bounds)
-            lg.setOn(isOn, animated: false)
             lg.onValueChanged = { [weak self] newOn in
-                guard let self else { return }
-                self.i27lg_setOn(newOn, animated: false)
-                self.sendActions(for: .valueChanged)
+                guard let self, self.isEnabled, self.isOn != newOn else { return }
+                self.setOn(newOn, animated: false)
+                if self.isOn == newOn { self.sendActions(for: .valueChanged) }
             }
-            addSubview(lg)
             objc_setAssociatedObject(self, &LGControlAssoc.switchKey, lg, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
-        // Disable stock visual element and its native gestures so UIControl tracking belongs 100% to LGSwitch
-        for gr in gestureRecognizers ?? [] { gr.isEnabled = false }
-        for sub in subviews where sub !== lg {
-            sub.alpha = 0.0
-            sub.isUserInteractionEnabled = false
-            for gr in sub.gestureRecognizers ?? [] { gr.isEnabled = false }
-        }
-        lg.isHidden = false
-        lg.isUserInteractionEnabled = false // Tracking routed cleanly through UISwitch UIControl methods
+        lg.mount(in: self)
         lg.onTintColor = onTintColor ?? .systemGreen
-        lg.frame = bounds
-        bringSubviewToFront(lg)
+        lg.setOn(isOn, animated: false)
     }
 }
 
 private extension UISlider {
-    @objc func i27lg_didMoveToWindow() {
+    @objc dynamic func i27lg_didMoveToWindow() {
         i27lg_didMoveToWindow()
+        lgRegisterControl(self)
         i27lg_syncSlider()
     }
 
-    @objc func i27lg_layoutSubviews() {
+    @objc dynamic func i27lg_layoutSubviews() {
         i27lg_layoutSubviews()
         i27lg_syncSlider()
     }
 
-    @objc func i27lg_setValue(_ val: Float, animated: Bool) {
+    var i27lg_slider: LGSlider? {
+        objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider
+    }
+
+    @objc dynamic func i27lg_setEnabled(_ enabled: Bool) {
+        i27lg_setEnabled(enabled)
+        if i27lg_slider != nil { i27lg_syncSlider() }
+    }
+
+    @objc dynamic func i27lg_setRawValue(_ val: Float) {
+        i27lg_setRawValue(val)
+        i27lg_slider?.syncValue(from: self, animated: false)
+    }
+
+    @objc dynamic func i27lg_setValue(_ val: Float, animated: Bool) {
         i27lg_setValue(val, animated: animated)
-        if let lg = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider {
-            let span = max(1e-5, maximumValue - minimumValue)
-            lg.setValue((val - minimumValue) / span, animated: animated)
-        }
+        i27lg_slider?.syncValue(from: self, animated: animated)
     }
 
-    @objc func i27lg_beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        if LUI27Config.shared.sliderEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider,
-           !lg.isHidden {
-            return lg.handleTrackingBegan(at: touch.location(in: lg))
+    @objc dynamic func i27lg_hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let lg = i27lg_slider, lg.superview === self, !lg.isHidden else { return i27lg_hitTest(point, with: event) }
+        guard LUI27Config.shared.sliderEnabled else {
+            i27lg_syncSlider()
+            return i27lg_hitTest(point, with: event)
         }
-        return i27lg_beginTracking(touch, with: event)
-    }
-
-    @objc func i27lg_continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
-        if LUI27Config.shared.sliderEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider,
-           !lg.isHidden {
-            lg.handleTrackingMoved(to: touch.location(in: lg))
-            return true
-        }
-        return i27lg_continueTracking(touch, with: event)
-    }
-
-    @objc func i27lg_endTracking(_ touch: UITouch?, with event: UIEvent?) {
-        if LUI27Config.shared.sliderEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider,
-           !lg.isHidden {
-            lg.handleTrackingEnded(cancelled: false)
-            return
-        }
-        i27lg_endTracking(touch, with: event)
-    }
-
-    @objc func i27lg_cancelTracking(with event: UIEvent?) {
-        if LUI27Config.shared.sliderEnabled,
-           let lg = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider,
-           !lg.isHidden {
-            lg.handleTrackingEnded(cancelled: false)
-            return
-        }
-        i27lg_cancelTracking(with: event)
+        guard isEnabled, isUserInteractionEnabled, !isHidden, alpha > 0.01,
+              self.point(inside: point, with: event) else { return nil }
+        if !lg.isEnabled { i27lg_syncSlider() }
+        return lg
     }
 
     func i27lg_syncSlider() {
         guard LUI27Config.shared.sliderEnabled, window != nil, !bounds.isEmpty else {
-            if let existing = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider {
-                existing.isHidden = true
-            }
-            for sub in subviews where !(sub is LGSlider) {
-                sub.alpha = 1.0
-                sub.isUserInteractionEnabled = true
+            if let existing = i27lg_slider {
+                existing.unmount(from: self)
+                objc_setAssociatedObject(self, &LGControlAssoc.sliderKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             }
             return
         }
-        lgUnclipControlAndSafeAncestors(self)
         let lg: LGSlider
-        if let existing = objc_getAssociatedObject(self, &LGControlAssoc.sliderKey) as? LGSlider {
+        if let existing = i27lg_slider {
             lg = existing
         } else {
             lg = LGSlider(frame: bounds)
-            let span = max(1e-5, maximumValue - minimumValue)
-            lg.setValue((value - minimumValue) / span, animated: false)
-            lg.onChange = { [weak self] norm in
-                guard let self else { return }
-                let real = self.minimumValue + norm * (self.maximumValue - self.minimumValue)
-                self.i27lg_setValue(real, animated: false)
-                if self.isContinuous { self.sendActions(for: .valueChanged) }
-            }
-            lg.onCommit = { [weak self] norm in
-                guard let self else { return }
-                let real = self.minimumValue + norm * (self.maximumValue - self.minimumValue)
-                self.i27lg_setValue(real, animated: false)
-                self.sendActions(for: .valueChanged)
-            }
-            addSubview(lg)
             objc_setAssociatedObject(self, &LGControlAssoc.sliderKey, lg, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
-        for sub in subviews where sub !== lg {
-            sub.alpha = 0.0
-            sub.isUserInteractionEnabled = false
-        }
-        lg.isHidden = false
-        lg.isUserInteractionEnabled = false // Tracking routed cleanly through UISlider UIControl methods
+        lg.mount(in: self)
         lg.tintColorOverride = minimumTrackTintColor ?? tintColor ?? .systemBlue
-        lg.frame = bounds
-        bringSubviewToFront(lg)
+        lg.syncValue(from: self, animated: false)
     }
 }
 
 private extension UISegmentedControl {
-    @objc func i27lg_didMoveToWindow() {
+    var i27lg_segments: LGSegmentedControl? {
+        objc_getAssociatedObject(self, &LGControlAssoc.segKey) as? LGSegmentedControl
+    }
+
+    @objc dynamic func i27lg_didMoveToWindow() {
         i27lg_didMoveToWindow()
+        lgRegisterControl(self)
         i27lg_syncSegmented()
     }
 
-    @objc func i27lg_layoutSubviews() {
+    @objc dynamic func i27lg_layoutSubviews() {
         i27lg_layoutSubviews()
         i27lg_syncSegmented()
     }
 
-    @objc func i27lg_setSelectedSegmentIndex(_ idx: Int) {
+    @objc dynamic func i27lg_setEnabled(_ enabled: Bool) {
+        i27lg_setEnabled(enabled)
+        if i27lg_segments != nil { i27lg_syncSegmented() }
+    }
+
+    @objc dynamic func i27lg_setSegmentEnabled(_ flag: Bool, forSegmentAt index: Int) {
+        i27lg_setSegmentEnabled(flag, forSegmentAt: index)
+        i27lg_segments?.syncSegments(from: self)
+    }
+
+    @objc dynamic func i27lg_setSelectedSegmentIndex(_ idx: Int) {
         i27lg_setSelectedSegmentIndex(idx)
-        if let lg = objc_getAssociatedObject(self, &LGControlAssoc.segKey) as? LGSegmentedControl,
-           idx >= 0, idx < numberOfSegments {
-            lg.selectedIndex = idx
-        }
+        i27lg_segments?.syncSelection(from: self)
     }
 
     private func i27lg_isInsideChromeBar() -> Bool {
@@ -942,49 +1105,27 @@ private extension UISegmentedControl {
 
     func i27lg_syncSegmented() {
         guard LUI27Config.shared.segmentedEnabled, window != nil, !bounds.isEmpty, numberOfSegments > 0 else {
-            if let existing = objc_getAssociatedObject(self, &LGControlAssoc.segKey) as? LGSegmentedControl {
-                existing.isHidden = true
-            }
-            for sub in subviews where !(sub is LGSegmentedControl) {
-                sub.alpha = 1.0
-                sub.isUserInteractionEnabled = true
+            if let existing = i27lg_segments {
+                removeTarget(existing, action: nil, for: .allEvents)
+                existing.unmount(from: self)
+                objc_setAssociatedObject(self, &LGControlAssoc.segKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             }
             return
         }
-        // Self-unclip UISegmentedControl & direct safe wrappers (TitleControl / Adaptor / CellContentView)
-        // so standalone LGSegmentedControl renders the full unclipped refracting water-droplet lens everywhere!
-        lgUnclipControlAndSafeAncestors(self)
         let lg: LGSegmentedControl
-        if let existing = objc_getAssociatedObject(self, &LGControlAssoc.segKey) as? LGSegmentedControl {
+        if let existing = i27lg_segments {
             lg = existing
         } else {
             lg = LGSegmentedControl(frame: bounds)
-            lg.onSelect = { [weak self] idx in
-                guard let self else { return }
-                self.i27lg_setSelectedSegmentIndex(idx)
-                self.sendActions(for: .valueChanged)
-            }
-            addSubview(lg)
             objc_setAssociatedObject(self, &LGControlAssoc.segKey, lg, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            addTarget(lg, action: #selector(LGSegmentedControl.observePress(_:event:)), for: .touchDown)
+            addTarget(lg, action: #selector(LGSegmentedControl.observeDrag(_:event:)), for: [.touchDragInside, .touchDragOutside])
+            addTarget(lg, action: #selector(LGSegmentedControl.observeEnd(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+            addTarget(lg, action: #selector(LGSegmentedControl.observeSelection(_:)), for: .valueChanged)
         }
-        let curTitles = (0..<numberOfSegments).map { titleForSegment(at: $0) ?? "" }
-        if lg.titles != curTitles {
-            lg.titles = curTitles
-        }
+        lg.mount(in: self)
         lg.floatsOnGlass = i27lg_isInsideChromeBar()
-        lg.isHidden = false
-        lg.isUserInteractionEnabled = isEnabled
-        lg.selectedIndex = max(0, min(numberOfSegments - 1, selectedSegmentIndex))
-        lg.frame = bounds
-        bringSubviewToFront(lg)
-        for sub in subviews where sub !== lg {
-            if sub.tag == 7391499 {
-                sub.isHidden = true
-            } else {
-                sub.alpha = 0.0
-                sub.isUserInteractionEnabled = false
-            }
-        }
+        lg.syncSegments(from: self)
     }
 }
 
@@ -1037,7 +1178,7 @@ final class LGMenuHighlightTracker: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func handleTouch(_ gr: UILongPressGestureRecognizer) {
-        guard let host = hostView else { return }
+        guard let host = hostView, LGSurfaceFilter.menusEnabled() else { return }
         let pt = gr.location(in: host)
         switch gr.state {
         case .began, .changed:
@@ -1113,11 +1254,20 @@ final class LGColorPadLoupe: NSObject, UIGestureRecognizerDelegate {
     private var displayLink: CADisplayLink?
     private var lastTS: CFTimeInterval = 0
     private var activePoint: CGPoint = .zero
+    private static let mounted = NSHashTable<LGColorPadLoupe>.weakObjects()
+    static func dismissAll() {
+        for item in mounted.allObjects {
+            item.liftSpring.jump(0)
+            item.loupeSurface.isHidden = true
+            item.displayLink?.invalidate(); item.displayLink = nil
+        }
+    }
 
     static func attachIfColorPicker(_ vc: UIViewController) {
         guard #available(iOS 14.0, *), vc is UIColorPickerViewController, let v = vc.view else { return }
         if objc_getAssociatedObject(v, &assocKey) != nil { return }
         let loupe = LGColorPadLoupe(host: v)
+        mounted.add(loupe)
         objc_setAssociatedObject(v, &assocKey, loupe, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
@@ -1150,15 +1300,19 @@ final class LGColorPadLoupe: NSObject, UIGestureRecognizerDelegate {
 
     @objc private func handleDrag(_ gr: UILongPressGestureRecognizer) {
         guard let host = hostView else { return }
+        guard LUI27Config.shared.loupeEnabled else { return }
         let pt = gr.location(in: host)
         // Only show loupe in the main color pad / spectrum area (middle 65% of the sheet)
         let inPadBand = pt.y > 90.0 && pt.y < host.bounds.height - 90.0
         switch gr.state {
         case .began, .changed:
-            if inPadBand {
+            if inPadBand && host.bounds.contains(pt) && LUI27Config.shared.loupeEnabled {
                 activePoint = pt
                 host.bringSubviewToFront(loupeSurface)
                 liftSpring.to(1.0, LGTiming(response: 0.20, damping: 0.85))
+                startLink()
+            } else if liftSpring.target > 0 {
+                liftSpring.to(0, LGTiming(response: 0.24, damping: 1))
                 startLink()
             }
         default:

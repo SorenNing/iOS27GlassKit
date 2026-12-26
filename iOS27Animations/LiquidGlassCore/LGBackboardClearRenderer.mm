@@ -372,6 +372,21 @@ static void BuildExactRecipeUniforms(const LGBackboardRenderRequest *req,
         r[LG_WARP_HEIGHT] = 36.0f;
     }
 
+    // Apply per-card overrides before deriving the colour matrices. No new
+    // defaults for desktop, controls or an untuned notification.
+    if (req->customNotifStyle) {
+        const float milk = Clamp01(req->milky);
+        r[LG_FACE_VEIL] = Lerp(r[LG_FACE_VEIL], 1.0f, milk);
+        r[LG_INNER_HEIGHT] = fmaxf(pixel, r[LG_INNER_HEIGHT] * req->jellyGain);
+        r[LG_OUTER_HEIGHT] = fmaxf(pixel, r[LG_OUTER_HEIGHT] * req->jellyGain);
+        r[LG_INNER_AMOUNT] *= req->refractionGain;
+        r[LG_OUTER_AMOUNT] *= req->refractionGain;
+        r[LG_BLUR] *= req->blurGain;
+        r[LG_FILL_BLUR] *= req->blurGain;
+        r[LG_BLEED_BLUR] *= req->blurGain;
+        r[LG_RIM_BIAS] *= req->rimGain;
+        r[LG_RING_OPACITY] *= req->rimGain;
+    }
     // Exact `toneMatrix(white, black, saturation, veil)`
     const float luma[3] = { 0.2126f, 0.7152f, 0.0722f };
     auto fillTone = [&](simd_float4 out[3], float white, float black, float sat, float veil) {

@@ -4,27 +4,12 @@
  */
 #import "GFTheseusClearRenderer.h"
 #import "LGBackboardClearRenderer.h"
-#include <atomic>
 #include <math.h>
 #include <string.h>
 
 #ifndef GF_TESTING
 #include "LNTheseusMetallib.inc"
 #endif
-
-static std::atomic<bool> gActiveNotifRegular{true};
-static std::atomic<uint8_t> gActiveNotifAppearance{0};
-
-extern "C" void GFTheseusSetActiveSlot(uint32_t slot, bool subdued) {
-    (void)slot;
-    (void)subdued;
-}
-
-extern "C" void GFTheseusSetActiveStyle(uint64_t packedStyle) {
-    LNStyleState st = LNUnpackStyleState(packedStyle);
-    gActiveNotifRegular.store(st.isRegular, std::memory_order_relaxed);
-    gActiveNotifAppearance.store(st.appearanceMode, std::memory_order_relaxed);
-}
 
 void GFTheseusBuildClearParams(float widthPx,
                                float heightPx,
@@ -71,7 +56,8 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
                                            bool hasWorldOrigin,
                                            int32_t dstWorldX,
                                            int32_t dstWorldY,
-                                           const GFTheseusSurfaceMapping *resolved) {
+                                           const GFTheseusSurfaceMapping *resolved,
+                                           uint64_t packedStyle) {
     if (!device || !commandBuffer || !sourceTexture || !destinationTexture) return NO;
     GFTheseusSurfaceMapping mapping{};
     if (resolved) {
@@ -104,9 +90,19 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
     req.dstX = mapping.dstX;
     req.dstY = mapping.dstY;
     req.coversFullDestination = mapping.coversFullDestination;
-    const uint8_t appMode = gActiveNotifAppearance.load(std::memory_order_relaxed);
+    // Decode once per notification request. A concurrent card or UI pass
+    // must never supply part of this frame's settings.
+    const LNStyleState st = LNUnpackStyleState(packedStyle);
+    const uint8_t appMode = st.appearanceMode;
     req.isDark = (appMode == 1U) ? false : ((appMode == 2U) ? true : isDark);
-    req.isRegular = gActiveNotifRegular.load(std::memory_order_relaxed);
+    req.isRegular = st.isRegular;
+    req.milky = st.milkyEnabled ? st.milkyPct / 100.0f : 0.0f;
+    req.jellyGain = st.jellyPct / 60.0f;
+    req.refractionGain = st.refractPct / 60.0f;
+    req.blurGain = st.blurPct / 30.0f;
+    req.rimGain = st.rimDarkPct / 60.0f;
+    req.customNotifStyle = req.milky > 0.0f || req.jellyGain != 1.0f ||
+        req.refractionGain != 1.0f || req.blurGain != 1.0f || req.rimGain != 1.0f;
 
 #ifndef GF_TESTING
     const uint8_t *bytes = kGFTheseusMetallibBytes;

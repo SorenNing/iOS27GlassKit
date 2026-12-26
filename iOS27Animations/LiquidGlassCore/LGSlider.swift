@@ -3,7 +3,7 @@ import QuartzCore
 
 /// 1:1 Swift port of @glass-hq/liquid-glass controls/slider.ts
 @MainActor
-final class LGSlider: UIView {
+final class LGSlider: LGInputControl {
     private let restSize = CGSize(width: 37.0, height: 24.0)
     private let liftedSize = CGSize(width: 57.35, height: 37.2)
     private let reach: CGFloat = 24.0
@@ -25,19 +25,18 @@ final class LGSlider: UIView {
     private var pullScale: Float = 1.0
     private var lastX: CGFloat = 0.0
     private var beforeGoal: Float = 0.0
+    private var startValue: Float = 0.0
+    private var lastSentValue: Float = 0.0
+    private var hasDragged = false
+    private var startedOnTrack = false
+    private var tapPulseRemaining: Float = 0.0
 
     private var displayLink: CADisplayLink?
     private var lastTimestamp: CFTimeInterval = 0
 
-    var value: Float {
-        get { nearest(goal, step: stepValue) }
-        set { setValue(newValue, animated: false) }
-    }
     var tintColorOverride: UIColor = .systemBlue {
         didSet { updateColors() }
     }
-    var onChange: ((Float) -> Void)?
-    var onCommit: ((Float) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -104,8 +103,15 @@ final class LGSlider: UIView {
         fillView.backgroundColor = tintColorOverride
     }
 
-    func setValue(_ next: Float, animated: Bool) {
-        let clamped = lgClamp(next)
+    private func normalizedValue(of host: UISlider) -> Float {
+        let low = Double(host.minimumValue)
+        let span = Double(host.maximumValue) - low
+        guard span.isFinite, span > 0 else { return 0 }
+        return lgClamp(Float((Double(host.value) - low) / span))
+    }
+
+    func syncValue(from host: UISlider, animated: Bool) {
+        let clamped = normalizedValue(of: host)
         if isHeld || clamped == goal { return }
         goal = clamped
         if animated {
@@ -163,76 +169,96 @@ final class LGSlider: UIView {
         }
     }
 
-    // MARK: - Touch Handling (1:1 slider.ts — supports direct UIControl tracking replacement)
+    // MARK: - Tracking
 
-    @discardableResult
-    func handleTrackingBegan(at point: CGPoint) -> Bool {
-        guard isUserInteractionEnabled, !bounds.isEmpty else { return false }
+    override func startInput(at point: CGPoint) -> Bool {
+        guard !isHeld, !bounds.isEmpty, let host = controlHost as? UISlider else { return false }
+        syncValue(from: host, animated: false)
         let x = mirrorX(point.x)
         let near = abs(x - centreX(for: atSpring.value)) <= max(reach, thumbWidth * 0.5)
         if !near && !jumps { return false }
 
         isHeld = true
+        hasDragged = false
+        startedOnTrack = !near
+        tapPulseRemaining = 0.0
         pullScale = 1.0
         lastX = x
+        startValue = host.value
+        lastSentValue = startValue
         beforeGoal = goal
-        goal = near ? atSpring.value : valueAt(x)
+        if !near { goal = valueAt(x) }
         atSpring.to(heldValue(goal, step: stepValue), LGTiming(response: 0.4, damping: near ? 1.0 : 0.8))
-        if !near {
-            onChange?(nearest(goal, step: stepValue))
-        }
         lensSizeSpring.to(1.0, LGTiming(response: 0.22, damping: 1.0))
         lensGlassSpring.to(1.0, LGTiming(response: 0.18, damping: 1.0))
         ensureAnimating()
         return true
     }
 
-    func handleTrackingMoved(to point: CGPoint) {
-        guard isHeld, bounds.width > 1 else { return }
+    // Preserve the host's value during preview on a bare track. A scroll
+    // cancellation before the first drag must not commit a jump. Once moving,
+    // expose the real value immediately (also for a non-continuous slider).
+    override func moveInput(to point: CGPoint) {
+        guard let host = controlHost as? UISlider, sampleDrag(at: point) else { return }
+        publish(to: host, final: false)
+    }
+
+    override func sampleRelease(at point: CGPoint) {
+        _ = sampleDrag(at: point)
+    }
+
+    private func sampleDrag(at point: CGPoint) -> Bool {
+        guard isHeld, bounds.width > 1 else { return false }
         let x = mirrorX(point.x)
-        goal += Float((x - lastX) / bounds.width)
+        guard x != lastX, hasDragged || abs(x - lastX) >= 1 else { return false }
+        hasDragged = true
+        goal += Float((x - lastX) / max(1.0, bounds.width - thumbWidth))
         lastX = x
         atSpring.to(heldValue(goal, step: stepValue), LGTiming(response: 0.4, damping: 1.0))
-        onChange?(nearest(goal, step: stepValue))
+        ensureAnimating()
+        return true
+    }
+
+    private func publish(to host: UISlider, final: Bool) {
+        let norm = nearest(goal, step: stepValue)
+        let low = Double(host.minimumValue)
+        let span = Double(host.maximumValue) - low
+        guard host.isEnabled, span.isFinite, span > 0 else { return }
+        let real = norm == beforeGoal ? startValue : Float(low + Double(norm) * span)
+        if real != host.value { host.setValue(real, animated: false) }
+        guard controlHost === host, host.isEnabled, host.isContinuous || final,
+              host.value != lastSentValue else { return }
+        lastSentValue = host.value
+        host.sendActions(for: .valueChanged)
+    }
+
+    override func finishInput(cancelled: Bool) {
+        guard isHeld else { return }
+        let host = controlHost as? UISlider
+        if cancelled {
+            // Keep only the last published continuous value. A non-continuous
+            // preview is reversible; never project velocity or send on cancel.
+            if let host, !host.isContinuous, host.value != lastSentValue {
+                host.setValue(lastSentValue, animated: false)
+            }
+        } else if let host, hasDragged || startedOnTrack {
+            let flicked = atSpring.value + coast * atSpring.velocity
+            let goes = hasDragged && bounds.width > 1 && abs(flicked - atSpring.value) >= Float(10.0 / bounds.width)
+            goal = nearest(goes ? flicked : goal, step: stepValue)
+            publish(to: host, final: true)
+        }
+        isHeld = false
+        if let host { goal = normalizedValue(of: host) } else { goal = beforeGoal }
+        atSpring.to(goal, LGTiming(response: 0.4, damping: 1.0))
+        // An up inside one frame still needs a full droplet, even on the thumb.
+        tapPulseRemaining = !cancelled && !hasDragged ? 0.22 : 0.0
+        if tapPulseRemaining == 0.0 { lowerLens() }
         ensureAnimating()
     }
 
-    func handleTrackingEnded(cancelled: Bool) {
-        finishTouch(cancelled: cancelled)
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
-        _ = handleTrackingBegan(at: touch.location(in: self))
-    }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
-        handleTrackingMoved(to: touch.location(in: self))
-    }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishTouch(cancelled: false)
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        // Never snap back when an outer gesture cancels mid-drag — commit current position gracefully
-        finishTouch(cancelled: false)
-    }
-
-    private func finishTouch(cancelled: Bool) {
-        guard isHeld else { return }
-        isHeld = false
-        let flicked = atSpring.value + coast * atSpring.velocity
-        let goes = bounds.width > 1 && abs(flicked - atSpring.value) >= Float(10.0 / bounds.width)
-        let finalVal = cancelled ? beforeGoal : nearest(goes ? flicked : goal, step: stepValue)
-        goal = finalVal
-        atSpring.to(finalVal, LGTiming(response: 0.4, damping: 1.0))
+    private func lowerLens() {
         lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
         lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
-        onChange?(finalVal)
-        onCommit?(finalVal)
-        ensureAnimating()
     }
 
     private func ensureAnimating() {
@@ -260,6 +286,10 @@ final class LGSlider: UIView {
     @discardableResult
     private func stepPhysics(_ dt: Float) -> Bool {
         guard !bounds.isEmpty else { return false }
+        if !isHeld && tapPulseRemaining > 0 && dt > 0 {
+            tapPulseRemaining = max(0, tapPulseRemaining - dt)
+            if tapPulseRemaining == 0 { lowerLens() }
+        }
         let aMoving = dt > 0 ? atSpring.step(dt, rest: 1e-4) : false
         let lsMoving = dt > 0 ? lensSizeSpring.step(dt, rest: 1e-3) : false
         let lgMoving = dt > 0 ? lensGlassSpring.step(dt, rest: 0.002) : false
@@ -310,6 +340,6 @@ final class LGSlider: UIView {
             lensSurface.isHidden = true
         }
 
-        return aMoving || lsMoving || lgMoving
+        return aMoving || lsMoving || lgMoving || tapPulseRemaining > 0
     }
 }

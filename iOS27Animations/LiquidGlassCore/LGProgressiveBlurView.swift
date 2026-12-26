@@ -82,6 +82,22 @@ final class LGProgressiveBlurView: UIView {
 
     /// Synchronizes progressive blur on a navigation bar's `_UIBarBackground`.
     /// When the user's independent switch `LGTopProgressiveBlurEnabled` is OFF, removes it cleanly.
+    static func syncNavigation(_ bar: UINavigationBar) {
+        guard bar.window != nil else { return }
+        for bg in bar.subviews where NSStringFromClass(type(of: bg)).hasSuffix("_UIBarBackground") {
+            syncOnBarBackground(bg)
+        }
+    }
+
+    static func refreshBars() {
+        // Only on an explicit settings change, not a display-link scan.
+        var todo: [UIView] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        while let view = todo.popLast() {
+            if let bar = view as? UINavigationBar { syncNavigation(bar); continue }
+            todo.append(contentsOf: view.subviews)
+        }
+    }
+
     @objc static func syncOnBarBackground(_ barBg: UIView) {
         let enabled = LUI27Config.shared.topProgressiveBlurEnabled
         let existing = barBg.viewWithTag(Self.viewTag) as? LGProgressiveBlurView
@@ -127,7 +143,22 @@ final class LGButtonFlexBehavior: NSObject, UIGestureRecognizerDelegate {
     private var pressStart: CGPoint = .zero
     private var lastTouchPt: CGPoint = .zero
 
-    @objc static func attachIfNeeded(to button: UIView, pill: UIView?) {
+    // A bar segment has one source even when a nested icon receives the touch.
+    static func source(for leaf: UIView) -> (UIView, UIView)? {
+        var current: UIView? = leaf
+        var candidate: (UIView, UIView)?
+        for _ in 0..<10 {
+            guard let view = current, !(view is UIWindow) else { break }
+            if let link = objc_getAssociatedObject(view, &assocKey) as? LGButtonFlexBehavior,
+               let pill = link.pillView, pill.window != nil, !pill.isHidden, pill.superview != nil {
+                candidate = (view, pill)
+            }
+            current = view.superview
+        }
+        return candidate
+    }
+
+    @objc(attachIfNeededTo:pill:) static func attachIfNeeded(to button: UIView, pill: UIView?) {
         if let existing = objc_getAssociatedObject(button, &assocKey) as? LGButtonFlexBehavior {
             existing.updatePill(pill)
             return
@@ -138,7 +169,6 @@ final class LGButtonFlexBehavior: NSObject, UIGestureRecognizerDelegate {
 
     init(button: UIView, pill: UIView?) {
         self.button = button
-        self.pillView = pill
         super.init()
 
         glowLayer.type = .radial
@@ -182,7 +212,7 @@ final class LGButtonFlexBehavior: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func handlePress(_ gr: UILongPressGestureRecognizer) {
-        guard let btn = button else { return }
+        guard let btn = button, pillView?.window != nil else { return }
         let pt = gr.location(in: btn)
         switch gr.state {
         case .began:

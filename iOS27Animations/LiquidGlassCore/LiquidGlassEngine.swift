@@ -432,6 +432,8 @@ final class LGRendererBridge {
         mergeShapes: [(frame: CGRect, cornerRadius: CGFloat)],
         mergeSmoothingPt: CGFloat,
         softEdgePt: Float = 0.0,
+        morphSides: SIMD3<Float>? = nil,
+        opticalGains: SIMD3<Float> = SIMD3<Float>(repeating: 1),
         viewportRect: (x: Int, y: Int, width: Int, height: Int)?,
         backdropMapTransform: SIMD4<Float>? = nil,
         backdropDensityPt: Float? = nil,
@@ -488,7 +490,23 @@ final class LGRendererBridge {
         } else {
             let matRaw = LUI27Config.shared.materialMode(for: featureModule)
             let mat: LGMaterial = (matRaw == LGMaterial.clear.rawValue) ? .clear : .regular
-            recipe = LGRecipeBuilder.make(material: mat, side: shortSide, dark: resolvedDark, pixelRatio: safeScale)
+            recipe = LGRecipeBuilder.make(material: mat, side: morphSides?.x ?? shortSide, dark: resolvedDark, pixelRatio: safeScale)
+            if let sides = morphSides, sides.z > 0 {
+                let srcMaterial: LGMaterial = LUI27Config.shared.systemGlassMaterialMode == 1 ? .clear : .regular
+                let srcMode = LUI27Config.shared.systemGlassAppearanceMode
+                let source = LGRecipeBuilder.make(material: srcMaterial, side: sides.y,
+                    dark: srcMode == 0 ? isDark : srcMode == 2, pixelRatio: safeScale)
+                recipe = LGRecipeBuilder.mix(recipe, source, t: lgClamp(sides.z))
+            }
+            if opticalGains != SIMD3<Float>(repeating: 1) {
+                recipe[Int(LG_HIGHLIGHT)] *= opticalGains.x
+                recipe[Int(LG_RIM_BIAS)] *= opticalGains.y
+                recipe[Int(LG_RING_OPACITY)] *= opticalGains.y
+                recipe[Int(LG_SHADOW_OPACITY)] *= opticalGains.z
+                if mat == .clear && opticalGains.z > 1 {
+                    recipe[Int(LG_SHADOW_OPACITY)] = (opticalGains.z - 1) * 0.04
+                }
+            }
         }
 
         recipe[Int(LG_OPACITY)] = Float(max(0.0, min(1.0, opacity)))

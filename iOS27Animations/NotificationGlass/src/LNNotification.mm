@@ -13,13 +13,18 @@
 @class GFFolderBinding;
 @class GFFolderLifecycle;
 static bool GFUsedSlots[LN_MAX_SLOTS] = {};
+static uint8_t GFSlotEpochs[LN_MAX_SLOTS] = {};
+static uint64_t gLNLastPublishedStyle = 0ULL;
+
+enum class LNPlatterKind { None, Card, Summary, Banner, Media, LiveActivity };
+static LNPlatterKind LNIdentifyPlatter(UIView *view);
+static bool LNIsPlatterClass(UIView *view);
 
 static char GFBindingKey, GFLifecycleKey, GFMaterialBindingKey, GFLayerBindingKey;
 static std::atomic<int32_t> gI27LDActiveLayerHooks{0};
 static char I27LDQuickHiddenKey, I27LDQuickSizedKey, I27LDOrigCornerCurveKey, I27LDOcclusionMaskKey, I27LDOcclusionGeomKey;
 static char I27LDLegibilityOrigStyleKey, I27LDTextShadowOrigColorKey, I27LDTextShadowOrigOffsetKey, I27LDCollapsingContentHiddenKey;
 static char I27LDStackScaleKey, I27LDDimSuppressedKey, I27LDDimOrigAlphaKey, I27LDDimOrigHiddenKey;
-static char I27LDSharedUnderLayerKey;
 static BOOL gI27LDOwnDimWrite = NO;
 
 static Class GFMaterialClass(void);
@@ -43,7 +48,7 @@ static UIView *I27LDNotifReadView(UIView *view, const char *name);
 static UIView *I27LDNotifReadIvarView(UIView *view, const char *name);
 static BOOL I27LDNotifReadBool(id obj, const char *selName);
 static BOOL I27LDNotifHasForegroundGraphic(UIView *view);
-static void I27LDNotifFindLiveActivity(UIView *root, BOOL *hasCustom, BOOL *hasActivity, unsigned depth);
+static void LNScanHostedEvidence(UIView *root, BOOL *media, BOOL *activity, unsigned depth, unsigned &budget);
 static BOOL I27LDIsNotifPlatter(UIView *view);
 static BOOL I27LDIsNotifBannerView(UIView *view);
 static BOOL I27LDIsNotifActionControl(UIView *view);
@@ -64,11 +69,6 @@ static UIView *I27LDNotifFindPlatterInSubtree(UIView *root, unsigned depth);
 static CGFloat I27LDNotifNodeScale(UIView *node);
 static void I27LDNotifClearOcclusionMask(UIView *material);
 static void I27LDNotifSyncOcclusionMask(UIView *view, UIView *material, BOOL notifSubdued);
-static NSHashTable<UIView *> *LNSharedGrounds(void);
-static UIView *LNSharedListGroundView(UIView *view);
-static NSString *LNSharedGroupNameForList(UIView *listView);
-static NSString *LNSyncSharedUnderBackdrop(UIView *listView);
-static void LNCleanupAllSharedUnderBackdrops(void);
 static UIView *I27LDNotifLegibilityRoot(UIView *view);
 static void I27LDNotifApplyTextShadow(UIView *root, BOOL apply, unsigned depth);
 static void I27LDNotifSyncLegibility(UIView *view, BOOL apply);
@@ -174,6 +174,13 @@ static SEL GFGroupNameSelector(void) {
 @interface GFFolderBinding : NSObject
 @property(nonatomic) uint32_t slot;
 @property(nonatomic) int token;
+@property(nonatomic) uint8_t epoch;
+@property(nonatomic) int okToken;
+@property(nonatomic) int failToken;
+@property(nonatomic) BOOL frameConfirmed;
+@property(nonatomic) LNPlatterKind kind;
+@property(nonatomic) uint64_t style;
+@property(nonatomic) unsigned variant;
 @property(nonatomic) uint64_t packed;
 @property(nonatomic) BOOL active;
 @property(nonatomic) BOOL needsConfigSync;
@@ -249,12 +256,21 @@ static void GFRestoreConfiguration(CALayer *layer, NSDictionary *configuration) 
     }
 }
 @implementation GFFolderBinding
+- (instancetype)init {
+    if ((self = [super init])) {
+        _token = _okToken = _failToken = NOTIFY_TOKEN_INVALID;
+        _slot = LN_MAX_SLOTS;
+    }
+    return self;
+}
 - (void)setOriginalBackgroundColor:(CGColorRef)color {
     if (_originalBackgroundColor == color) return;
     CGColorRelease(_originalBackgroundColor);
     _originalBackgroundColor = color ? CGColorRetain(color) : NULL;
 }
 - (void)dealloc {
+    if (_okToken >= 0) notify_cancel(_okToken);
+    if (_failToken >= 0) notify_cancel(_failToken);
     int token = _token; uint32_t slot = _slot;
     CALayer *layer = _backdrop;
     NSArray *filters = _originalFilters;
@@ -336,7 +352,7 @@ static BOOL GFApply(GFFolderBinding *binding,NSString *name,BOOL probe) {
     if (binding.active && !binding.needsConfigSync && binding.probe == probe &&
         [binding.filterName isEqualToString:name]) {
         NSArray *existingFilters = layer.filters;
-        id current = existingFilters.count == 1 ? existingFilters.firstObject : nil;
+        id current = binding.frameConfirmed && existingFilters.count != 1 ? nil : existingFilters.lastObject;
         BOOL filterIntact = current && current == binding.cachedFilter;
         if (!filterIntact && current) {
             SEL type = GFTypeSelector();
@@ -398,10 +414,10 @@ static BOOL GFApply(GFFolderBinding *binding,NSString *name,BOOL probe) {
             GFApplyVisualStylingSuppression(binding,layer);
         }
         NSArray *filters = layer.filters;
-        id current = filters.count == 1 ? filters.firstObject : nil;
+        id current = binding.frameConfirmed && filters.count != 1 ? nil : filters.lastObject;
         SEL type = GFTypeSelector();
         BOOL matches = binding.probe==probe &&
-            ((binding.cachedFilter && current == binding.cachedFilter) ||
+            ((binding.cachedFilter && current == binding.cachedFilter && [binding.filterName isEqualToString:name]) ||
              ([current respondsToSelector:type] &&
               [((id(*)(id,SEL))objc_msgSend)(current,type) isEqualToString:name]));
         if (!matches) {
@@ -411,9 +427,16 @@ static BOOL GFApply(GFFolderBinding *binding,NSString *name,BOOL probe) {
                 ((id(*)(id,SEL,id))objc_msgSend)(cls,selector,name) : nil;
             if (filter) {
                 if (probe) [filter setValue:@0.01 forKey:@"inputRadius"];
-                layer.filters = @[filter];
-                binding.cachedFilter = filter;
-                matches = YES;
+                // During admission the custom filter is last, so a stock
+                // pass still samples the original, legible system recipe.
+                NSArray *native = binding.frameConfirmed ? nil : binding.originalFilters;
+                if (native.count) layer.filters = [native arrayByAddingObject:filter];
+                else layer.filters = @[filter];
+                NSArray *installed = layer.filters;
+                id accepted = installed.count == native.count + 1 ? installed.lastObject : nil;
+                matches = accepted == filter || ([accepted respondsToSelector:type] &&
+                    [((id(*)(id,SEL))objc_msgSend)(accepted,type) isEqualToString:name]);
+                if (matches) binding.cachedFilter = accepted;
             }
         } else if (!binding.cachedFilter && current) {
             binding.cachedFilter = current;
@@ -426,13 +449,22 @@ static BOOL GFApply(GFFolderBinding *binding,NSString *name,BOOL probe) {
             success = YES;
         }
     } @catch (__unused NSException *exception) {}
-    @finally { [CATransaction commit]; binding.applying = NO; }
+    @finally {
+        // Configuration and native styling can already be modified on first admission.
+        if (!success) {
+            GFRestore(binding);
+            UIView *owner = binding.owner;
+            if (owner && !I27LDIsQuickActionView(owner)) I27LDNotifReconcileDimming(owner, NO);
+        }
+        [CATransaction commit];
+        binding.applying = NO;
+    }
     return success;
 }
 // Never swizzle CALayer's inherited setter. Add an owned CABackdropLayer entry.
 static BOOL GFHasOwnFilters(NSArray *filters) {
-    if (filters.count != 1) return NO;
-    id first = filters.firstObject;
+    if (filters.count == 0) return NO;
+    id first = filters.lastObject;
     SEL typeSel = GFTypeSelector();
     if (!first || ![first respondsToSelector:typeSel]) return NO;
     id type = ((id(*)(id,SEL))objc_msgSend)(first, typeSel);
@@ -677,6 +709,8 @@ static void GFInstallLayerHook(void) {
 @property(nonatomic) BOOL scheduled;
 @property(nonatomic) BOOL refreshing;
 @property(nonatomic) BOOL tracked;
+@property(nonatomic) NSUInteger renderFailures;
+@property(nonatomic) CFTimeInterval retryAfter;
 @property(nonatomic) NSUInteger nativeDepth;
 @property(nonatomic,strong) GFFolderBinding *previousBinding;
 @property(nonatomic) NSUInteger previousGeneration;
@@ -754,12 +788,13 @@ static uint64_t GFReadyState(void) {
     static int token = -1;
     static BOOL cached = NO;
     static uint64_t previous = 0;
-    if (token < 0 && notify_register_check(LN_BACKBOARD_READY_STATE,&token) != NOTIFY_STATUS_OK) return 0;
+    // A transient read error is not an explicit backboardd shutdown.
+    if (token < 0 && notify_register_check(LN_BACKBOARD_READY_STATE,&token) != NOTIFY_STATUS_OK) return UINT64_MAX;
     int changed = 0;
     if (cached && notify_check(token,&changed) == NOTIFY_STATUS_OK && !changed) return previous;
     uint64_t state = 0;
     cached = notify_get_state(token,&state) == NOTIFY_STATUS_OK;
-    previous = cached ? state : 0;
+    previous = cached ? state : UINT64_MAX;
     return previous;
 }
 static UIView *GFMaterial(UIView *view) {
@@ -824,18 +859,22 @@ static UIView *GFBackdropHost(UIView *view, GFFolderLifecycle *state) {
 static void GFRestore(GFFolderBinding *binding) {
     if (!binding) return;
     CALayer *layer=binding.backdrop;
-    if (binding.material) I27LDNotifSyncQuickOverlays(binding.material, layer, NO);
+    UIView *owner=binding.owner;
+    const BOOL current = owner && objc_getAssociatedObject(owner,&GFBindingKey)==binding;
+    const BOOL ownsMaterial=GFAssociatedBinding(binding.material,&GFMaterialBindingKey)==binding;
+    if (ownsMaterial) I27LDNotifSyncQuickOverlays(binding.material, layer, NO);
     BOOL owns=GFAssociatedBinding(layer,&GFLayerBindingKey)==binding;
+    const BOOL restoreLayer = binding.active || binding.applying;
     binding.applying=YES;
     if (owns) {
         GFSetWeakBinding(layer,&GFLayerBindingKey,nil);
-        if (binding.active) {
+        if (restoreLayer) {
             [CATransaction begin]; [CATransaction setDisableActions:YES];
-            @try {
-                layer.filters=binding.originalFilters;
-                GFRestoreConfiguration(layer,binding.originalConfiguration);
-                GFRestoreVisualStyling(binding,layer);
-            } @catch (__unused NSException *exception) {}
+            @try { layer.filters=binding.originalFilters; }
+            @catch (__unused NSException *exception) {}
+            GFRestoreConfiguration(layer,binding.originalConfiguration);
+            @try { GFRestoreVisualStyling(binding,layer); }
+            @catch (__unused NSException *exception) {}
             [CATransaction commit];
         }
     }
@@ -848,24 +887,88 @@ static void GFRestore(GFFolderBinding *binding) {
         notify_post(name);
     }
     binding.packed=0;
-    UIView *owner=binding.owner;
-    if (binding.backdrop) I27LDNotifApplyCircularCurve(binding.backdrop, NO);
-    if (binding.material) {
+    if (owns) I27LDNotifApplyCircularCurve(binding.backdrop, NO);
+    if (ownsMaterial) {
         I27LDNotifApplyCircularCurve(binding.material.layer, NO);
         I27LDNotifClearOcclusionMask(binding.material);
     }
-    if (owner) {
+    if (current) {
         I27LDNotifApplyCircularCurve(owner.layer, NO);
         I27LDNotifSyncCollapsingContent(owner, NO);
         I27LDNotifSyncLegibility(owner, NO);
-    }
-    if (owner && objc_getAssociatedObject(owner,&GFBindingKey)==binding)
+        I27LDNotifReconcileDimming(owner, NO);
         objc_setAssociatedObject(owner,&GFBindingKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+}
+
+static void LNRenderResult(GFFolderBinding *binding, BOOL ok) {
+    UIView *view = binding.owner;
+    if (!binding.active || !view) return;
+    if (objc_getAssociatedObject(view, &GFBindingKey) != binding) {
+        if (!ok) GFRestore(binding);
+        return;
+    }
+    GFFolderLifecycle *state = GFLifecycle(view);
+    if (!ok) {
+        GFCancelRetry(state);
+        ++state.renderFailures;
+        state.retryAfter = CACurrentMediaTime() + (state.renderFailures == 1 ? 0.5 : 5.0);
+        GFRestore(binding);
+        if (state.previousBinding) GFRestore(state.previousBinding);
+        state.previousBinding = nil;
+        if (state.renderFailures == 1) {
+            __weak GFFolderLifecycle *weak = state;
+            NSUInteger generation = state.generation;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 550 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+                GFFolderLifecycle *live = weak;
+                if (live.generation == generation && live.renderFailures == 1) GFRefresh(live.owner);
+            });
+        }
+        return;
+    }
+    if (binding.frameConfirmed) return;
+    binding.frameConfirmed = YES;
+    binding.suppressVisualStyling = YES;
+    binding.originalBackgroundColor = binding.backdrop.backgroundColor;
+    binding.originalCompositingFilter = binding.backdrop.compositingFilter;
+    binding.needsConfigSync = YES;
+    GFRefresh(view);
+}
+
+static BOOL LNObserveRender(GFFolderBinding *binding) {
+    __weak GFFolderBinding *weak = binding;
+    for (unsigned i = 0; i < 2; ++i) {
+        const BOOL ok = i == 0;
+        char name[128];
+        snprintf(name, sizeof(name), LN_RENDER_RECEIPT_FMT, binding.slot, (unsigned)binding.epoch, ok ? "ok" : "fail");
+        int token = NOTIFY_TOKEN_INVALID;
+        if (notify_register_dispatch(name, &token, dispatch_get_main_queue(), ^(int delivered) {
+            GFFolderBinding *live = weak;
+            if (live && delivered == (ok ? live.okToken : live.failToken)) LNRenderResult(live, ok);
+        }) != NOTIFY_STATUS_OK) return NO;
+        if (ok) binding.okToken = token;
+        else binding.failToken = token;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1250 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        GFFolderBinding *live = weak;
+        if (live.active && !live.frameConfirmed) LNRenderResult(live, NO);
+    });
+    return YES;
 }
 static void GFRefresh(UIView *view) {
     if (!view || !NSThread.isMainThread) return;
     GFFolderLifecycle *state = objc_getAssociatedObject(view,&GFLifecycleKey);
-    if (!I27LDIsNotifView(view)) return;
+    if (!I27LDIsNotifView(view)) {
+        if (state && !state.refreshing && !state.nativeDepth) {
+            state.refreshing = YES;
+            GFCancelRetry(state);
+            GFRestore(objc_getAssociatedObject(view, &GFBindingKey));
+            GFRestore(state.previousBinding);
+            state.previousBinding = nil;
+            state.refreshing = NO;
+        }
+        return;
+    }
     if (!state && !I27LDNotifEnabled()) return;
     if (!state) state = GFLifecycle(view);
     if (state.refreshing || state.nativeDepth) return;
@@ -882,37 +985,42 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
     const BOOL isQuick = isNotif && I27LDIsQuickActionView(view);
     GFFolderBinding *binding=objc_getAssociatedObject(view,&GFBindingKey);
     const BOOL quickSelected = isQuick && [view isKindOfClass:UIControl.class] && [(UIControl *)view isSelected];
-    if (!I27LDNotifEnabled() || quickSelected) {
-        GFCancelRetry(lifecycle);
-        GFRestore(binding);
-        GFRestore(lifecycle.previousBinding);
-        lifecycle.previousBinding=nil;
-        ++lifecycle.previousGeneration;
-        if (isNotif && !isQuick) I27LDNotifReconcileDimming(view, NO);
-        if (!I27LDNotifEnabled()) LNCleanupAllSharedUnderBackdrops();
-
+    const BOOL wantsGlass = I27LDNotifEnabled() && !quickSelected && view.window != nil;
+    const uint64_t ready = wantsGlass ? GFReadyState() : LN_READY_OFF;
+    if (ready == LN_READY_OFF) {
+        // Do not leave an orphaned filter suppressing the native material.
+        if (!wantsGlass || binding || lifecycle.previousBinding) {
+            GFRestore(binding);
+            GFRestore(lifecycle.previousBinding);
+            lifecycle.previousBinding=nil;
+            ++lifecycle.previousGeneration;
+            if (!isQuick) I27LDNotifReconcileDimming(view, NO);
+        }
+        if (wantsGlass) GFDefer(view,lifecycle);
+        else GFCancelRetry(lifecycle);
         return;
     }
-    uint64_t ready=GFReadyState();
-    // Readiness is only an admission check. A temporary notify read failure
-    // cannot undo a replacement which was already successfully installed.
+    // Retain a working binding across transient notify read errors.
     if (ready!=LN_READY_IDENTITY_HOOKED && ready!=LN_READY_PROBE_FALLBACK) {
         if (!binding.active) GFDefer(view,lifecycle);
         return;
     }
-    if (!view.window) {
-        GFCancelRetry(lifecycle);
-        if (!isQuick) I27LDNotifReconcileDimming(view, NO);
+    if (CACurrentMediaTime() < lifecycle.retryAfter) return;
+    const LNPlatterKind kind = LNIdentifyPlatter(view);
+    if (binding && binding.kind != kind) {
+        GFRestore(binding);
+        binding = nil;
+    }
+    auto retainStock = [&] {
         GFRestore(binding);
         GFRestore(lifecycle.previousBinding);
-        lifecycle.previousBinding=nil;
-        ++lifecycle.previousGeneration;
-        return; // keep the same native layer throughout window transitions
-    }
+        lifecycle.previousBinding = nil;
+        GFDefer(view,lifecycle);
+    };
     UIView *material=GFBackdropHost(view,lifecycle);
-    if (!material || CGRectIsEmpty(material.bounds)) {
-
-        GFDefer(view,lifecycle); return;
+    if (!material || material.window != view.window || CGRectIsEmpty(material.bounds) ||
+        ![material isDescendantOfView:view]) {
+        retainStock(); return;
     }
     CALayer *layer = nil;
     CALayer *boundBackdrop = binding.material == material ? binding.backdrop : nil;
@@ -929,26 +1037,14 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
         }
     }
     if (!layer) layer = GFNativeBackdrop(material);
-    UIView *sharedGround = (isNotif && !isQuick) ? LNSharedListGroundView(view) : nil;
-    NSString *sharedGroup = sharedGround ? LNSyncSharedUnderBackdrop(sharedGround) : nil;
-    const BOOL notifSubdued = (isNotif && !isQuick) ? I27LDNotifIsSubdued(view) : NO;
-    if (isNotif && !isQuick) {
-        if (sharedGroup) {
-            I27LDNotifSyncCollapsingContent(view, NO);
-            I27LDNotifClearOcclusionMask(material);
-        } else {
-            I27LDNotifSyncCollapsingContent(view, notifSubdued && I27LDNotifIsCollapsingRearCard(view));
-            I27LDNotifSyncOcclusionMask(view, material, notifSubdued);
-        }
-    }
+    const BOOL notifSubdued = kind == LNPlatterKind::Card && I27LDNotifIsSubdued(view);
     if (!layer || CGRectIsEmpty(layer.bounds)) {
-
-        GFDefer(view,lifecycle); return;
+        retainStock(); return;
     }
     GFFolderBinding *ownerOfLayer=GFAssociatedBinding(layer,&GFLayerBindingKey);
-    if (ownerOfLayer && ownerOfLayer.owner!=view) {
-
-        GFDefer(view,lifecycle); return;
+    GFFolderBinding *ownerOfMaterial=GFAssociatedBinding(material,&GFMaterialBindingKey);
+    if ((ownerOfLayer && ownerOfLayer.owner!=view) || (ownerOfMaterial && ownerOfMaterial.owner!=view)) {
+        retainStock(); return;
     }
     if (binding && (binding.material!=material || binding.backdrop!=layer)) {
         // Keep the outgoing filter through the transition; retire it once the
@@ -970,13 +1066,14 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
             objc_setAssociatedObject(view,&GFBindingKey,binding,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
     }
-    NSString *desiredGroupName = sharedGroup ?: (binding ? [NSString stringWithFormat:@LN_GROUP_NAME_FMT, getpid(), binding.slot] : nil);
-    if (binding && desiredGroupName && (!binding.groupName || ![binding.groupName isEqualToString:desiredGroupName])) {
-        binding.groupName = desiredGroupName;
-        binding.needsConfigSync = YES;
-    }
+    auto syncStack = [&] {
+        if (kind != LNPlatterKind::Card) return;
+        I27LDNotifSyncCollapsingContent(view, notifSubdued);
+        I27LDNotifSyncOcclusionMask(view, material, notifSubdued);
+    };
     const CGFloat rawLayerRadius = layer.cornerRadius;
-    if (binding && binding.active && !binding.needsConfigSync && binding.packed != 0 &&
+    if (binding && binding.active && binding.frameConfirmed && binding.style == gLNLastPublishedStyle &&
+        !binding.needsConfigSync && binding.packed != 0 &&
         binding.material == material && binding.backdrop == layer) {
         const CGSize curSize = layer.bounds.size;
         const CGFloat curScale = view.window.screen.scale;
@@ -993,7 +1090,7 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
             if (curFilters.count == 1 && curFilters.firstObject == binding.cachedFilter &&
                 boundSubdued == notifSubdued) {
                 if (isQuick) I27LDNotifSyncQuickOverlays(material, layer, YES);
-                
+                else syncStack();
                 return;
             }
         }
@@ -1015,32 +1112,34 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
     }
     // The original native mask remains in place; zero is valid for a square
     // source and must not force a guessed radius or detach an existing binding.
-    if (!isfinite(radius) || radius<0) { GFDefer(view,lifecycle); return; }
+    if (!isfinite(radius) || radius<0) { retainStock(); return; }
     const CGSize size=layer.bounds.size;
     CGFloat width=size.width,height=size.height;
     radius=MIN(radius,MIN(width,height)*0.5);
     if (!binding) {
-        const BOOL isBanner = !isQuick && I27LDIsNotifBannerView(view);
+        const BOOL isBanner = kind == LNPlatterKind::Banner;
         int slot = isQuick
             ? LNAcquireSlotInRange(GFUsedSlots, LN_MAX_SLOTS, LN_QUICK_ACTION_SLOT_BASE, LN_MAX_SLOTS)
             : (isBanner
-                ? LNAcquireSlotInRange(GFUsedSlots, LN_MAX_SLOTS, 128U, LN_QUICK_ACTION_SLOT_BASE)
-                : LNAcquireSlotInRange(GFUsedSlots, LN_MAX_SLOTS, 0U, 128U));
-        if (slot<0) return;
-        binding=[GFFolderBinding new]; binding.slot=(uint32_t)slot; binding.token=-1;
+                ? LNAcquireSlotInRange(GFUsedSlots, LN_MAX_SLOTS, LN_BANNER_SLOT_BASE, LN_QUICK_ACTION_SLOT_BASE)
+                : LNAcquireSlotInRange(GFUsedSlots, LN_MAX_SLOTS, 0U, LN_BANNER_SLOT_BASE));
+        if (slot<0) { retainStock(); return; }
+        binding=[GFFolderBinding new]; binding.slot=(uint32_t)slot;
+        if (++GFSlotEpochs[slot] == 0) ++GFSlotEpochs[slot];
+        binding.epoch = GFSlotEpochs[slot];
+        binding.kind = kind;
+        binding.style = gLNLastPublishedStyle;
         char name[128]; snprintf(name,sizeof(name),LN_STATE_SLOT_PREFIX "%u",binding.slot);
         int token=-1;
-        if (notify_register_check(name,&token)!=NOTIFY_STATUS_OK) {
-            // A failed admission must not consume an unbounded slot.
-            binding.token=-1;
-            LNReleaseSlot(GFUsedSlots, LN_MAX_SLOTS, (uint32_t)slot);
-            return;
+        if (!LNObserveRender(binding) || notify_register_check(name,&token)!=NOTIFY_STATUS_OK) {
+            // The binding's deallocator is the sole owner of slot release.
+            retainStock(); return;
         }
         binding.token=token; binding.owner=view; binding.material=material; binding.backdrop=layer;
         binding.backdropIsMaterialRoot=(material.layer==layer);
-        binding.suppressVisualStyling=YES;
+        binding.suppressVisualStyling=NO;
         binding.filterName=[NSString stringWithFormat:@LN_FILTER_PREFIX "%u.light.v0",binding.slot];
-        binding.groupName=sharedGroup ?: [NSString stringWithFormat:@LN_GROUP_NAME_FMT,getpid(),binding.slot];
+        binding.groupName=[NSString stringWithFormat:@LN_GROUP_NAME_FMT,getpid(),binding.slot];
         binding.needsConfigSync=YES;
         binding.originalFilters = layer.filters;
         binding.originalConfiguration=GFCopyConfiguration(layer);
@@ -1056,18 +1155,25 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
     const bool isCapsule = isNotif && (I27LDNotifIsCapsuleControl(view) || radius >= MIN(width, height) * 0.5 - 0.5);
     uint64_t packed=GFFolderPackGeometryState(width,height,radius,view.window.screen.scale,dark,isCapsule);
     if (notifSubdued && packed != 0ULL) packed |= (1ULL << 55);
-    if (!packed) { GFDefer(view,lifecycle); return; }
+    if (!packed) { retainStock(); return; }
     if (packed!=binding.packed) {
-        if (notify_set_state(binding.token,packed)!=NOTIFY_STATUS_OK) { GFDefer(view,lifecycle); return; }
-        binding.packed=packed;
         char name[128]; snprintf(name,sizeof(name),LN_STATE_SLOT_PREFIX "%u",binding.slot);
-        notify_post(name);
+        if (notify_set_state(binding.token,LNGeometryWithEpoch(packed,binding.epoch))!=NOTIFY_STATUS_OK ||
+            notify_post(name)!=NOTIFY_STATUS_OK) { retainStock(); return; }
+        binding.packed=packed;
     }
-    // One stable atom per layer: size, color-mode and open/close changes update
-    // the shared geometry state instead of swapping CAFilter identities.
-    if (GFApply(binding,binding.filterName,ready==LN_READY_PROBE_FALLBACK)) {
-
+    // Use the second registered atom only for changed optics. A steady-state
+    // layout must not churn CA filters, but a stationary card needs a redraw.
+    NSString *name = binding.filterName;
+    if (binding.style != gLNLastPublishedStyle) {
+        binding.style = gLNLastPublishedStyle;
+        binding.variant ^= 1U;
+        name = [NSString stringWithFormat:@LN_FILTER_PREFIX "%u.light.v%u",binding.slot,binding.variant];
+    }
+    if (GFApply(binding,name,ready==LN_READY_PROBE_FALLBACK)) {
         GFCancelRetry(lifecycle);
+        if (!binding.frameConfirmed) return;
+        syncStack();
         // Do not restore the outgoing native layer while UIKit may still be
         // cross-fading it. The bounded retirement above releases its IPC slot.
         if (isQuick) {
@@ -1076,11 +1182,12 @@ static void GFRefreshBody(UIView *view,GFFolderLifecycle *lifecycle) {
             I27LDNotifApplyCircularCurve(layer, YES);
             I27LDNotifApplyCircularCurve(material.layer, YES);
             I27LDNotifApplyCircularCurve(view.layer, YES);
-            I27LDNotifReconcileDimming(view, YES);
-            I27LDNotifSyncLegibility(view, I27LDNotifForceWhiteText());
+            if (kind == LNPlatterKind::Card || kind == LNPlatterKind::Summary) {
+                I27LDNotifReconcileDimming(view, YES);
+                I27LDNotifSyncLegibility(view, I27LDNotifForceWhiteText());
+            }
         }
-        
-                binding.lastLayerSize = size;
+        binding.lastLayerSize = size;
         binding.lastLayerCornerRadius = rawLayerRadius;
         binding.lastScreenScale = view.window.screen.scale;
         binding.lastDark = dark;
@@ -1114,14 +1221,17 @@ static IMP I27LDOrigDimBgSetAlpha, I27LDOrigDimBgSetHidden, I27LDOrigDimOverlayS
 static BOOL I27LDNotifReadBool(id obj, const char *selName) {
     if (!obj || !selName) return NO;
     SEL sel = sel_registerName(selName);
-    if (![obj respondsToSelector:sel]) return NO;
+    Method method = class_getInstanceMethod(object_getClass(obj), sel);
+    if (!method || method_getNumberOfArguments(method) != 2) return NO;
+    char ret[8] = {};
+    method_getReturnType(method, ret, sizeof(ret));
+    if (ret[0] != 'B' && ret[0] != 'c') return NO;
     return ((BOOL(*)(id, SEL))objc_msgSend)(obj, sel);
 }
 static BOOL gLNPrefsLoaded = NO;
 static BOOL gLNEnabled = YES;
 static BOOL gLNForceWhiteText = YES;
 static int gLNStyleNotifyToken = -1;
-static uint64_t gLNLastPublishedStyle = 0ULL;
 
 static int LNReadIntPref(NSUserDefaults *defaults, NSString *key, int fallback) {
     id obj = [defaults objectForKey:key];
@@ -1214,70 +1324,69 @@ static BOOL I27LDNotifHasForegroundGraphic(UIView *view) {
     }
     return NO;
 }
-static void I27LDNotifFindLiveActivity(UIView *root, BOOL *hasCustom, BOOL *hasActivity, unsigned depth) {
-    if (!root || (*hasCustom && *hasActivity) || depth > 8) return;
-    const char *cls = class_getName([root class]);
-    if (cls) {
-        if (strcmp(cls, "PLPlatterCustomContentView") == 0) *hasCustom = YES;
-        else if (strcmp(cls, "CSActivityItemContentView") == 0) *hasActivity = YES;
-    }
-    if (*hasCustom && *hasActivity) return;
+static bool LNIsPlatterClass(UIView *view) {
+    return view && ((GFNotifPlatter.cls && [view isKindOfClass:GFNotifPlatter.cls]) ||
+                    (GFNotifSummary.cls && [view isKindOfClass:GFNotifSummary.cls]));
+}
+static void LNScanHostedEvidence(UIView *root, BOOL *media, BOOL *activity, unsigned depth, unsigned &budget) {
+    if (!root || depth > 8 || !budget || LNIsPlatterClass(root)) return;
+    --budget;
+    if (I27LDNotifIsClass(root, "CSActivityItemContentView")) { *activity = YES; return; }
+    if (I27LDNotifIsClass(root, "CSMediaControlsView") || I27LDNotifIsClass(root, "MRUCoverSheetView") ||
+        I27LDNotifIsClass(root, "MRUNowPlayingView")) { *media = YES; return; }
     for (UIView *child in root.subviews) {
-        I27LDNotifFindLiveActivity(child, hasCustom, hasActivity, depth + 1);
-        if (*hasCustom && *hasActivity) return;
+        if (!budget || (*media && *activity)) break;
+        LNScanHostedEvidence(child, media, activity, depth + 1, budget);
     }
 }
-static BOOL I27LDIsNotifPlatter(UIView *view) {
-    if (!view) return NO;
-    Class cls = [view class];
-    if (cls == GFNotifSummary.cls) {
-        BOOL hasContaining = NO, hasList = NO;
-        for (UIView *node = view.superview; node != nil; node = node.superview) {
-            const char *name = class_getName([node class]);
-            if (!name) continue;
-            if (strcmp(name, "NCNotificationSummaryPlatterContainingView") == 0) hasContaining = YES;
-            else if (strcmp(name, "NCNotificationListView") == 0) hasList = YES;
-            if (hasContaining && hasList) return YES;
-        }
-        return NO;
-    }
-    if (cls != GFNotifPlatter.cls) return NO;
-    BOOL hasCell = NO, hasShortLook = NO, hasHosting = NO, hasDimmable = NO;
-    for (UIView *node = view.superview; node != nil; node = node.superview) {
+static LNPlatterKind LNIdentifyPlatter(UIView *view) {
+    using Kind = LNPlatterKind;
+    if (!LNIsPlatterClass(view)) return Kind::None;
+    UIView *shortLook = nil, *adjunct = nil, *hosting = nil;
+    BOOL cell = NO, list = NO, summary = NO;
+    BOOL banner = I27LDNotifIsClass(view.window, "SBBannerWindow");
+    for (UIView *node = view.superview; node; node = node.superview) {
+        if ([node isKindOfClass:UIControl.class] || LNIsPlatterClass(node) ||
+            I27LDNotifIsClass(node, "CSPasscodeBackgroundView") || I27LDNotifIsClass(node, "SBLockScreenPasscodeView") ||
+            I27LDNotifIsClass(node, "SBSwitcherAppSuggestionBannerView")) return Kind::None;
         const char *name = class_getName([node class]);
-        if (!name) continue;
-        if (strcmp(name, "NCNotificationListCell") == 0) hasCell = YES;
-        else if (strcmp(name, "NCNotificationShortLookView") == 0) hasShortLook = YES;
-        else if (strcmp(name, "NCNotificationListSupplementaryHostingView") == 0) hasHosting = YES;
-        else if (strcmp(name, "NCDimmableView") == 0) hasDimmable = YES;
+        if (!strcmp(name, "NCNotificationShortLookView")) shortLook = node;
+        else if (!strcmp(name, "NCNotificationListSupplementaryHostingView")) hosting = node;
+        else if (!strcmp(name, "CSAdjunctItemView")) adjunct = node;
+        else if (!strcmp(name, "NCNotificationListCell")) cell = YES;
+        else if (!strcmp(name, "NCNotificationListView")) list = YES;
+        else if (!strcmp(name, "BNContentViewControllerView")) banner = YES;
+        else if (!strcmp(name, "NCNotificationSummaryPlatterContainingView")) summary = YES;
     }
-    if (hasCell && hasShortLook) return YES;
-    if (hasCell && hasHosting) {
-        BOOL hasCustom = NO, hasActivity = NO;
-        I27LDNotifFindLiveActivity(view, &hasCustom, &hasActivity, 0);
-        return hasCustom && hasActivity;
+    if (GFNotifSummary.cls && [view isKindOfClass:GFNotifSummary.cls])
+        return summary && list ? Kind::Summary : Kind::None;
+    if (adjunct || hosting) {
+        if (adjunct && hosting) return Kind::None;
+        UIView *host = adjunct ?: hosting;
+        UIView *owned = I27LDNotifReadView(host, "platterView") ?: I27LDNotifReadIvarView(host, "_platterView");
+        if (owned != view || shortLook) return Kind::None;
+        UIView *content = I27LDNotifReadView(view, "customContentView");
+        UIView *hosted = I27LDNotifReadView(hosting, "hostedView");
+        if (content && ![content isDescendantOfView:view]) return Kind::None;
+        if (hosted && ![hosted isDescendantOfView:host]) return Kind::None;
+        BOOL media = NO, activity = NO;
+        unsigned budget = 80;
+        LNScanHostedEvidence(content, &media, &activity, 0, budget);
+        if (hosted && (!content || ![hosted isDescendantOfView:content]))
+            LNScanHostedEvidence(hosted, &media, &activity, 0, budget);
+        if (!budget || media == activity) return Kind::None;
+        if (media && adjunct) return Kind::Media;
+        if (activity && hosting && (cell || list)) return Kind::LiveActivity;
+        return Kind::None;
     }
-    return !hasCell && !hasHosting && hasDimmable && hasShortLook;
+    if (!shortLook) return Kind::None;
+    UIView *owned = I27LDNotifReadIvarView(shortLook, "_platterView");
+    if (owned && owned != view) return Kind::None;
+    if (banner || I27LDNotifReadBool(shortLook, "_isBanner")) return Kind::Banner;
+    return cell || list ? Kind::Card : Kind::None;
 }
-static BOOL I27LDIsNotifBannerView(UIView *view) {
-    if (!view || [view class] != GFNotifPlatter.cls) return NO;
-    if (view.window) {
-        const char *winName = class_getName([view.window class]);
-        if (winName && strcmp(winName, "SBBannerWindow") == 0) return YES;
-    }
-    BOOL hasCell = NO, hasHosting = NO, hasDimmable = NO, hasShortLook = NO;
-    for (UIView *node = view.superview; node != nil; node = node.superview) {
-        const char *name = class_getName([node class]);
-        if (!name) continue;
-        if (strcmp(name, "SBSwitcherAppSuggestionBannerView") == 0) return NO;
-        if (strcmp(name, "BNContentViewControllerView") == 0) return YES;
-        if (strcmp(name, "NCNotificationListCell") == 0) hasCell = YES;
-        else if (strcmp(name, "NCNotificationListSupplementaryHostingView") == 0) hasHosting = YES;
-        else if (strcmp(name, "NCDimmableView") == 0) hasDimmable = YES;
-        else if (strcmp(name, "NCNotificationShortLookView") == 0) hasShortLook = YES;
-    }
-    return !hasCell && !hasHosting && hasDimmable && hasShortLook;
-}
+static BOOL I27LDIsNotifPlatter(UIView *view) { return LNIdentifyPlatter(view) != LNPlatterKind::None; }
+static BOOL I27LDIsNotifBannerView(UIView *view) { return LNIdentifyPlatter(view) == LNPlatterKind::Banner; }
 static BOOL I27LDIsNotifActionControl(UIView *view) {
     if (!view) return NO;
     Class cls = [view class];
@@ -1311,8 +1420,16 @@ static BOOL I27LDIsQuickActionView(UIView *view) {
 static BOOL I27LDIsNotifView(UIView *view) {
     if (!view) return NO;
     Class cls = [view class];
-    if (cls == GFNotifQuickAction.cls) return YES;
-    if (cls == GFNotifPlatter.cls || cls == GFNotifSummary.cls) return I27LDIsNotifPlatter(view);
+    if (cls == GFNotifQuickAction.cls) {
+        UIView *host = I27LDNotifAncestor(view, "CSQuickActionsView");
+        if (!host || ![view isKindOfClass:UIControl.class]) return NO;
+        UIView *flashlight = I27LDNotifReadView(host, "flashlightButton");
+        UIView *camera = I27LDNotifReadView(host, "cameraButton");
+        if (flashlight || camera) return view == flashlight || view == camera;
+        NSString *key = view.accessibilityIdentifier;
+        return [key isEqualToString:@"flashlight-orb-button"] || [key isEqualToString:@"camera-orb-button"];
+    }
+    if (LNIsPlatterClass(view)) return I27LDIsNotifPlatter(view);
     if (cls == GFNotifAction.cls || (GFNotifCellAction.cls && cls == GFNotifCellAction.cls) ||
         cls == GFNotifToggle.cls || cls == GFNotifClearAll.cls) return I27LDIsNotifActionControl(view);
     return NO;
@@ -1329,13 +1446,15 @@ static void I27LDNotifSyncQuickOverlays(UIView *material, CALayer *backdropLayer
         for (CALayer *l = backdropLayer; l != nil; l = l.superlayer) {
             if (l == sub.layer) { isBackdropHost = YES; break; }
         }
-        if (isBackdropHost || I27LDNotifHasForegroundGraphic(sub)) continue;
-        if (hide) {
-            if (!sub.hidden) sub.hidden = YES;
+        BOOL ours = objc_getAssociatedObject(sub, &I27LDQuickHiddenKey) != nil;
+        if (hide && !isBackdropHost && !I27LDNotifHasForegroundGraphic(sub) && !sub.layer.contents &&
+            ![sub isKindOfClass:UIImageView.class] && ![sub isKindOfClass:UIControl.class] && ![sub isKindOfClass:UILabel.class]) {
+            if (sub.hidden) continue; // originally hidden overlays must stay hidden
             objc_setAssociatedObject(sub, &I27LDQuickHiddenKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        } else if (objc_getAssociatedObject(sub, &I27LDQuickHiddenKey)) {
-            sub.hidden = NO;
+            sub.hidden = YES;
+        } else if (ours) {
             objc_setAssociatedObject(sub, &I27LDQuickHiddenKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            sub.hidden = NO;
         }
     }
 }
@@ -1378,38 +1497,17 @@ static UIView *I27LDNotifMaterial(UIView *view) {
         UIView *m = GFMaterial(view);
         return (m && !I27LDNotifHasForegroundGraphic(m)) ? m : nil;
     }
-    if (cls == GFNotifPlatter.cls) {
-        UIView *m = I27LDNotifReadView(view, "backgroundMaterialView");
-        if (m && [m isKindOfClass:matCls] && m.superview == view && !I27LDNotifHasForegroundGraphic(m)) return m;
-        m = GFMaterial(view);
-        if (m && !I27LDNotifHasForegroundGraphic(m)) return m;
-        // Bounded BFS fallback for iOS 17 ShortLook platters with a 1-2 level wrapper.
-        UIView *__unsafe_unretained queue[48]; unsigned depths[48];
-        unsigned head = 0, tail = 0;
-        for (UIView *child in view.subviews) {
-            if (tail >= 48) break;
-            queue[tail] = child; depths[tail++] = 1;
+    if (LNIsPlatterClass(view)) {
+        UIView *m = I27LDNotifReadView(view, "backgroundMaterialView") ?: GFMaterial(view);
+        if (!m || ![m isKindOfClass:matCls] || ![m isDescendantOfView:view] ||
+            I27LDNotifHasForegroundGraphic(m)) return nil;
+        // Only an explicit background accessor can cross a wrapper, never
+        // a custom content view, a nested control or another platter.
+        for (UIView *p = m.superview; p && p != view; p = p.superview) {
+            if (LNIsPlatterClass(p) || [p isKindOfClass:UIControl.class] ||
+                I27LDNotifIsClass(p, "PLPlatterCustomContentView")) return nil;
         }
-        UIView *found = nil;
-        while (head < tail) {
-            UIView *node = queue[head]; unsigned d = depths[head++];
-            if ([node isKindOfClass:matCls]) {
-                NSString *desc = nil;
-                @try { desc = [node.layer description]; } @catch (__unused NSException *e) {}
-                if (desc && [desc containsString:@"NCNotification"] && [desc containsString:@"platters"] &&
-                    !I27LDNotifHasForegroundGraphic(node)) {
-                    if (found) return nil;
-                    found = node;
-                }
-                continue;
-            }
-            if (d >= 3) continue;
-            for (UIView *sub in node.subviews) {
-                if (tail >= 48) break;
-                queue[tail] = sub; depths[tail++] = d + 1;
-            }
-        }
-        return found;
+        return m;
     }
     return nil;
 }
@@ -1473,7 +1571,11 @@ static void I27LDNotifReconcileDimming(UIView *platter, BOOL suppress) {
     }
 }
 static BOOL I27LDNotifIsSubdued(UIView *view) {
-    return I27LDNotifIsGroupedRearCard(view);
+    if (!I27LDNotifIsGroupedRearCard(view)) return NO;
+    if (I27LDNotifIsCollapsingRearCard(view)) return YES;
+    // A grouped rear card is still behind the glass *after* the animation.
+    // Only this card's actual content may be suppressed, never the cell/list.
+    return I27LDNotifAncestor(view, "NCNotificationShortLookView") != nil;
 }
 static BOOL I27LDNotifIsGroupedRearCard(UIView *view) {
     if (!view || !view.window) return NO;
@@ -1486,11 +1588,12 @@ static BOOL I27LDNotifIsGroupedRearCard(UIView *view) {
         if (I27LDNotifReadBool(node, "isHiddenBelowStack")) hasRearSignal = YES;
         CGAffineTransform t = node.transform;
         if (MIN(hypot(t.a, t.b), hypot(t.c, t.d)) < 0.992) hasRearSignal = YES;
-        if (node.alpha < 0.05) hasRearSignal = YES;
         UIView *parent = node.superview;
         if (!parent) break;
         if (I27LDNotifIsClass(parent, "NCNotificationListView")) {
             if (I27LDNotifReadBool(parent, "isGrouped") && hasRearSignal) return YES;
+            // Do not mistake a transitioning list's own scale for a rear card.
+            hasRearSignal = NO;
         }
         node = parent;
     }
@@ -1511,31 +1614,39 @@ static BOOL I27LDNotifIsCollapsingRearCard(UIView *view) {
     }
     return NO;
 }
+@interface LNRearContentState : NSObject
+@property(nonatomic, weak) UIView *content;
+@property(nonatomic) float opacity;
+@end
+@implementation LNRearContentState
+@end
 static void I27LDNotifSyncCollapsingContent(UIView *view, BOOL hide) {
-    if (!view || I27LDIsNotifActionControl(view) || I27LDIsQuickActionView(view)) return;
-    if (!hide && !objc_getAssociatedObject(view, &I27LDCollapsingContentHiddenKey)) return;
-    UIView *content = I27LDNotifReadView(view, "customContentView");
-    if (!content) {
-        if (!hide) objc_setAssociatedObject(view, &I27LDCollapsingContentHiddenKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        return;
-    }
-    if (hide) {
-        objc_setAssociatedObject(view, &I27LDCollapsingContentHiddenKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (content.layer.opacity > 0.001f) {
-            [CATransaction begin];
-            [CATransaction setDisableActions:YES];
-            content.layer.opacity = 0.0f;
+    if (!view) return;
+    LNRearContentState *saved = objc_getAssociatedObject(view, &I27LDCollapsingContentHiddenKey);
+    if (!hide && !saved) return;
+    UIView *content = hide ? I27LDNotifReadView(view, "customContentView") : nil;
+    if (content == view || ![content isDescendantOfView:view] ||
+        [I27LDNotifMaterial(view) isDescendantOfView:content]) content = nil;
+    if (saved && (!content || saved.content != content)) {
+        UIView *original = saved.content;
+        if (original && original.layer.opacity == 0.0f) {
+            [CATransaction begin]; [CATransaction setDisableActions:YES];
+            original.layer.opacity = saved.opacity;
             [CATransaction commit];
         }
-    } else {
         objc_setAssociatedObject(view, &I27LDCollapsingContentHiddenKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (content.layer.opacity < 0.999f) {
-            [CATransaction begin];
-            [CATransaction setDisableActions:YES];
-            content.layer.opacity = 1.0f;
-            [CATransaction commit];
-        }
+        saved = nil;
     }
+    if (!content || content.layer.opacity == 0.0f) return;
+    if (!saved) {
+        saved = [LNRearContentState new];
+        saved.content = content;
+        objc_setAssociatedObject(view, &I27LDCollapsingContentHiddenKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    saved.opacity = content.layer.opacity;
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    content.layer.opacity = 0.0f;
+    [CATransaction commit];
 }
 static void I27LDNotifApplyCircularCurve(CALayer *layer, BOOL apply) {
     if (!layer) return;
@@ -1691,112 +1802,6 @@ static void I27LDNotifSyncOcclusionMask(UIView *view, UIView *material, BOOL not
     if (material.layer.mask != mask) material.layer.mask = mask;
     [CATransaction commit];
 }
-static NSHashTable<UIView *> *LNSharedGrounds(void) {
-    static NSHashTable *grounds;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ grounds = [NSHashTable weakObjectsHashTable]; });
-    return grounds;
-}
-static UIView *LNSharedListGroundView(UIView *view) {
-    if (!view || !view.window) return nil;
-    if (I27LDIsQuickActionView(view) || I27LDIsNotifBannerView(view)) return nil;
-    UIView *outermost = nil;
-    UIView *node = view;
-    for (unsigned depth = 0; depth < 14 && node != nil; ++depth) {
-        if (I27LDNotifIsClass(node, "NCNotificationListView")) {
-            outermost = node;
-        }
-        node = node.superview;
-    }
-    return outermost;
-}
-static NSString *LNSharedGroupNameForList(UIView *listView) {
-    if (!listView) return nil;
-    return [NSString stringWithFormat:@"com.ning.liquidnotification.p%d.list.%p", getpid(), (__bridge void *)listView];
-}
-static NSString *LNSyncSharedUnderBackdrop(UIView *listView) {
-    if (!listView || !listView.window || !I27LDNotifEnabled()) return nil;
-    Class backdropCls = GFBackdropLayerClass();
-    if (!backdropCls) return nil;
-    CALayer *listLayer = listView.layer;
-    if (!listLayer) return nil;
-
-    NSString *groupName = LNSharedGroupNameForList(listView);
-    CALayer *under = objc_getAssociatedObject(listView, &I27LDSharedUnderLayerKey);
-    BOOL isNew = NO;
-    if (!under || ![under isKindOfClass:backdropCls]) {
-        under = [backdropCls layer];
-        if (!under) return nil;
-        objc_setAssociatedObject(listView, &I27LDSharedUnderLayerKey, under, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [LNSharedGrounds() addObject:listView];
-        isNew = YES;
-    }
-
-    UIWindow *win = listView.window;
-    CGRect visInList = [listView convertRect:win.bounds fromView:win];
-    CGRect targetFrame = CGRectInset(visInList, -32.0, -96.0);
-    if (!CGRectIsEmpty(listView.bounds)) {
-        CGRect clamped = CGRectIntersection(targetFrame, CGRectInset(listView.bounds, -32.0, -96.0));
-        if (!CGRectIsNull(clamped) && !CGRectIsEmpty(clamped)) targetFrame = clamped;
-    }
-    if (CGRectIsEmpty(targetFrame) || !isfinite(targetFrame.origin.x) || !isfinite(targetFrame.origin.y) ||
-        !isfinite(targetFrame.size.width) || !isfinite(targetFrame.size.height)) {
-        return nil;
-    }
-
-    CGRect oldFrame = under.frame;
-    BOOL needFrame = isNew ||
-        fabs(oldFrame.origin.x - targetFrame.origin.x) > 1.0 ||
-        fabs(oldFrame.origin.y - targetFrame.origin.y) > 1.0 ||
-        fabs(oldFrame.size.width - targetFrame.size.width) > 1.0 ||
-        fabs(oldFrame.size.height - targetFrame.size.height) > 1.0;
-    BOOL needMount = (under.superlayer != listLayer);
-
-    if (isNew || needMount || needFrame) {
-        [CATransaction begin];
-        [CATransaction setDisableActions:YES];
-        @try {
-            if (isNew) {
-                under.name = @"LNSharedUnder";
-                under.zPosition = -10000.0;
-                under.filters = nil;
-                GFSetIfChanged(under, @"captureOnly", @YES);
-                GFSetIfChanged(under, @"enabled", @YES);
-                GFSetIfChanged(under, @"scale", @1);
-                GFSetIfChanged(under, @"ignoresScreenClip", @NO);
-                GFSetIfChanged(under, @"marginWidth", @0);
-                GFSetIfChanged(under, @"zoom", @0);
-                GFSetIfChanged(under, @"allowsInPlaceFiltering", @NO);
-                GFSetIfChanged(under, @"reducesCaptureBitDepth", @NO);
-                GFSetIfChanged(under, @"zoomEnabled", @NO);
-                GFSetIfChanged(under, @"usesGlobalGroupNamespace", @NO);
-                GFSetIfChanged(under, @"layerUsesCoreImageFilters", @NO);
-                GFSetIfChanged(under, @"windowServerAware", @NO);
-                GFSetIfChanged(under, @"groupName", groupName);
-                GFSetIfChanged(under, @"groupNamespace", LN_GROUP_NAMESPACE);
-            }
-            if (needFrame) under.frame = targetFrame;
-            if (needMount) [listLayer insertSublayer:under atIndex:0];
-        } @catch (__unused NSException *exception) {}
-        [CATransaction commit];
-    }
-    return groupName;
-}
-static void LNCleanupAllSharedUnderBackdrops(void) {
-    NSArray<UIView *> *all = [LNSharedGrounds() allObjects];
-    if (all.count == 0) return;
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    for (UIView *listView in all) {
-        CALayer *under = objc_getAssociatedObject(listView, &I27LDSharedUnderLayerKey);
-        if (under) {
-            [under removeFromSuperlayer];
-            objc_setAssociatedObject(listView, &I27LDSharedUnderLayerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-    }
-    [CATransaction commit];
-    [LNSharedGrounds() removeAllObjects];
-}
 static UIView *I27LDNotifLegibilityRoot(UIView *view) {
     if (!view || I27LDIsQuickActionView(view) || I27LDIsNotifBannerView(view)) return nil;
     UIView *shortLook = I27LDNotifAncestor(view, "NCNotificationShortLookView");
@@ -1884,12 +1889,18 @@ static void I27LDNotifSyncLegibility(UIView *view, BOOL apply) {
 }
 static void I27LDNotifScanHosting(UIView *root, unsigned depth) {
     if (!root || depth > 3) return;
-    if (GFNotifPlatter.cls && [root class] == GFNotifPlatter.cls) {
-        GFFolderBinding *b = objc_getAssociatedObject(root, &GFBindingKey);
-        if (!b.active && I27LDIsNotifPlatter(root)) GFRefresh(root);
+    if (LNIsPlatterClass(root)) {
+        GFRefresh(root);
         return;
     }
     for (UIView *child in root.subviews) I27LDNotifScanHosting(child, depth + 1);
+}
+static IMP LNOriginalAdjunctLayout;
+static void LNAdjunctLayout(UIView *host, SEL command) {
+    ((void(*)(id,SEL))LNOriginalAdjunctLayout)(host, command);
+    if (!NSThread.isMainThread || !I27LDNotifEnabled()) return;
+    UIView *platter = I27LDNotifReadView(host, "platterView");
+    if (platter && [platter isDescendantOfView:host]) GFRefresh(platter);
 }
 static void I27LDNotifScanList(UIView *root, unsigned depth) {
     if (!root || depth > 8) return;
@@ -1949,15 +1960,7 @@ static void I27LDNotifHostingLayout(UIView *s, SEL c) {
 }
 static void I27LDNotifListLayout(UIView *s, SEL c) {
     ((void(*)(id,SEL))I27LDOrigNotifListLayout)(s, c);
-    if (s && NSThread.isMainThread) {
-        if (I27LDNotifEnabled()) {
-            UIView *ground = LNSharedListGroundView(s);
-            if (ground) LNSyncSharedUnderBackdrop(ground);
-            I27LDNotifScanList(s, 0);
-        } else {
-            LNCleanupAllSharedUnderBackdrops();
-        }
-    }
+    if (s && NSThread.isMainThread && I27LDNotifEnabled()) I27LDNotifScanList(s, 0);
 }
 static void I27LDNotifRecordStackTransform(UIView *s, CGAffineTransform t) {
     if (!s || !NSThread.isMainThread) return;
@@ -2050,7 +2053,23 @@ static void GFInstallOptionalMethod(Class cls,NSString *selectorName,unsigned ar
     if (!cls || cls == UIView.class || ![cls isSubclassOfClass:UIView.class] || *originalOut) return;
     SEL selector = NSSelectorFromString(selectorName);
     Method method = class_getInstanceMethod(cls,selector);
-    if (!GFSignature(method,argCount)) return;
+    // GFSignature's three-argument case is specifically an object (traits).
+    // Optional controls and stack callbacks instead use BOOL, CGFloat or a
+    // by-value transform. Verify their actual ABI before installing anything.
+    if (argCount == 3) {
+        if (!method || method_getNumberOfArguments(method) != 3) return;
+        char result[8] = {}, arg[128] = {};
+        method_getReturnType(method, result, sizeof(result));
+        method_getArgumentType(method, 2, arg, sizeof(arg));
+        if (strcmp(result, "v")) return;
+        if (selector == @selector(setSelected:) || selector == @selector(setHidden:)) {
+            if (strcmp(arg, "B") && strcmp(arg, "c")) return;
+        } else if (selector == @selector(setAlpha:)) {
+            if (strcmp(arg, @encode(CGFloat))) return;
+        } else if (selector == @selector(setTransform:) || [selectorName isEqualToString:@"configureStackDimmingForTransform:"]) {
+            if (strcmp(arg, @encode(CGAffineTransform))) return;
+        } else return;
+    } else if (!GFSignature(method,argCount)) return;
     class_addMethod(cls,selector,method_getImplementation(method),method_getTypeEncoding(method));
     unsigned count=0; Method *owned=class_copyMethodList(cls,&count); Method local=NULL;
     for (unsigned j=0;j<count;++j) if (method_getName(owned[j]) == selector) local=owned[j];
@@ -2117,6 +2136,7 @@ static void GFInstallAllHooks(void) {
             }
         }
     }
+    GFInstallOptionalVoid(NSClassFromString(@"CSAdjunctItemView"),@"layoutSubviews",(IMP)LNAdjunctLayout,&LNOriginalAdjunctLayout);
     GFInstallOptionalVoid(NSClassFromString(@"NCNotificationListSupplementaryHostingView"),@"layoutSubviews",(IMP)I27LDNotifHostingLayout,&I27LDOrigNotifHostingLayout);
     GFInstallOptionalVoid(NSClassFromString(@"NCNotificationListView"),@"layoutSubviews",(IMP)I27LDNotifListLayout,&I27LDOrigNotifListLayout);
     Class cellCls = NSClassFromString(@"NCNotificationListCell");

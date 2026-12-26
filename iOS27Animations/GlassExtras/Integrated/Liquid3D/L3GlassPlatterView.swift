@@ -13,7 +13,16 @@ public final class L3GlassPlatterView: UIView {
 
     var transparency: CGFloat = 25 {
         didSet {
-            surface.alpha = 1.0
+            // A value of 25 is the original recipe. Only an explicit change
+            // moves away from that baseline; never dim the text or controls.
+            let amount = min(100, max(0, transparency))
+            surface.alpha = amount > 25 ? (100 - amount) / 75 : 1.0
+            surface.backgroundColor = .clear
+            if amount < 25 {
+                let tint = UIColor.secondarySystemBackground.withAlphaComponent((25 - amount) / 25)
+                layer.backgroundColor = tint.resolvedColor(with: traitCollection).cgColor
+                layer.cornerRadius = cornerRadius
+            } else { layer.backgroundColor = nil }
         }
     }
 
@@ -56,16 +65,14 @@ public final class L3GlassPlatterView: UIView {
 
     private func findMenuContainer() -> UIView? {
         var cur = superview
-        var best: UIView? = superview
+        let best: UIView? = superview
         var steps = 0
         while let v = cur, steps < 4 {
             if v is UIWindow { break }
             let cname = NSStringFromClass(type(of: v))
             if cname.contains("ContextMenuListView") || cname.contains("PopoverView") {
-                best = v
-                break
+                return v
             }
-            best = v
             cur = v.superview
             steps += 1
         }
@@ -96,8 +103,19 @@ public final class L3GlassPlatterView: UIView {
         }
     }
 
+    func presentMorph(in root: UIView) {
+        guard window != nil, LGSurfaceFilter.menusEnabled(), !UIAccessibility.isReduceMotionEnabled else { return }
+        if didTriggerClose { didTriggerClose = false; hasPlayedOpen = false }
+        startOpenMorphIfNeeded()
+        guard hasPlayedOpen, morphAnimator?.isRunning == true else { return }
+        // Only remove competing tracks on our own menu, never its parent window.
+        for name in ["transform", "position", "bounds"] { root.layer.removeAnimation(forKey: name) }
+    }
+
     private func startOpenMorphIfNeeded() {
-        guard !hasPlayedOpen, window != nil, !bounds.isEmpty else { return }
+        guard !hasPlayedOpen, !didTriggerClose, window != nil, !bounds.isEmpty,
+              let container = findMenuContainer(), container.window != nil,
+              LGSurfaceFilter.menusEnabled(), !UIAccessibility.isReduceMotionEnabled else { return }
         hasPlayedOpen = true
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -107,8 +125,10 @@ public final class L3GlassPlatterView: UIView {
         lastAppliedBounds = bounds
         surface.renderFrame(forceCapture: true)
 
-        if let container = findMenuContainer() {
-            morphAnimator?.playOpen(container: container, bounds: bounds, cornerRadius: max(0.0, cornerRadius))
+        morphAnimator?.playOpen(container: container, bounds: bounds, cornerRadius: max(0.0, cornerRadius))
+        if morphAnimator?.isRunning == true {
+            container.layer.removeAnimation(forKey: "transform")
+            LGMenuHighlightTracker.attach(to: container)
         }
     }
 

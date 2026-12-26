@@ -3,7 +3,7 @@ import QuartzCore
 
 /// 1:1 Swift port of @glass-hq/liquid-glass controls/switch.ts
 @MainActor
-final class LGSwitch: UIView {
+final class LGSwitch: LGInputControl {
     private let baseWidth: CGFloat = 63.0
     private let baseHeight: CGFloat = 28.0
     private let offX: Float = 20.5
@@ -106,6 +106,8 @@ final class LGSwitch: UIView {
         fillView.backgroundColor = onTintColor
     }
 
+    var visibleTrack: CGRect { trackClipView.frame }
+
     private var scaleFactor: CGFloat {
         // Keep exact upstream 63x28pt proportions instead of shrinking to UISwitch's narrow 51x31 box
         return 1.0
@@ -115,10 +117,8 @@ final class LGSwitch: UIView {
         effectiveUserInterfaceLayoutDirection == .rightToLeft
     }
 
-    private var isInteracting: Bool { isHeld || tapPulseRemaining > 0.001 || lensGlassSpring.value > 0.005 }
-
     func setOn(_ on: Bool, animated: Bool) {
-        if on == isOn || isInteracting { return }
+        if on == isOn || isHeld { return }
         if !animated {
             isOn = on
             beforeOn = on
@@ -159,10 +159,14 @@ final class LGSwitch: UIView {
         }
     }
 
-    // MARK: - Touch Handling (1:1 switch.ts — supports direct UIControl tracking replacement)
+    // The 63pt track extends beyond the stock 51pt UISwitch hit rect.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        super.point(inside: point, with: event) || visibleTrack.contains(point)
+    }
 
-    func handleTrackingBegan(at point: CGPoint) {
-        guard isUserInteractionEnabled else { return }
+    override func startInput(at point: CGPoint) -> Bool {
+        guard !isHeld, let host = controlHost as? UISwitch else { return false }
+        setOn(host.isOn, animated: false)
         isHeld = true
         isTap = true
         tapPulseRemaining = 0.0
@@ -174,9 +178,10 @@ final class LGSwitch: UIView {
         lensSizeSpring.to(1.0, LGTiming(response: 0.22, damping: 1.0))
         lensGlassSpring.to(1.0, LGTiming(response: 0.18, damping: 1.0))
         ensureAnimating()
+        return true
     }
 
-    func handleTrackingMoved(to point: CGPoint) {
+    override func moveInput(to point: CGPoint) {
         guard isHeld else { return }
         let x = Float(point.x)
         let k = Float(scaleFactor)
@@ -184,41 +189,26 @@ final class LGSwitch: UIView {
         pull = ((x - fromX) / max(0.1, k)) * side
         let needed: Float = isOn ? -turnAt : turnAt
         let since = pull - turnedAt
+        if abs(pull) > turnAt { isTap = false }
         if (since > 0) == (needed > 0) && abs(since) > turnAt {
-            isTap = false
             turnedAt = pull
             turn(!isOn)
         }
         ensureAnimating()
     }
 
-    func handleTrackingEnded(cancelled: Bool) {
-        finishTouch(cancelled: cancelled)
+    override func sampleRelease(at location: CGPoint) {
+        moveInput(to: location)
+        // An outside tap is not a toggle. A deliberate horizontal drag may
+        // still finish outside after crossing the original turn threshold.
+        if isTap && !point(inside: location, with: nil) { isTap = false }
     }
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
-        handleTrackingBegan(at: touch.location(in: self))
-    }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
-        handleTrackingMoved(to: touch.location(in: self))
-    }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishTouch(cancelled: false)
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishTouch(cancelled: true)
-    }
-
-    private func finishTouch(cancelled: Bool) {
+    override func finishInput(cancelled: Bool) {
         guard isHeld else { return }
         isHeld = false
         if cancelled {
-            turn(beforeOn)
+            turn((controlHost as? UISwitch)?.isOn ?? beforeOn)
             tapPulseRemaining = 0.0
             lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
             lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
@@ -233,7 +223,7 @@ final class LGSwitch: UIView {
             lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
             lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
         }
-        if isOn != beforeOn {
+        if !cancelled && isOn != beforeOn {
             onValueChanged?(isOn)
         }
         ensureAnimating()

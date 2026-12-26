@@ -323,7 +323,8 @@ BOOL GFTheseusRenderToDestinationWithRects(id<MTLDevice> device,
                                            const GFFolderGeometryState * _Nullable geometry,
                                            bool isDark, bool hasWorldOrigin = false,
                                            int32_t dstWorldX = 0, int32_t dstWorldY = 0,
-                                           const GFTheseusSurfaceMapping * _Nullable resolved = nullptr);
+                                           const GFTheseusSurfaceMapping * _Nullable resolved = nullptr,
+                                           uint64_t packedStyle = 0);
 
 BOOL GFTheseusRenderToDestination(id<MTLDevice> device,
                                   id<MTLLibrary> _Nullable explicitLibrary,

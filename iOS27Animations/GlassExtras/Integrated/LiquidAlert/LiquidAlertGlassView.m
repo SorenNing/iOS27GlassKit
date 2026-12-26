@@ -12,6 +12,13 @@ static UIView *LACreateMetalHostView(CGRect frame, CGFloat radius, CGFloat trans
 static void LAUpdateMetalHostView(UIView *host, CGRect frame, CGFloat radius, CGFloat transparency);
 static BOOL LAIsInnerCompactCapsule(UIView *view, CGRect body);
 
+static void LASetGlassGains(UIView *host, LAConfig config) {
+    SEL sel = NSSelectorFromString(@"applyGlow:shade:shadow:");
+    if ([host respondsToSelector:sel]) {
+        ((void (*)(id,SEL,CGFloat,CGFloat,CGFloat))objc_msgSend)(host,sel,config.rimGlow,config.rimShade,config.cardShadow);
+    }
+}
+
 static UIView *LACreateMetalHostView(CGRect frame, CGFloat radius, CGFloat transparency, UIView *excludedHost) {
     Class cls = NSClassFromString(@"LGLiquidAlertGlassHost");
     if (!cls) return nil;
@@ -112,6 +119,7 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
         }
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
+        self.capsuleRimLayer.opacity = 1.0 - config.glassTransparency / 100.0;
         self.capsuleRimLayer.frame = body;
         self.capsuleRimLayer.cornerRadius = radius;
         self.capsuleRimLayer.backgroundColor = dark
@@ -142,6 +150,7 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
         }
         LAUpdateMetalHostView(self.metalHost, body, radius, config.glassTransparency);
     }
+    LASetGlassGains(self.metalHost, config);
 }
 
 - (void)detach {
@@ -175,6 +184,7 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
         self.userInteractionEnabled = NO;
         CGFloat rad = config.cornerRadius > 0 ? config.cornerRadius : 22.0;
         _metalHost = LACreateMetalHostView(self.bounds, rad, config.glassTransparency, nil);
+        LASetGlassGains(_metalHost, config);
         if (_metalHost) {
             _metalHost.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
             [self addSubview:_metalHost];
@@ -202,6 +212,7 @@ UIBlurEffect *LAGlassPlatterMaterial(BOOL dark) {
 
 - (void)updateAppearance:(LAConfig)config {
     self.config = config;
+    LASetGlassGains(self.metalHost, config);
     if (self.metalHost) {
         CGFloat rad = config.cornerRadius > 0 ? config.cornerRadius : 22.0;
         LAUpdateMetalHostView(self.metalHost, self.bounds, rad, config.glassTransparency);

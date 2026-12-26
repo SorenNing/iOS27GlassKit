@@ -245,6 +245,7 @@ final class LGSearchGlassButton: TestSearchButton {
         didSet { onTap = onActivate }
     }
     var onFlexChanged: ((CGRect, LGFingerLight?) -> Void)?
+    func syncHostInteraction(_ interactive: Bool) { isUserInteractionEnabled = interactive && isEnabledState }
     override init() { super.init() }
     init(frame: CGRect) { super.init(); self.frame = frame; self.bounds = CGRect(origin: .zero, size: frame.size) }
     func currentDeformedRect(restingFrame: CGRect) -> CGRect { restingFrame }

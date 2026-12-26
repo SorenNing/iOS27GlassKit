@@ -1,7 +1,5 @@
 #import "GFBackboardRender.h"
 #import "GFTheseusClearRenderer.h"
-extern "C" void GFTheseusSetActiveSlot(uint32_t slot, bool subdued);
-extern "C" void GFTheseusSetActiveStyle(uint64_t packedStyle);
 #import "../src/LNNotificationIPC.h"
 #import <os/lock.h>
 #import <dispatch/dispatch.h>
@@ -17,11 +15,12 @@ static bool gConfigured = false;
 static os_unfair_lock gNotifyLocks[LN_MAX_SLOTS] = {};
 static std::atomic<bool> gGeometrySubscribed[LN_MAX_SLOTS]{};
 static std::atomic<uint64_t> gPackedGeometry[LN_MAX_SLOTS]{};
+static std::atomic<uint32_t> gRenderReceipt[LN_MAX_SLOTS]{};
 static int gStateTokens[LN_MAX_SLOTS] = {};
 static uint64_t gGeometryGeneration[LN_MAX_SLOTS]{};
 static os_unfair_lock gStyleNotifyLock = OS_UNFAIR_LOCK_INIT;
-static std::atomic<bool> gStyleSubscribed{false};
-static std::atomic<uint64_t> gPackedStyle{0};
+static bool gStyleSubscribed = false;
+static uint64_t gPackedStyle = 0;
 static int gStyleToken = -1;
 static std::atomic<ptrdiff_t> gSurfaceBoundsOffset{-1};
 static os_unfair_lock gBoundsProbeLock = OS_UNFAIR_LOCK_INIT;
@@ -200,7 +199,7 @@ static id ReadObjCField(const void *base, ptrdiff_t offset) {
     return (__bridge id)(void *)raw;
 }
 
-static GFFolderGeometryState ReadFolderGeometry(uint32_t slot) {
+static GFFolderGeometryState ReadFolderGeometry(uint32_t slot, uint8_t &epoch) {
     GFFolderGeometryState empty{};
     if (slot >= LN_MAX_SLOTS) return empty;
     if (__builtin_expect(!gGeometrySubscribed[slot].load(std::memory_order_acquire), 0)) {
@@ -234,38 +233,49 @@ static GFFolderGeometryState ReadFolderGeometry(uint32_t slot) {
         os_unfair_lock_unlock(&gNotifyLocks[slot]);
     }
     const uint64_t rawPacked = gPackedGeometry[slot].load(std::memory_order_acquire);
-    return GFFolderUnpackGeometryState(rawPacked & ~(1ULL << 55));
+    epoch = LNRenderEpoch(rawPacked);
+    if (!epoch) return empty;
+    return GFFolderUnpackGeometryState(LNGeometryWithEpoch(rawPacked & ~(1ULL << 55), LN_STATE_MAGIC));
+}
+
+// No synchronous roundtrip and no per-frame IPC. A rejected render retires
+// this admission; the next admission has a different epoch and observer.
+static void PublishRenderReceipt(uint32_t slot, uint8_t epoch, bool ok) {
+    if (slot >= LN_MAX_SLOTS || !epoch ||
+        LNRenderEpoch(gPackedGeometry[slot].load(std::memory_order_acquire)) != epoch) return;
+    const uint32_t result = (uint32_t(epoch) << 1) | uint32_t(ok);
+    auto &last = gRenderReceipt[slot];
+    uint32_t previous = last.load(std::memory_order_acquire);
+    do {
+        if (previous == result || (previous == (uint32_t(epoch) << 1) && ok)) return;
+    } while (!last.compare_exchange_weak(previous, result, std::memory_order_acq_rel));
+    char name[128];
+    snprintf(name, sizeof(name), LN_RENDER_RECEIPT_FMT, slot, (unsigned)epoch, ok ? "ok" : "fail");
+    if (notify_post(name) != NOTIFY_STATUS_OK) {
+        uint32_t expected = result;
+        last.compare_exchange_strong(expected, 0, std::memory_order_relaxed);
+    }
 }
 
 static uint64_t ReadStyleStatePacked(void) {
-    if (__builtin_expect(!gStyleSubscribed.load(std::memory_order_acquire), 0)) {
-        static dispatch_queue_t styleQueue = dispatch_queue_create("com.ning.liquidnotification.style", DISPATCH_QUEUE_SERIAL);
-        os_unfair_lock_lock(&gStyleNotifyLock);
-        if (!gStyleSubscribed.load(std::memory_order_relaxed)) {
-            int registered = -1;
-            if (notify_register_dispatch(LN_STYLE_STATE_NOTIFY, &registered, styleQueue, ^(int token) {
-                os_unfair_lock_lock(&gStyleNotifyLock);
-                if (gStyleToken == token) {
-                    uint64_t packed = 0;
-                    if (notify_get_state(token, &packed) == NOTIFY_STATUS_OK) {
-                        gPackedStyle.store(packed, std::memory_order_release);
-                    }
-                }
-                os_unfair_lock_unlock(&gStyleNotifyLock);
-            }) == NOTIFY_STATUS_OK) {
-                uint64_t packed = 0;
-                if (notify_get_state(registered, &packed) == NOTIFY_STATUS_OK) {
-                    gStyleToken = registered;
-                    gPackedStyle.store(packed, std::memory_order_relaxed);
-                    gStyleSubscribed.store(true, std::memory_order_release);
-                } else {
-                    notify_cancel(registered);
-                }
-            }
-        }
-        os_unfair_lock_unlock(&gStyleNotifyLock);
+    // A redraw of a stationary card can precede a notify_dispatch block.
+    // Check shared memory on demand; fetch state only when it changed.
+    os_unfair_lock_lock(&gStyleNotifyLock);
+    if (gStyleToken < 0) {
+        int registered = -1;
+        if (notify_register_check(LN_STYLE_STATE_NOTIFY, &registered) == NOTIFY_STATUS_OK)
+            gStyleToken = registered;
     }
-    return gPackedStyle.load(std::memory_order_acquire);
+    int changed = 0;
+    if (gStyleToken >= 0 && (notify_check(gStyleToken, &changed) != NOTIFY_STATUS_OK ||
+                              changed || !gStyleSubscribed)) {
+        uint64_t packed = 0;
+        gStyleSubscribed = notify_get_state(gStyleToken, &packed) == NOTIFY_STATUS_OK;
+        if (gStyleSubscribed) gPackedStyle = packed;
+    }
+    uint64_t style = gPackedStyle;
+    os_unfair_lock_unlock(&gStyleNotifyLock);
+    return style;
 }
 static void RunStockPass(const RenderCall &a) {
     if (a.legacy && gBindings.previousRender14) {
@@ -291,8 +301,17 @@ static void ExecuteRender(const RenderCall &a, GFBackboardRoute route) {
 
     // A removed layer may still have an in-flight render request. Check its
     // geometry before touching surfaces; retirement is never a backend fault.
-    GFFolderGeometryState geometry = ReadFolderGeometry(route.slot);
+    uint8_t epoch = 0;
+    GFFolderGeometryState geometry = ReadFolderGeometry(route.slot, epoch);
     if (!geometry.valid) { RunStockPass(a); return; }
+    // Every early return below is a failed *notification* frame. A removed
+    // layer above is not. Never post a global OFF for a local mapping error.
+    struct Attempt {
+        uint32_t slot;
+        uint8_t generation;
+        bool encoded;
+        ~Attempt() { if (!encoded) PublishRenderReceipt(slot, generation, false); }
+    } attempt{route.slot, epoch, false};
 
     // Pre-stock nil is not a failed frame: stock can materialize the texture
     // and command as well as the destination. Validate only the post-stock
@@ -355,14 +374,19 @@ static void ExecuteRender(const RenderCall &a, GFBackboardRoute route) {
     if (cmdStatus != MTLCommandBufferStatusNotEnqueued &&
         cmdStatus != MTLCommandBufferStatusEnqueued) { return; }
 
-    const bool slotSubdued = (route.slot < LN_MAX_SLOTS) &&
-        (((gPackedGeometry[route.slot].load(std::memory_order_acquire) >> 55) & 1ULL) != 0ULL);
-    GFTheseusSetActiveSlot(route.slot, slotSubdued);
-    GFTheseusSetActiveStyle(ReadStyleStatePacked());
+    const uint64_t packedStyle = ReadStyleStatePacked();
     if (!GFTheseusRenderToDestinationWithRects(device, nil, command, source, destination,
                                                &srcRect, &dstRect, &geometry, geometry.isDark,
-                                               boundsOffset >= 0, dstWorldX, dstWorldY, &resolved)) {
-        return;
+                                               boundsOffset >= 0, dstWorldX, dstWorldY, &resolved,
+                                               packedStyle)) return;
+    attempt.encoded = true;
+    // Keep the native plate until Metal has actually completed a frame.
+    // Only the initial outstanding command(s) need a success callback.
+    const uint32_t slot = route.slot;
+    if ((gRenderReceipt[slot].load(std::memory_order_acquire) >> 1) != epoch) {
+        [command addCompletedHandler:^(id<MTLCommandBuffer> completed) {
+            PublishRenderReceipt(slot, epoch, completed.status == MTLCommandBufferStatusCompleted);
+        }];
     }
 
 }
@@ -501,6 +525,12 @@ void GFBackboardRenderShutdown(void) {
         if (token >= 0) notify_cancel(token);
         os_unfair_lock_unlock(&gNotifyLocks[i]);
     }
+    os_unfair_lock_lock(&gStyleNotifyLock);
+    if (gStyleToken >= 0) notify_cancel(gStyleToken);
+    gStyleToken = -1;
+    gStyleSubscribed = false;
+    gPackedStyle = 0;
+    os_unfair_lock_unlock(&gStyleNotifyLock);
     os_unfair_lock_lock(&gBoundsProbeLock);
     gSurfaceBoundsOffset.store(-1, std::memory_order_release);
     gSurfaceCandidateMask = 0u;

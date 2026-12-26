@@ -10,11 +10,21 @@
 #define LN_BACKBOARD_SAFEMODE_NOTIFY "com.ning.liquidnotification/BackboarddSafeMode"
 
 // Bounded active slots:
-// - Slots 0..159: Notification Cards, Summary, Action Pills, Toggle/Clear-All (styleMode 1)
-// - Slots 160..191: Lock Screen Flashlight & Camera CSQuickActionsButton orbs (styleMode 2)
+// - Slots 0..127: Notification cards, media, activities, summary and actions
+// - Slots 128..159: Floating notification banners
+// - Slots 160..191: Lock Screen Flashlight & Camera CSQuickActionsButton orbs
 #define LN_MAX_SLOTS                 192U
+#define LN_BANNER_SLOT_BASE          128U
 #define LN_QUICK_ACTION_SLOT_BASE    160U
-#define LN_STATE_SLOT_PREFIX         "com.ning.liquidnotification.geometry.v1."
+#define LN_STATE_SLOT_PREFIX         "com.ning.liquidnotification.geometry.v2."
+#define LN_RENDER_RECEIPT_FMT        "com.ning.liquidnotification.render.v2.%u.%u.%s"
+
+// v2 carries a non-zero per-slot admission epoch instead of v1's constant
+// magic byte. A delayed render result must not affect a recycled card.
+static inline uint8_t LNRenderEpoch(uint64_t wire) { return (uint8_t)(wire >> 56); }
+static inline uint64_t LNGeometryWithEpoch(uint64_t packed, uint8_t epoch) {
+    return packed && epoch ? ((packed & UINT64_C(0x00ffffffffffffff)) | ((uint64_t)epoch << 56)) : 0;
+}
 #define LN_STYLE_STATE_NOTIFY        "com.ning.liquidnotification.style.v1"
 #define LN_STYLE_MAGIC               0xA7U
 

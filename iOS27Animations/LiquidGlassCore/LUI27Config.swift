@@ -41,6 +41,7 @@ final class LUI27Config: NSObject {
     @objc var systemGlassMaterialMode: Int = 0
     @objc var systemGlassAppearanceMode: Int = 0
 
+    @objc var loupeEnabled = true
     @objc var fingerGlowEnabled: Bool = true
     @objc var switchEnabled: Bool = false
     @objc var sliderEnabled: Bool = false
@@ -117,7 +118,13 @@ final class LUI27Config: NSObject {
                 guard let obs else { return }
                 let cfg = Unmanaged<LUI27Config>.fromOpaque(obs).takeUnretainedValue()
                 DispatchQueue.main.async {
+                    let inputs = [cfg.switchEnabled, cfg.sliderEnabled, cfg.segmentedEnabled]
+                    let oldTop = cfg.topProgressiveBlurEnabled
+                    let oldLoupe = cfg.loupeEnabled
                     cfg.reload()
+                    if inputs != [cfg.switchEnabled, cfg.sliderEnabled, cfg.segmentedEnabled] { lgRefreshMountedControls() }
+                    if oldTop != cfg.topProgressiveBlurEnabled { LGProgressiveBlurView.refreshBars() }
+                    if oldLoupe && !cfg.loupeEnabled { LGColorPadLoupe.dismissAll() }
                     LGGlassSurface.refreshAllActive()
                 }
             },
@@ -173,6 +180,7 @@ final class LUI27Config: NSObject {
         systemGlassMaterialMode = intVal("LGSystemGlassMaterialMode", legacyMat)
         systemGlassAppearanceMode = intVal("LGSystemGlassAppearanceMode", legacyApp)
 
+        loupeEnabled = boolVal("LGColorLoupeEnabled", true)
         fingerGlowEnabled = boolVal("LGFingerGlowEnabled", true)
         switchEnabled = boolVal("LGSwitchEnabled", false)
         sliderEnabled = boolVal("LGSliderEnabled", false)

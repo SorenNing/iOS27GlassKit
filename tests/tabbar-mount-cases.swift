@@ -256,6 +256,23 @@ do {
     require(abs(glass.frame.width - (365 - 12 - 63)) < 0.5, "3+1 non-adaptive fills full bar width")
     require(SystemTabsBridge.searchOverlayForHitTest(f.bar) === searchBtn, "searchOverlayForHitTest returns search button")
 
+    // Item and control availability must both survive presentation/first-touch repair.
+    four[3].isEnabled = false
+    SystemTabsBridge.update(f.bar)
+    for link in CADisplayLink.activeLinks { link.fire() }
+    require(SystemTabsBridge.searchOverlayForHitTest(f.bar) == nil && !searchBtn!.isUserInteractionEnabled && abs(searchBtn!.alpha - 0.45) < 0.005,
+            "disabled search remains dim and inert during touch repair")
+    searchBtn!.onTap?()
+    require(f.bar.selectedItem === four[0], "disabled search never activates")
+    four[3].isEnabled = true
+    f.bar.controls![3].isEnabled = false
+    SystemTabsBridge.update(f.bar)
+    require(SystemTabsBridge.searchOverlayForHitTest(f.bar) == nil, "disabled native search control also blocks taps")
+    f.bar.controls![3].isEnabled = true
+    SystemTabsBridge.update(f.bar)
+    require(SystemTabsBridge.searchOverlayForHitTest(f.bar) === searchBtn && searchBtn!.alpha == 1,
+            "search re-enables when its native control does")
+
     // Tap search button -> activates native tab 3, highlights search circle, clears main selection (-1).
     searchBtn!.onTap?()
     drain(0.01)

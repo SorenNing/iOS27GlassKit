@@ -32,6 +32,9 @@ typedef struct LGBackboardRenderRequest {
     bool hasMergedSearch;   // true = dual-capsule metaball (left main pill + right circular search button)
     float mergeGapPt;       // gap between left main pill and right search orb in points
     float mergeMeltPt;      // metaball smoothing radius in points (upstream GlassGroup default ~12pt)
+    // Optional notification overrides. Other request types remain zero-initialized.
+    float milky, jellyGain, refractionGain, blurGain, rimGain;
+    bool customNotifStyle;
 } LGBackboardRenderRequest;
 
 NS_ASSUME_NONNULL_BEGIN

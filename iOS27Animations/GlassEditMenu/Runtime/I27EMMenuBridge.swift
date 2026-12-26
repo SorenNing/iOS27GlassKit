@@ -45,15 +45,16 @@ private final class LabelAppearance {
     let label: UILabel
     var originalColor: UIColor?
     init(_ label: UILabel) { self.label = label; originalColor = label.textColor }
-    func apply() {
-        // Style the native label without reading or rewriting its text/attributes.
-        if label.textColor != .white {
-            originalColor = label.textColor
-            label.textColor = .white
-        }
+    private var applied: UIColor?
+    func apply(dark: Bool) {
+        let color: UIColor = dark ? .white : .black
+        if label.textColor != applied { originalColor = label.textColor }
+        applied = color
+        if label.textColor != color { label.textColor = color }
     }
     func restore() {
-        if label.textColor == .white { label.textColor = originalColor }
+        if label.textColor == applied { label.textColor = originalColor }
+        applied = nil
     }
 }
 // Only a background decoration. The system owns every arrow glyph and action.
@@ -139,6 +140,11 @@ private final class MenuState: NSObject {
     private var arrows: [ObjectIdentifier: ArrowAppearance] = [:]
     private var pasteControls: [ObjectIdentifier: PasteAppearance] = [:]
     private var dark: Bool {
+        switch LUI27Config.shared.editMenuAppearanceMode {
+        case 1: return false
+        case 2: return true
+        default: break
+        }
         // Prefer the app's presentation context over the separate effects window.
         if let style = anchor?.view?.traitCollection.userInterfaceStyle, style != .unspecified { return style == .dark }
         return menu?.traitCollection.userInterfaceStyle == .dark
@@ -148,7 +154,7 @@ private final class MenuState: NSObject {
         pasteControls.values.forEach { $0.restore() }; pasteControls.removeAll()
     }
     private func updateForeground(in content: UIView, dark: Bool) {
-        guard dark else { restoreForeground(); return }
+        guard dark || LUI27Config.shared.editMenuAppearanceMode == 1 else { restoreForeground(); return }
         for key in Array(labels.keys) where labels[key]?.label.isDescendant(of: content) != true {
             labels.removeValue(forKey: key)?.restore()
         }
@@ -161,8 +167,8 @@ private final class MenuState: NSObject {
             if let label = view as? UILabel {
                 let key = ObjectIdentifier(label)
                 let entry = labels[key] ?? LabelAppearance(label)
-                labels[key] = entry; entry.apply()
-            } else if let paste = view as? UIPasteControl {
+                labels[key] = entry; entry.apply(dark: dark)
+            } else if dark, let paste = view as? UIPasteControl {
                 let key = ObjectIdentifier(paste)
                 let entry = pasteControls[key] ?? PasteAppearance(paste)
                 pasteControls[key] = entry; entry.apply()

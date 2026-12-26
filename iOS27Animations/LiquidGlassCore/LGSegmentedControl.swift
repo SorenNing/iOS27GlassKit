@@ -3,7 +3,7 @@ import QuartzCore
 
 /// 1:1 Swift port of @glass-hq/liquid-glass controls/segmented.ts
 @MainActor
-final class LGSegmentedControl: UIView {
+final class LGSegmentedControl: LGInputControl {
     private let grows = CGSize(width: 24.0, height: 16.0)
     private let slop: CGFloat = 4.0
 
@@ -14,57 +14,105 @@ final class LGSegmentedControl: UIView {
     private let tintedRow = UIView(frame: .zero)
     private let lensSurface = LGGlassSurface(frame: .zero)
 
+    private struct Item: Equatable {
+        let title: String?
+        let image: UIImage?
+        let enabled: Bool
+        let width: CGFloat
+        let offset: CGSize
+    }
+    private var items: [Item] = []
     private var labels: [UILabel] = []
     private var tintedLabels: [UILabel] = []
-
+    private var icons: [UIImageView] = []
+    private var tintedIcons: [UIImageView] = []
+    private var nativeFrames: [CGRect] = []
+    private var segmentFrames: [CGRect] = []
+    private var prefersContentWidths = false
     private let xSpring = LGSpring(0.0, LGTiming(response: 0.4, damping: 0.85))
     private let widthSpring = LGSpring(0.0, LGTiming(response: 0.25, damping: 1.0))
     private let lensSizeSpring = LGSpring(0.0, LGTiming(response: 0.25, damping: 1.0))
     private let lensGlassSpring = LGSpring(0.0, LGTiming(response: 0.25, damping: 1.0))
 
     private var startX: CGFloat = 0
-    private var pressedIndex: Int = -1
+    private var pressedIndex: Int = UISegmentedControl.noSegment
     private var overIndex: Int?
-    private var moved: Bool = false
     private var upTime: Float = 0
     private let hangSeconds: Float = 0.22
-
     private var displayLink: CADisplayLink?
     private var lastTimestamp: CFTimeInterval = 0
+    private var selectedIndex = UISegmentedControl.noSegment
+    private var momentaryPulse: Int?
 
     var floatsOnGlass: Bool = false {
         didSet {
+            guard oldValue != floatsOnGlass else { return }
             trackView.isHidden = floatsOnGlass
             glassTrackView.isHidden = !floatsOnGlass
             setNeedsLayout()
         }
     }
 
-    var titles: [String] = [] {
-        didSet {
-            rebuildLabels()
+    func syncSegments(from host: UISegmentedControl) {
+        let next = (0..<host.numberOfSegments).map { i -> Item in
+            let action = host.actionForSegment(at: i)
+            return Item(title: host.titleForSegment(at: i) ?? action?.title,
+                        image: host.imageForSegment(at: i) ?? action?.image,
+                        enabled: host.isEnabledForSegment(at: i) && action?.attributes.contains(.disabled) != true,
+                        width: host.widthForSegment(at: i), offset: host.contentOffsetForSegment(at: i))
+        }
+        // Match native hit rects for uneven widths when UIKit exposes them.
+        // Fall back to the public width/content policy on other hierarchies.
+        var rects = host.subviews.filter {
+            $0 !== self && NSStringFromClass(type(of: $0)).hasSuffix("UISegment")
+        }.map { $0.frame }.sorted { $0.minX < $1.minX }
+        if rects.count != next.count || rects.contains(where: { $0.isEmpty }) { rects = [] }
+        if host.effectiveUserInterfaceLayoutDirection == .rightToLeft { rects.reverse() }
+        if items != next || nativeFrames != rects || prefersContentWidths != host.apportionsSegmentWidthsByContent {
+            if items != next {
+                items = next
+                rebuildLabels()
+            }
+            nativeFrames = rects
+            prefersContentWidths = host.apportionsSegmentWidthsByContent
             setNeedsLayout()
         }
+        if !host.isEnabled || (pressedIndex >= 0 && !canPress(pressedIndex)) {
+            clearPress()
+            momentaryPulse = nil
+        }
+        syncSelection(from: host)
     }
 
-    var selectedIndex: Int = 0 {
-        didSet {
-            if selectedIndex >= 0 && selectedIndex < titles.count {
-                if overIndex == nil {
-                    xSpring.to(Float(centerX(for: selectedIndex)), LGTiming(response: 0.4, damping: 0.85))
-                    widthSpring.to(Float(pillWidth(for: selectedIndex)), LGTiming(response: 0.25, damping: 1.0))
-                    if oldValue < 0 {
-                        xSpring.jump(xSpring.target)
-                        widthSpring.jump(widthSpring.target)
-                    }
-                    ensureAnimating()
-                }
-            }
-            updateColors()
+    func syncSelection(from host: UISegmentedControl) {
+        let index = host.selectedSegmentIndex
+        let next = !host.isMomentary && items.indices.contains(index) ? index : UISegmentedControl.noSegment
+        if !host.isMomentary { momentaryPulse = nil }
+        guard next != selectedIndex else { return }
+        let first = selectedIndex == UISegmentedControl.noSegment
+        selectedIndex = next
+        if overIndex == nil {
+            if items.indices.contains(next) { target(next, jump: first) }
+            else { lowerLens() }
+        }
+        updateColors()
+        stepPhysics(0)
+        ensureAnimating()
+    }
+
+    private func canPress(_ index: Int) -> Bool {
+        items.indices.contains(index) && items[index].enabled && isEnabled
+    }
+
+    private func target(_ index: Int, jump: Bool = false) {
+        guard items.indices.contains(index) else { return }
+        xSpring.to(Float(centerX(for: index)), LGTiming(response: 0.4, damping: 0.85))
+        widthSpring.to(Float(pillWidth(for: index)), LGTiming(response: 0.25, damping: 1.0))
+        if jump {
+            xSpring.jump(xSpring.target)
+            widthSpring.jump(widthSpring.target)
         }
     }
-
-    var onSelect: ((Int) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -136,29 +184,33 @@ final class LGSegmentedControl: UIView {
     }
 
     private func rebuildLabels() {
-        labels.forEach { $0.removeFromSuperview() }
-        tintedLabels.forEach { $0.removeFromSuperview() }
+        labelsRow.subviews.forEach { $0.removeFromSuperview() }
+        tintedRow.subviews.forEach { $0.removeFromSuperview() }
         labels.removeAll()
         tintedLabels.removeAll()
-
-        for title in titles {
-            let l = UILabel()
-            l.text = title
-            l.textAlignment = .center
-            l.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
-            l.lineBreakMode = .byTruncatingTail
-            labelsRow.addSubview(l)
-            labels.append(l)
-
-            let tl = UILabel()
-            tl.text = title
-            tl.textAlignment = .center
-            tl.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
-            tl.lineBreakMode = .byTruncatingTail
-            tintedRow.addSubview(tl)
-            tintedLabels.append(tl)
+        icons.removeAll()
+        tintedIcons.removeAll()
+        for item in items {
+            for row in [labelsRow, tintedRow] {
+                let label = UILabel()
+                label.text = item.title
+                label.isHidden = item.image != nil
+                label.textAlignment = .center
+                label.lineBreakMode = .byTruncatingTail
+                label.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+                label.alpha = item.enabled ? 1 : 0.35
+                let icon = UIImageView(image: item.image)
+                icon.contentMode = .scaleAspectFit
+                icon.isHidden = item.image == nil
+                icon.alpha = label.alpha
+                row.addSubview(label)
+                row.addSubview(icon)
+                if row === labelsRow { labels.append(label); icons.append(icon) }
+                else { tintedLabels.append(label); tintedIcons.append(icon) }
+            }
         }
         updateColors()
+        lensSurface.invalidateBackdrop()
     }
 
     private func updateColors() {
@@ -170,15 +222,16 @@ final class LGSegmentedControl: UIView {
             ? UIColor(white: 1.0, alpha: 0.22)
             : .white
         for i in labels.indices {
-            let sel = (i == selectedIndex)
+            let sel = i == selectedIndex
             labels[i].textColor = dark ? .white : .label
             labels[i].font = UIFont.systemFont(ofSize: 13, weight: sel ? .semibold : .medium)
             tintedLabels[i].textColor = dark ? .white : .label
+            icons[i].tintColor = labels[i].textColor
+            tintedIcons[i].tintColor = tintedLabels[i].textColor
         }
     }
 
     private var trackRect: CGRect {
-        // Ensure segmented control feels full & comfortable (>= 36pt tall) without clipping
         let minH: CGFloat = floatsOnGlass ? 40.0 : 36.0
         let targetH = max(bounds.height, minH)
         let dy = (bounds.height - targetH) * 0.5
@@ -190,32 +243,41 @@ final class LGSegmentedControl: UIView {
         return h / (floatsOnGlass ? 12.0 : 16.0)
     }
 
-    private func segmentRect(for index: Int) -> CGRect {
-        let count = max(1, titles.count)
-        let tr = trackRect
-        let w = tr.width / CGFloat(count)
-        let isRTL = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let visual = isRTL ? (count - 1 - index) : index
-        return CGRect(x: tr.minX + CGFloat(visual) * w, y: tr.minY, width: w, height: tr.height)
+    private func frames(in tr: CGRect) -> [CGRect] {
+        if nativeFrames.count == items.count {
+            return nativeFrames.map {
+                CGRect(x: $0.minX - (controlHost?.bounds.minX ?? 0), y: tr.minY, width: $0.width, height: tr.height)
+            }
+        }
+        let fixed = items.reduce(CGFloat(0)) { $0 + max(0, $1.width) }
+        let weights: [CGFloat] = items.indices.map { i in
+            if items[i].width > 0 { return 0 }
+            if !prefersContentWidths { return 1 }
+            return (items[i].image?.size.width ?? labels[i].intrinsicContentSize.width) + 12
+        }
+        let total = max(1, weights.reduce(0, +))
+        let rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        var x = rtl ? tr.maxX : tr.minX
+        return items.indices.map { i in
+            let w = items[i].width > 0 ? items[i].width : max(0, tr.width - fixed) * weights[i] / total
+            let r = CGRect(x: rtl ? x - w : x, y: tr.minY, width: w, height: tr.height)
+            x += rtl ? -w : w
+            return r
+        }
     }
 
     private func centerX(for index: Int) -> CGFloat {
-        guard titles.indices.contains(index) else { return bounds.midX }
-        return segmentRect(for: index).midX
+        segmentFrames.indices.contains(index) ? segmentFrames[index].midX : bounds.midX
     }
 
     private func pillWidth(for index: Int) -> CGFloat {
-        guard titles.indices.contains(index) else { return bounds.width }
-        return max(0, segmentRect(for: index).width - 2.0 * insetPt)
+        guard segmentFrames.indices.contains(index) else { return bounds.width }
+        return max(0, segmentFrames[index].width - 2.0 * insetPt)
     }
 
     private func indexAt(_ x: CGFloat) -> Int {
-        guard !titles.isEmpty else { return 0 }
-        for i in titles.indices {
-            let r = segmentRect(for: i)
-            if x >= r.minX && x < r.maxX { return i }
-        }
-        return x < 0 ? 0 : (titles.count - 1)
+        let clamped = min(bounds.maxX - 0.01, max(bounds.minX, x))
+        return segmentFrames.firstIndex { clamped >= $0.minX && clamped < $0.maxX } ?? UISegmentedControl.noSegment
     }
 
     override func layoutSubviews() {
@@ -228,96 +290,105 @@ final class LGSegmentedControl: UIView {
         labelsRow.frame = tr
         tintedRow.frame = tr
         lensSurface.frame = tr.insetBy(dx: -16, dy: -12)
-
+        let previous = segmentFrames
+        segmentFrames = frames(in: tr)
         for i in labels.indices {
-            let r = segmentRect(for: i)
-            let insetR = CGRect(x: r.minX - tr.minX + 6, y: 0, width: max(0, r.width - 12), height: tr.height)
+            let r = segmentFrames[i]
+            let offset = items[i].offset
+            let insetR = CGRect(x: r.minX - tr.minX + 6 + offset.width, y: offset.height, width: max(0, r.width - 12), height: tr.height)
             labels[i].frame = insetR
             tintedLabels[i].frame = insetR
+            let size = items[i].image?.size ?? .zero
+            let width = min(insetR.width, size.width)
+            let height = min(max(0, insetR.height - 8), size.height)
+            let iconRect = CGRect(x: insetR.midX - width * 0.5, y: insetR.midY - height * 0.5, width: width, height: height)
+            icons[i].frame = iconRect
+            tintedIcons[i].frame = iconRect
         }
-        if overIndex == nil && titles.indices.contains(selectedIndex) {
-            xSpring.jump(Float(centerX(for: selectedIndex)))
-            widthSpring.jump(Float(pillWidth(for: selectedIndex)))
-        }
+        // Don't snap the spring on a selection-only native layout pass.
+        if previous != segmentFrames && overIndex == nil { target(momentaryPulse ?? selectedIndex, jump: true) }
         stepPhysics(0)
     }
 
-    // MARK: - Touch Handling (1:1 segmented.ts)
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isUserInteractionEnabled, let touch = touches.first, !titles.isEmpty else { return }
-        let pt = touch.location(in: self)
-        pressedIndex = indexAt(pt.x)
-        startX = pt.x
-        upTime = 0
-        if pressedIndex == selectedIndex {
-            overIndex = pressedIndex
-            moved = false
-            lensSizeSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
-            lensGlassSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
-            ensureAnimating()
-        } else if labels.indices.contains(pressedIndex) {
-            labels[pressedIndex].alpha = 0.55
-        }
+    // Observe UIKit. Never assign a host index or synthesize a segment action.
+    private func location(_ host: UISegmentedControl, _ event: UIEvent?) -> CGPoint? {
+        event?.allTouches?.first(where: { $0.view?.isDescendant(of: host) == true })?.location(in: self)
     }
 
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, !titles.isEmpty else { return }
-        let pt = touch.location(in: self)
-        if overIndex == nil {
-            let away = max(-pt.x, pt.x - bounds.width, -pt.y, pt.y - bounds.height) > 70.0
-            let nextPressed = away ? -1 : indexAt(pt.x)
-            if nextPressed != pressedIndex {
-                if labels.indices.contains(pressedIndex) { labels[pressedIndex].alpha = 1.0 }
-                pressedIndex = nextPressed
-                if labels.indices.contains(pressedIndex) { labels[pressedIndex].alpha = 0.55 }
-            }
+    private func raiseLens() {
+        upTime = 0
+        lensSizeSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
+        lensGlassSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
+        ensureAnimating()
+    }
+
+    private func lowerLens() {
+        lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
+        lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
+    }
+
+    private func clearPress() {
+        guard pressedIndex != UISegmentedControl.noSegment || overIndex != nil else { return }
+        pressedIndex = UISegmentedControl.noSegment
+        overIndex = nil
+        target(selectedIndex)
+        lowerLens()
+        ensureAnimating()
+    }
+
+    @objc func observePress(_ host: UISegmentedControl, event: UIEvent?) {
+        guard host === controlHost, host.isEnabled, let pt = location(host, event) else { return }
+        syncSegments(from: host)
+        layoutIfNeeded()
+        let index = indexAt(pt.x)
+        guard canPress(index) else { return }
+        pressedIndex = index
+        overIndex = index
+        startX = pt.x
+        momentaryPulse = nil
+        target(index, jump: selectedIndex == UISegmentedControl.noSegment)
+        raiseLens()
+    }
+
+    @objc func observeDrag(_ host: UISegmentedControl, event: UIEvent?) {
+        guard host === controlHost, host.isEnabled, canPress(pressedIndex),
+              let pt = location(host, event), let first = segmentFrames.first, let last = segmentFrames.last else { return }
+        let delta = pt.x - startX
+        let wanted = centerX(for: pressedIndex) + (abs(delta) < slop ? 0 : delta)
+        let index = indexAt(wanted)
+        guard bounds.insetBy(dx: -70, dy: -70).contains(pt), canPress(index) else {
+            overIndex = nil
+            target(selectedIndex)
+            lowerLens()
+            ensureAnimating()
             return
         }
-        if abs(pt.x - startX) >= slop { moved = true }
-        let baseCenter = centerX(for: selectedIndex)
-        let wanted = Float(baseCenter + (pt.x - startX))
-        let over = indexAt(CGFloat(wanted))
-        overIndex = over
-        let segCenter = Float(centerX(for: over))
-        let low: Float = (over == 0) ? segCenter : -Float.greatestFiniteMagnitude
-        let high: Float = (over == titles.count - 1) ? segCenter : Float.greatestFiniteMagnitude
+        if overIndex == nil { raiseLens() }
+        overIndex = index
+        let low = min(first.midX, last.midX)
+        let high = max(first.midX, last.midX)
         let inside = min(high, max(low, wanted))
-        xSpring.to(inside + lgBand(wanted - inside, pull: 1.0), LGTiming(response: 0.2, damping: 0.85))
-        widthSpring.to(Float(pillWidth(for: over)), LGTiming(response: 0.25, damping: 1.0))
+        xSpring.to(Float(inside) + lgBand(Float(wanted - inside), pull: 1.0), LGTiming(response: 0.2, damping: 0.85))
+        widthSpring.to(Float(pillWidth(for: index)), LGTiming(response: 0.25, damping: 1.0))
         ensureAnimating()
     }
 
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishTouch(cancelled: false)
+    @objc func observeEnd(_ host: UISegmentedControl) {
+        guard host === controlHost else { return }
+        clearPress()
+        syncSelection(from: host)
     }
 
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        finishTouch(cancelled: true)
-    }
-
-    private func finishTouch(cancelled: Bool) {
-        let dragged = (overIndex != nil)
-        let next = cancelled ? selectedIndex : (overIndex ?? pressedIndex)
+    @objc func observeSelection(_ host: UISegmentedControl) {
+        guard host === controlHost else { return }
+        let index = host.selectedSegmentIndex
+        syncSelection(from: host)
+        guard canPress(index) else { clearPress(); return }
+        pressedIndex = UISegmentedControl.noSegment
         overIndex = nil
-        for l in labels { l.alpha = 1.0 }
-        pressedIndex = -1
-        guard next >= 0, next < titles.count else { return }
-        let changed = (next != selectedIndex)
-        if !dragged && changed {
-            upTime = 0
-            lensSizeSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
-            lensGlassSpring.to(1.0, LGTiming(response: 0.25, damping: 1.0))
-        }
-        selectedIndex = next
-        if dragged || !changed {
-            lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
-            lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
-        }
-        if changed || !(cancelled || moved) {
-            onSelect?(next)
-        }
-        ensureAnimating()
+        momentaryPulse = host.isMomentary ? index : nil
+        target(index, jump: host.isMomentary)
+        raiseLens()
     }
 
     private func ensureAnimating() {
@@ -350,14 +421,22 @@ final class LGSegmentedControl: UIView {
 
         upTime += dt
         if overIndex == nil && lensSizeSpring.target == 1.0 && upTime >= hangSeconds {
-            lensSizeSpring.to(0.0, LGTiming(response: 0.25, damping: 1.0))
-            lensGlassSpring.to(0.0, LGTiming(response: 0.4, damping: 1.0))
+            lowerLens()
+            momentaryPulse = nil
         }
         let lsMoving = dt > 0 ? lensSizeSpring.step(dt, rest: 1e-3) : false
         let lgMoving = dt > 0 ? lensGlassSpring.step(dt, rest: 0.002) : false
 
         if floatsOnGlass {
             glassTrackView.renderFrame(forceCapture: false)
+        }
+
+        let hasSelection = items.indices.contains(selectedIndex)
+        let hasPreview = overIndex != nil || momentaryPulse != nil
+        restingPill.isHidden = !hasSelection
+        if !hasSelection && !hasPreview {
+            lensSurface.isHidden = true
+            return lsMoving || lgMoving
         }
 
         let tr = trackRect

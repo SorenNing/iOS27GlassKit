@@ -76,6 +76,7 @@ main['items'] = [
     sw('启用液态分段控件', 'LGSegmentedEnabled', False, True),
     *mat_app('LGMaterialMode', 'LGAppearanceMode', 0),
     sw('指尖跟随光斑', 'LGFingerGlowEnabled', True, True),
+    sw('水滴取色镜', 'LGColorLoupeEnabled', True, True),
 
     grp('动效与手电筒'),
     sw('启用27手电筒', 'Flashlight27Enabled', False, True),
