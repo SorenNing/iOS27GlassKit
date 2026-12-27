@@ -116,6 +116,25 @@ for name in re.findall(r'(?m)^static [\w *]+?\b(\w+)\(', main):
     first = next(line for line in main.splitlines() if re.search(r'\b' + name + r'\(', line))
     assert first.startswith('static '), f'{name}: {first}'
 
-# 9. Validate standalone layout math models too
+# 9. System UI reliability: preserve progressive blur, stabilize Library Search, keep complete 44pt nav controls.
+nav = (SG / 'Navigation.inc').read_text()
+search_surface = (SG / 'SearchSurface.inc').read_text()
+gsmain = (SG / 'GSMain.mm').read_text()
+progressive = (ROOT / 'iOS27Animations/LiquidGlassCore/LGProgressiveBlurView.swift').read_text()
+config_swift = (ROOT / 'iOS27Animations/LiquidGlassCore/LUI27Config.swift').read_text()
+root_plist = plistlib.loads((PREFS / 'Resources/Root.plist').read_bytes())
+root_items = root_plist['items']
+top_blur = next(i for i in root_items if i.get('key') == 'LGTopProgressiveBlurEnabled')
+assert top_blur.get('default') is True
+assert 'topProgressiveBlurEnabled = boolVal("LGTopProgressiveBlurEnabled", true)' in config_swift
+assert 'progressiveCls && [root isKindOfClass:progressiveCls]' in nav
+assert 'BOOL shortActionTitle=l.text.length>0 && l.text.length<=8 && l.numberOfLines==1;' in nav
+assert 'l.font.pointSize<17.0' in nav and 'if(wanted<=180.0' in nav
+assert '![view isKindOfClass:UIControl.class]' not in nav
+assert 'SBHLibrarySearchController' in search_surface and 'dewey-search-field' in search_surface
+assert 'libraryGS(v,nil)' in gsmain and 'afterLayoutGS(bar,@selector(layoutSubviews)' in gsmain
+assert 'syncOnBarBackground' in progressive and 'UIVisualEffectView(effect: UIBlurEffect(style: spec.style))' in progressive
+
+# 10. Validate standalone layout math models too
 runpy.run_path(str(SG / 'SearchDock.inc')) if False else None
-print('PASS: SystemGlass 0.1.39 single-dylib contracts, iOS 17+ gate, Safari 0.1.39, zero-recursion fix & static ordering OK')
+print('PASS: SystemGlass 0.1.39 contracts, nav content, progressive blur & Library Search reliability')

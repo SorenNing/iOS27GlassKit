@@ -536,7 +536,7 @@
 			<key>defaults</key>
 			<string>com.ning.ios2627anims</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>PostNotification</key>
 			<string>com.ning.ios2627anims/changed</string>
 		</dict>

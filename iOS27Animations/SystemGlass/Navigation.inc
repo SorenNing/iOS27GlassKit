@@ -540,7 +540,9 @@ static BOOL gsInterceptNavEffectGS(UIVisualEffectView *vev,UIVisualEffect *effec
     return NO;
 }
 static void applyBarBgVevsGS(UIView *root,UINavigationBar *bar,GSUNavState *state,NSInteger depth){
-    if(!root || depth<=0 || gsIsPlatterViewGS(root) || [root isKindOfClass:GSUNavPillsHost.class])return;
+    Class progressiveCls=NSClassFromString(@"LGProgressiveBlurView");
+    if(!root || depth<=0 || gsIsPlatterViewGS(root) || [root isKindOfClass:GSUNavPillsHost.class] ||
+       (progressiveCls && [root isKindOfClass:progressiveCls]))return;
     if([root isKindOfClass:UIVisualEffectView.class]){
         UIVisualEffectView *vev=(UIVisualEffectView *)root;
         BOOL hasDirectBlur=[vev.effect isKindOfClass:UIBlurEffect.class];
@@ -783,20 +785,16 @@ static void gsNavUnifySmallButtonFontGS(UIView *v,NSInteger depth,GSUNavButtonPl
     if(!v || depth<=0 || gsIsPlatterViewGS(v) || [v isKindOfClass:GSUNavPillsHost.class])return;
     if([v isKindOfClass:UILabel.class]){
         UILabel *l=(UILabel *)v;
-        BOOL photoTitle=gGSIsPhotos && [entry.button isKindOfClass:gsClsButtonBarStackGS()] &&
-                        l.text.length>0 && l.text.length<=8 && l.numberOfLines==1;
-        if(l.text.length && l.text.length<=8 && l.font && l.font.pointSize>=10.0 &&
-           (l.font.pointSize<16.2 || (photoTitle && l.font.pointSize<17.0))){
-            // Keep the original weight. Only normalize the short action title,
-            // never the adjacent circled-more UIImageView or its symbol stroke.
+        BOOL shortActionTitle=l.text.length>0 && l.text.length<=8 && l.numberOfLines==1;
+        if(shortActionTitle && l.font && l.font.pointSize>=10.0 && l.font.pointSize<17.0){
             l.font=[l.font fontWithSize:17.0];
         }
-        if(photoTitle && l.bounds.size.width>0){
+        if(shortActionTitle && l.bounds.size.width>0){
             CGSize fit=[l sizeThatFits:CGSizeMake(CGFLOAT_MAX,CGFLOAT_MAX)];
             CGFloat wanted=ceil(fit.width)+2;
-            // A compressed native stack can be narrower than title + 32.
-            // Do not use its compressed width as the text measurement limit.
-            if(wanted<=96.0 && (wanted>l.bounds.size.width+0.25 || ceil(fit.height)>l.bounds.size.height+0.25)){
+            // Expand the native label's own measuring box so UIKit's ellipsis does not
+            // clip a 17pt title inside a compressed bar-button slot.
+            if(wanted<=180.0 && (wanted>l.bounds.size.width+0.25 || ceil(fit.height)>l.bounds.size.height+0.25)){
                 CGRect bounds=l.bounds;
                 bounds.size.width=MAX(bounds.size.width,wanted);
                 bounds.size.height=MAX(bounds.size.height,ceil(fit.height));
@@ -1051,7 +1049,6 @@ static void scanNavButtonsGS(UIView *view,UINavigationBar *bar,GSUNavState *stat
     }else if([view.superview isKindOfClass:gsClsNavBarContentGS()] &&
        ![view isKindOfClass:gsClsButtonBarStackGS()] &&
        ![view isKindOfClass:gsClsNavLargeTitleGS()] &&
-       ![view isKindOfClass:UIControl.class] &&
        view.bounds.size.width>=24.0 && view.bounds.size.width<=280.0 &&
        view.bounds.size.height>=16.0 && view.bounds.size.height<=64.0 &&
        gsNavHasVisibleTextOrImageGS(view,5)){

@@ -518,6 +518,8 @@ static void installLibraryGS(void){
         barReady=YES;
         afterLayoutGS(bar,@selector(layoutSubviews),^(UIView *v){libraryGS(v,nil);});
         afterLayoutGS(bar,@selector(didMoveToWindow),^(UIView *v){libraryGS(v,nil);});
+        afterIdGS(bar,@selector(didAddSubview:),^(UIView *v,__unused id sub){libraryGS(v,nil);});
+        afterIdGS(bar,@selector(willMoveToWindow:),^(UIView *v,id window){if(window)libraryGS(v,nil);});
     }
     if(field && !fieldReady){
         fieldReady=YES;
