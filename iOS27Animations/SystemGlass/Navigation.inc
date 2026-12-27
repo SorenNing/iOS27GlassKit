@@ -882,17 +882,22 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
     // private content views / layer.contents. Keep the recognized button's own
     // live bounds as the geometry and opacity fallback so its glass is not
     // silently discarded as an empty-content pill.
+    BOOL usedButtonBoundsFallback=NO;
     if(CGRectIsEmpty(boxInHost)){
         CGRect buttonRect=gsNavConvertRectGS(btn,btn.bounds,pillsHost,usePresentation);
         if(navRectGS(buttonRect) && buttonRect.size.width>=8.0 && buttonRect.size.height>=8.0){
             boxInHost=buttonRect;
             hasLabel=buttonRect.size.width>58.0;
             maxContentAlpha=btnChainAlpha;
+            usedButtonBoundsFallback=YES;
         }
     }
     // Requirement 1: Weld glass 1:1 to button/arrow/title — NEVER kill pill during swipe-back!
     // Follow live chain alpha linearly (no splitGap cut, no 0.25 floor, no t*t drop-off).
     effAlpha=MIN(btnChainAlpha,MAX(maxContentAlpha,0.0));
+    // Keep an already-mounted pill through UIKit's transient zero-content frames
+    // while an item is being re-laid out during horizontal scrolling.
+    if(entry.pill && !btn.hidden && btn.window && btnChainAlpha>=0.12 && effAlpha<0.12)effAlpha=0.12;
     if(!usePresentation && [btn isKindOfClass:gsClsNavTitleControlGS()]){
         SEL caSel=NSSelectorFromString(@"contentAlpha");
         if([btn respondsToSelector:caSel]){
@@ -924,7 +929,16 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
         // A transition must follow the live glyph, even outside the bar. Never
         // clamp the material independently of its arrow / label / touch target.
         BOOL photoAction=gGSIsPhotos && !isTitleCtrl;
-        frameInHost=gsNavButtonPlatterRectGS(boxInHost,photoAction?CGRectZero:pillsHost.bounds,hasLabel || isMergedRightGroup);
+        if(usedButtonBoundsFallback){
+            CGFloat h=44.0;
+            CGFloat w=MAX(h,boxInHost.size.width);
+            CGFloat x=CGRectGetMidX(boxInHost)-w*0.5;
+            CGFloat y=CGRectGetMidY(boxInHost)-h*0.5;
+            if(isMergedRightGroup)w=MAX(h,boxInHost.size.width);
+            frameInHost=CGRectMake(x,y,w,h);
+        }else{
+            frameInHost=gsNavButtonPlatterRectGS(boxInHost,photoAction?CGRectZero:pillsHost.bounds,hasLabel || isMergedRightGroup);
+        }
         if(photoAction && !usePresentation && !anyAnim && gsCanShiftPhotoGS(entry,bar)){
             CGFloat previous=gsOwnedPhotoShiftGS(entry);
             CGRect base=CGRectOffset(frameInHost,-previous,0);
