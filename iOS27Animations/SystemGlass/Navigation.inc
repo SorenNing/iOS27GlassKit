@@ -837,7 +837,7 @@ static void gsUnifyNavDecorationGS(UIView *v,GSUNavButtonPlatter *entry,NSIntege
     if([v isKindOfClass:UIImageView.class] || [v isKindOfClass:UILabel.class])return;
     for(UIView *child in v.subviews)gsUnifyNavDecorationGS(child,entry,depth-1);
 }
-static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar *bar,GSUNavPillsHost *pillsHost,GSUNavState *state,BOOL usePresentation){
+static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar *bar,GSUNavState *state,BOOL usePresentation){
     UIView *btn=entry.button;
     if(!btn || !btn.window || ![btn isDescendantOfView:bar] || gsNavSupersededGS(btn,bar)){
         gsRetireButtonPillGS(entry);
@@ -849,6 +849,7 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
         return NO;
     }
     BOOL anyAnim=(btn.layer.animationKeys.count>0);
+    CGFloat btnChainAlpha=gsNavChainOpacityGS(btn,bar,usePresentation);
     CGRect frameInHost=CGRectZero,boxInHost=CGRectZero,labelBox=CGRectZero,imageBox=CGRectZero;
     BOOL hasLabel=NO,hasNativeBg=NO;
     CGFloat maxContentAlpha=0.0,maxLabelAlpha=0.0,maxImageAlpha=0.0;
@@ -948,7 +949,7 @@ static void applyNavButtonGS(UIView *btn,UINavigationBar *bar,GSUNavState *state
     // Remove any legacy in-button platter if ever attached.
     GSPlatterRemove(btn);
     BOOL inTrans=navBarInTransitionGS(bar);
-    BOOL anyAnim=updateNavButtonPillLiveGS(entry,bar,pillsHost,state,inTrans);
+    BOOL anyAnim=updateNavButtonPillLiveGS(entry,bar,state,inTrans);
     if(inTrans || anyAnim)startNavDisplayLinkGS(bar,state,0.55);
 }
 static BOOL gsNavHasVisibleTextOrImageGS(UIView *v,NSInteger depth){
@@ -1059,7 +1060,7 @@ static void syncNavTransitionFrameGS(GSUNavState *state){
             // One final model-layer settle pass so frames are exact after animation ends.
             ensureNavPillsHostGS(bar,state);
             for(GSUNavButtonPlatter *b in state.buttons){
-                if(b.inBarHost && b.button)updateNavButtonPillLiveGS(b,bar,pillsHost,state,NO);
+                if(b.inBarHost && b.button)updateNavButtonPillLiveGS(b,bar,state,NO);
             }
             [state stopDisplayLink];
         }
@@ -1109,7 +1110,7 @@ static void navButtonStateChangedGS(UIView *btn){
         if(!state || !state.pillsHost)return;
         for(GSUNavButtonPlatter *b in state.buttons){
             if(b.button==btn && b.inBarHost){
-                BOOL anyAnim=updateNavButtonPillLiveGS(b,bar,state.pillsHost,state,navBarInTransitionGS(bar));
+                BOOL anyAnim=updateNavButtonPillLiveGS(b,bar,state,navBarInTransitionGS(bar));
                 if(anyAnim || navBarInTransitionGS(bar))startNavDisplayLinkGS(bar,state,0.45);
                 return;
             }
@@ -1164,7 +1165,7 @@ static void navTitleAlphaChangedGS(UIView *view){
         UIView *btn=b.button;
         if((tcCls && [btn isKindOfClass:tcCls]) || (tvCls && [btn isKindOfClass:tvCls]) || btn==view){
             matchedTitle=YES;
-            if(updateNavButtonPillLiveGS(b,bar,state.pillsHost,state,inTrans))anyAnim=YES;
+            if(updateNavButtonPillLiveGS(b,bar,state,inTrans))anyAnim=YES;
         }
     }
     if(!matchedTitle){
@@ -1179,7 +1180,7 @@ static void navTitleAlphaChangedGS(UIView *view){
             if(!b.inBarHost || !b.button)continue;
             UIView *btn=b.button;
             if((tcCls && [btn isKindOfClass:tcCls]) || (tvCls && [btn isKindOfClass:tvCls]) || btn==view){
-                if(updateNavButtonPillLiveGS(b,bar,state.pillsHost,state,inTrans))anyAnim=YES;
+                if(updateNavButtonPillLiveGS(b,bar,state,inTrans))anyAnim=YES;
             }
         }
     }
