@@ -7,7 +7,11 @@ menu = app / 'GlassExtras/Integrated/Liquid3D'
 platter = (menu / 'L3GlassPlatterView.swift').read_text()
 rows = (menu / 'L3Menu.mm').read_text()
 surface = (app / 'LiquidGlassCore/LGGlassSurface.swift').read_text()
+animator = (app / 'LiquidGlassCore/LGControlsHooks.swift').read_text()
 assert 'surface.featureModule = .glass3D' in platter and 'surface.frame = bounds' in platter
+assert 'host.isDescendant(of: container)' in animator
+assert 'host.superview === container' not in animator
+assert 'surface.mergeShapes.append((drop, face.corner * min(sx, sy)))' in animator
 assert 'Align(s.changes,list,Radius(b),NO)' in rows and 'CGRectGetMinX(b)+16' in rows
 assert 'pad = LGBackboardUIBridge.outsetFor(' in surface
 assert 'shape.frame.insetBy(dx: -pad, dy: -pad)' in surface

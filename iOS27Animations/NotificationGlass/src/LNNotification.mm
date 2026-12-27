@@ -1570,9 +1570,44 @@ static void I27LDNotifReconcileDimming(UIView *platter, BOOL suppress) {
         node = node.superview;
     }
 }
+static BOOL I27LDNotifHasOverlappingFrontSibling(UIView *view) {
+    if (!view || !view.window || I27LDIsNotifActionControl(view) ||
+        I27LDIsQuickActionView(view) || I27LDIsNotifBannerView(view)) return NO;
+    UIView *node = view;
+    for (unsigned depth = 0; depth < 10 && node; ++depth) {
+        UIView *parent = node.superview;
+        if (!parent) return NO;
+        if (I27LDNotifIsClass(parent, "NCNotificationListView")) {
+            if (!I27LDNotifReadBool(parent, "isGrouped")) return NO;
+            UIView *rearCell = node;
+            CGRect rearRect = [rearCell convertRect:rearCell.bounds toView:parent];
+            for (UIView *sib in parent.subviews) {
+                if (sib == rearCell || sib.hidden || sib.alpha < 0.05 ||
+                    !I27LDNotifIsClass(sib, "NCNotificationListCell")) continue;
+                CGRect frontRect = [sib convertRect:sib.bounds toView:parent];
+                CGRect overlap = CGRectIntersection(rearRect, frontRect);
+                if (CGRectIsNull(overlap) || overlap.size.width < MIN(rearRect.size.width, frontRect.size.width) * 0.55 ||
+                    overlap.size.height < MIN(rearRect.size.height, frontRect.size.height) * 0.20) continue;
+                BOOL above = sib.layer.zPosition > rearCell.layer.zPosition + 0.01;
+                if (!above && fabs(sib.layer.zPosition - rearCell.layer.zPosition) <= 0.01) {
+                    NSUInteger rearIndex = [parent.subviews indexOfObjectIdenticalTo:rearCell];
+                    NSUInteger frontIndex = [parent.subviews indexOfObjectIdenticalTo:sib];
+                    above = frontIndex > rearIndex;
+                }
+                if (above) return YES;
+            }
+            return NO;
+        }
+        node = parent;
+    }
+    return NO;
+}
 static BOOL I27LDNotifIsSubdued(UIView *view) {
     if (!I27LDNotifIsGroupedRearCard(view)) return NO;
     if (I27LDNotifIsCollapsingRearCard(view)) return YES;
+    // Runtime frame/z-order fallback covers OS builds that no longer expose the
+    // private stack-scale marker during the settled grouped-card state.
+    if (I27LDNotifHasOverlappingFrontSibling(view)) return YES;
     // A grouped rear card is still behind the glass *after* the animation.
     // Only this card's actual content may be suppressed, never the cell/list.
     return I27LDNotifAncestor(view, "NCNotificationShortLookView") != nil;
@@ -1591,7 +1626,8 @@ static BOOL I27LDNotifIsGroupedRearCard(UIView *view) {
         UIView *parent = node.superview;
         if (!parent) break;
         if (I27LDNotifIsClass(parent, "NCNotificationListView")) {
-            if (I27LDNotifReadBool(parent, "isGrouped") && hasRearSignal) return YES;
+            if (I27LDNotifReadBool(parent, "isGrouped") &&
+                (hasRearSignal || I27LDNotifHasOverlappingFrontSibling(view))) return YES;
             // Do not mistake a transitioning list's own scale for a rear card.
             hasRearSignal = NO;
         }

@@ -700,7 +700,10 @@ static CGRect gsNavButtonPlatterRectGS(CGRect contentBox,CGRect barBoundsInTarge
     if(!hasLabel){
         w=h;
     }else{
-        w=MAX(h,ceil(contentBox.size.width+28.0));
+        // Back-chevron glyphs can optically extend beyond their UIImageView
+        // bounds. Reserve 18pt on each side (rather than 14pt) so the drawn
+        // leading tip stays inside the same glass owner during idle/transition.
+        w=MAX(h,ceil(contentBox.size.width+36.0));
     }
     CGFloat cx=CGRectGetMidX(contentBox);
     CGFloat cy=CGRectGetMidY(contentBox);

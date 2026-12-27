@@ -14,6 +14,9 @@ assert 'captureOnly' not in front and 'LNSharedUnder' not in front
 assert re.search(r'binding\.groupName\s*=\s*\[NSString stringWithFormat:@LN_GROUP_NAME_FMT,\s*getpid\(\),\s*binding.slot\]', front)
 assert 'I27LDNotifSyncOcclusionMask(view, material, notifSubdued)' in front
 assert 'I27LDNotifSyncCollapsingContent(view, notifSubdued)' in front
+assert 'I27LDNotifHasOverlappingFrontSibling(view)' in front
+assert 'CGRectIntersection(rearRect, frontRect)' in front
+assert 'frontIndex > rearIndex' in front
 assert 'saved.opacity = content.layer.opacity' in front and 'original.layer.opacity = saved.opacity' in front
 assert 'content.layer.opacity = 1.0f' not in front
 assert 'strcmp(arg, @encode(CGAffineTransform))' in front and 'strcmp(arg, @encode(CGFloat))' in front

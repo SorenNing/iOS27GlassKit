@@ -220,7 +220,13 @@ final class LGMenuMorphAnimator: NSObject {
                 originalContentMask = content.layer.mask
             }
             savedPadding = surface.paddingPt
-            usingField = LGMetalContext.shared != nil && contentView != nil && host.superview === container
+            // UIKit inserts an intermediate _UIContextMenuContentView between
+            // the liquid platter and the nearest stable list/popup container.
+            // The old identity check silently disabled the shared source/menu
+            // field on that hierarchy, leaving two unrelated fades instead of
+            // the required elastic droplet merge.
+            usingField = LGMetalContext.shared != nil && contentView != nil &&
+                         host.isDescendant(of: container)
             if usingField {
                 let offset = max(max(0, -origin.minX), max(0, origin.maxX - target.maxX))
                 let vertical = max(max(0, -origin.minY), max(0, origin.maxY - target.maxY))
