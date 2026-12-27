@@ -705,7 +705,7 @@ static CGRect gsNavButtonPlatterRectGS(CGRect contentBox,CGRect barBoundsInTarge
         // Back-chevron glyphs can optically extend beyond their UIImageView
         // bounds. Reserve 18pt on each side (rather than 14pt) so the drawn
         // leading tip stays inside the same glass owner during idle/transition.
-        w=MAX(h,ceil(contentBox.size.width+36.0));
+        w=MAX(h,ceil(contentBox.size.width+16.0));
     }
     CGFloat cx=CGRectGetMidX(contentBox);
     CGFloat cy=CGRectGetMidY(contentBox);
@@ -849,54 +849,30 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
         return NO;
     }
     BOOL anyAnim=(btn.layer.animationKeys.count>0);
-    // Check live chain opacity from button up to navigation bar.
-    CGFloat btnChainAlpha=gsNavChainOpacityGS(btn,bar,usePresentation);
-    if(btnChainAlpha<0.02 || !navRectGS(btn.bounds) || btn.bounds.size.width<8 || btn.bounds.size.height<8){
-        if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
-        return anyAnim;
-    }
-    // Locate owning _UINavigationBarContentView to guard against large-title morph spillover.
-    UIView *contentView=ancestorGS(btn,gsClsNavBarContentGS());
-    CGRect cvRect=CGRectZero;
-    if(contentView){
-        if(contentView.layer.animationKeys.count>0)anyAnim=YES;
-        cvRect=gsNavConvertRectGS(contentView,contentView.bounds,pillsHost,usePresentation);
-    }
-    CGRect frameInHost=CGRectZero;
-    CGRect boxInHost=CGRectZero,labelBox=CGRectZero,imageBox=CGRectZero;
+    CGRect frameInHost=CGRectZero,boxInHost=CGRectZero,labelBox=CGRectZero,imageBox=CGRectZero;
     BOOL hasLabel=NO,hasNativeBg=NO;
     CGFloat maxContentAlpha=0.0,maxLabelAlpha=0.0,maxImageAlpha=0.0;
     CGFloat effAlpha=btnChainAlpha;
     BOOL isTitleCtrl=[btn isKindOfClass:gsClsNavTitleControlGS()] || [btn isKindOfClass:gsClsNavTitleViewGS()];
     BOOL isMergedRightGroup=[btn isKindOfClass:gsClsButtonBarStackGS()];
-
     if(isMergedRightGroup){
         gsUnifyStackSurfaceGS(btn,state);
         suppressNavVevGS(btn,bar,state,8);
         gsUnifyNavDecorationGS(btn,entry,8);
     }
     if(!isTitleCtrl)gsNavUnifySmallButtonFontGS(btn,6,entry);
-    gsNavContentInHostGS(btn,bar,pillsHost,8,usePresentation,&boxInHost,&labelBox,&imageBox,&hasLabel,&hasNativeBg,&maxContentAlpha,&maxLabelAlpha,&maxImageAlpha,&anyAnim);
-    // UIKit 27 bar-button content is not always exposed as UILabel/UIImageView:
-    // UIButtonConfiguration and Photos overlay buttons can draw directly from
-    // private content views / layer.contents. Keep the recognized button's own
-    // live bounds as the geometry and opacity fallback so its glass is not
-    // silently discarded as an empty-content pill.
-    BOOL usedButtonBoundsFallback=NO;
+    // The glass is a child of this exact button/title control and uses local coordinates.
+    // UIKit now moves its frame, transform and opacity with the foreground as one object.
+    gsNavContentInHostGS(btn,bar,btn,8,usePresentation,&boxInHost,&labelBox,&imageBox,&hasLabel,&hasNativeBg,&maxContentAlpha,&maxLabelAlpha,&maxImageAlpha,&anyAnim);
+    BOOL usedFallback=NO;
     if(CGRectIsEmpty(boxInHost)){
-        CGRect buttonRect=gsNavConvertRectGS(btn,btn.bounds,pillsHost,usePresentation);
-        if(navRectGS(buttonRect) && buttonRect.size.width>=8.0 && buttonRect.size.height>=8.0){
-            boxInHost=buttonRect;
-            hasLabel=buttonRect.size.width>58.0;
-            maxContentAlpha=btnChainAlpha;
-            usedButtonBoundsFallback=YES;
+        if(navRectGS(btn.bounds) && btn.bounds.size.width>=8.0 && btn.bounds.size.height>=8.0){
+            boxInHost=btn.bounds;hasLabel=btn.bounds.size.width>58.0;maxContentAlpha=btnChainAlpha;usedFallback=YES;
+        }else if(entry.pill && entry.pill.superview==btn && navRectGS(entry.pill.frame)){
+            boxInHost=entry.pill.frame;hasLabel=entry.pill.bounds.size.width>58.0;maxContentAlpha=btnChainAlpha;usedFallback=YES;
         }
     }
-    // Requirement 1: Weld glass 1:1 to button/arrow/title — NEVER kill pill during swipe-back!
-    // Follow live chain alpha linearly (no splitGap cut, no 0.25 floor, no t*t drop-off).
     effAlpha=MIN(btnChainAlpha,MAX(maxContentAlpha,0.0));
-    // Keep an already-mounted pill through UIKit's transient zero-content frames
-    // while an item is being re-laid out during horizontal scrolling.
     if(entry.pill && !btn.hidden && btn.window && btnChainAlpha>=0.12 && effAlpha<0.12)effAlpha=0.12;
     if(!usePresentation && [btn isKindOfClass:gsClsNavTitleControlGS()]){
         SEL caSel=NSSelectorFromString(@"contentAlpha");
@@ -912,60 +888,25 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
     if(hasNativeBg && !isMergedRightGroup){
         suppressNavVevGS(btn,bar,state,6);
         UIView *sysBg=nil;
-        for(UIView *c in btn.subviews){
-            if([c isKindOfClass:gsClsSystemBgGS()]){sysBg=c;break;}
-        }
+        for(UIView *c in btn.subviews)if([c isKindOfClass:gsClsSystemBgGS()]){sysBg=c;break;}
         if(sysBg && navRectGS(sysBg.bounds) && sysBg.bounds.size.width>=16 && sysBg.bounds.size.height>=16){
             GSPlatterRemove(sysBg);
-            // Hide native gray background so our unified 44pt liquid glass capsule shines cleanly
             if(sysBg.alpha>0.01)[UIView performWithoutAnimation:^{sysBg.alpha=0.0;}];
         }
     }
-    if(CGRectIsEmpty(frameInHost)){
-        if(CGRectIsEmpty(boxInHost)){
-            if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
-            return anyAnim;
-        }
-        // A transition must follow the live glyph, even outside the bar. Never
-        // clamp the material independently of its arrow / label / touch target.
-        BOOL photoAction=gGSIsPhotos && !isTitleCtrl;
-        if(usedButtonBoundsFallback){
-            CGFloat h=44.0;
-            CGFloat w=MAX(h,boxInHost.size.width);
-            CGFloat x=CGRectGetMidX(boxInHost)-w*0.5;
-            CGFloat y=CGRectGetMidY(boxInHost)-h*0.5;
-            if(isMergedRightGroup)w=MAX(h,boxInHost.size.width);
-            frameInHost=CGRectMake(x,y,w,h);
-        }else{
-            frameInHost=gsNavButtonPlatterRectGS(boxInHost,photoAction?CGRectZero:pillsHost.bounds,hasLabel || isMergedRightGroup);
-        }
-        if(photoAction && !usePresentation && !anyAnim && gsCanShiftPhotoGS(entry,bar)){
-            CGFloat previous=gsOwnedPhotoShiftGS(entry);
-            CGRect base=CGRectOffset(frameInHost,-previous,0);
-            CGRect safe=UIEdgeInsetsInsetRect(pillsHost.bounds,UIEdgeInsetsMake(0,bar.safeAreaInsets.left+14,0,bar.safeAreaInsets.right+14));
-            CGFloat shift=0;
-            if(base.size.width<=safe.size.width){
-                if(CGRectGetMinX(base)<CGRectGetMinX(safe))shift=CGRectGetMinX(safe)-CGRectGetMinX(base);
-                if(CGRectGetMaxX(base)>CGRectGetMaxX(safe))shift=CGRectGetMaxX(safe)-CGRectGetMaxX(base);
-            }
-            // Ignore off-screen UIKit staging positions. Use the same margin
-            // for chevrons, titled back buttons and the trailing action group.
-            gsSetPhotoShiftGS(entry,bar,fabs(shift)<=32?shift:0);
-            frameInHost=CGRectOffset(base,gsOwnedPhotoShiftGS(entry),0);
-        }
+    if(CGRectIsEmpty(boxInHost)){
+        if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
+        return anyAnim;
+    }
+    if(usedFallback){
+        CGFloat h=44.0,w=MAX(44.0,boxInHost.size.width);
+        frameInHost=CGRectMake(CGRectGetMidX(boxInHost)-w*0.5,CGRectGetMidY(boxInHost)-h*0.5,w,h);
+    }else{
+        frameInHost=gsNavButtonPlatterRectGS(boxInHost,btn.bounds,hasLabel || isMergedRightGroup);
     }
     if(!navRectGS(frameInHost) || frameInHost.size.width<16 || frameInHost.size.height<16){
         if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
         return anyAnim;
-    }
-    // Guard against large-title morph spillover: if the pill center drops into the large-title
-    // area below _UINavigationBarContentView during push/pop, keep it hidden until in the bar row.
-    if(navRectGS(cvRect)){
-        CGFloat midY=CGRectGetMidY(frameInHost);
-        if(midY>CGRectGetMaxY(cvRect)+8.0 || midY<CGRectGetMinY(cvRect)-8.0){
-            if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
-            return anyAnim;
-        }
     }
     CGFloat radius=MIN(frameInHost.size.width,frameInHost.size.height)*0.5;
     BOOL pillCreated=NO;
@@ -973,29 +914,20 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
         UIView *glass=(__bridge_transfer UIView *)I27GSCreateNavBarPlatter();
         glass.userInteractionEnabled=NO;
         if(!gGSPlatterCls)gGSPlatterCls=glass.class;
-        entry.pill=glass;
-        entry.lastRadius=-1.0;
-        pillCreated=YES;
+        entry.pill=glass;entry.lastRadius=-1.0;pillCreated=YES;
     }
     UIView *pill=entry.pill;
-    BOOL needReparent=(pill.superview!=pillsHost);
+    BOOL needReparent=(pill.superview!=btn);
     BOOL needFrame=!CGRectEqualToRect(pill.frame,frameInHost);
     BOOL needAlpha=fabs(pill.alpha-effAlpha)>0.01;
     BOOL needRad=fabs(entry.lastRadius-radius)>0.05;
     if(pillCreated || needReparent || needFrame || needAlpha || needRad){
         [UIView performWithoutAnimation:^{
-            [CATransaction begin];
-            [CATransaction setDisableActions:YES];
-            if(needReparent){
-                [pill removeFromSuperview];
-                [pillsHost addSubview:pill];
-            }
+            [CATransaction begin];[CATransaction setDisableActions:YES];
+            if(needReparent){[pill removeFromSuperview];[btn insertSubview:pill atIndex:0];}
             if(needFrame)pill.frame=frameInHost;
             if(needAlpha)pill.alpha=effAlpha;
-            if(pillCreated || needRad){
-                I27GSConfigurePlatter((__bridge void *)pill,radius,24.0,85.0,68.0,55.0);
-                entry.lastRadius=radius;
-            }
+            if(pillCreated || needRad){I27GSConfigurePlatter((__bridge void *)pill,radius,24.0,85.0,68.0,55.0);entry.lastRadius=radius;}
             [CATransaction commit];
         }];
     }

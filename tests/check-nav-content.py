@@ -9,9 +9,9 @@ assert 'v!=stack && [v isDescendantOfView:stack] && other.pill' in nav
 assert 'gsRetireButtonPillGS(other)' in nav and 'if(stack)btn=stack;' in nav
 assert 'if(!hasLabel){\n        w=h;' in nav
 assert 'if(hasLabel && navRectGS(btnInHost)' in nav
-assert 'w=MAX(h,ceil(contentBox.size.width+36.0));' in nav
+assert 'w=MAX(h,ceil(contentBox.size.width+16.0));' in nav
 assert 'frameInHost.size.width+=delta' not in nav
-assert nav.index('gsNavUnifySmallButtonFontGS(btn,6,entry)') < nav.index('gsNavContentInHostGS(btn,bar,pillsHost')
+assert nav.index('gsNavUnifySmallButtonFontGS(btn,6,entry)') < nav.index('gsNavContentInHostGS(btn,bar,btn')
 assert 'sizeThatFits:CGSizeMake(CGFLOAT_MAX,CGFLOAT_MAX)' in nav
 assert 'gsMergePureIconToolbarMiddleGS(tb,pillsHost,state)' in nav
 # Test settlement repeatedly (without compounding this pass's translation).

@@ -130,11 +130,11 @@ assert 'topProgressiveBlurEnabled = boolVal("LGTopProgressiveBlurEnabled", true)
 assert 'progressiveCls && [root isKindOfClass:progressiveCls]' in nav
 assert 'BOOL shortActionTitle=l.text.length>0 && l.text.length<=8 && l.numberOfLines==1;' in nav
 assert 'l.font.pointSize<17.0' in nav and 'if(wanted<=180.0' in nav
-assert 'gsNavContentInHostGS(btn,bar,pillsHost,8,usePresentation' in nav
-assert 'usedButtonBoundsFallback=YES;' in nav
-assert 'if(usedButtonBoundsFallback)' in nav
-assert 'frameInHost=CGRectMake(x,y,w,h);' in nav
-assert 'effAlpha=0.12;' in nav
+assert 'gsNavContentInHostGS(btn,bar,btn,8,usePresentation' in nav
+assert 'BOOL needReparent=(pill.superview!=btn);' in nav
+assert '[btn insertSubview:pill atIndex:0];' in nav
+assert 'entry.pill.superview==btn' in nav
+assert 'usedFallback' in nav
 assert 'SBHLibrarySearchController' in search_surface and 'dewey-search-field' in search_surface
 assert 'libraryGS(v,nil)' in gsmain and 'afterLayoutGS(bar,@selector(layoutSubviews)' in gsmain
 assert 'syncOnBarBackground' in progressive and 'UIVisualEffectView(effect: UIBlurEffect(style: spec.style))' in progressive
