@@ -877,6 +877,19 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
     }
     if(!isTitleCtrl)gsNavUnifySmallButtonFontGS(btn,6,entry);
     gsNavContentInHostGS(btn,bar,pillsHost,8,usePresentation,&boxInHost,&labelBox,&imageBox,&hasLabel,&hasNativeBg,&maxContentAlpha,&maxLabelAlpha,&maxImageAlpha,&anyAnim);
+    // UIKit 27 bar-button content is not always exposed as UILabel/UIImageView:
+    // UIButtonConfiguration and Photos overlay buttons can draw directly from
+    // private content views / layer.contents. Keep the recognized button's own
+    // live bounds as the geometry and opacity fallback so its glass is not
+    // silently discarded as an empty-content pill.
+    if(CGRectIsEmpty(boxInHost)){
+        CGRect buttonRect=gsNavConvertRectGS(btn,btn.bounds,pillsHost,usePresentation);
+        if(navRectGS(buttonRect) && buttonRect.size.width>=8.0 && buttonRect.size.height>=8.0){
+            boxInHost=buttonRect;
+            hasLabel=buttonRect.size.width>58.0;
+            maxContentAlpha=btnChainAlpha;
+        }
+    }
     // Requirement 1: Weld glass 1:1 to button/arrow/title — NEVER kill pill during swipe-back!
     // Follow live chain alpha linearly (no splitGap cut, no 0.25 floor, no t*t drop-off).
     effAlpha=MIN(btnChainAlpha,MAX(maxContentAlpha,0.0));

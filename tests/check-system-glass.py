@@ -130,7 +130,9 @@ assert 'topProgressiveBlurEnabled = boolVal("LGTopProgressiveBlurEnabled", true)
 assert 'progressiveCls && [root isKindOfClass:progressiveCls]' in nav
 assert 'BOOL shortActionTitle=l.text.length>0 && l.text.length<=8 && l.numberOfLines==1;' in nav
 assert 'l.font.pointSize<17.0' in nav and 'if(wanted<=180.0' in nav
-assert '![view isKindOfClass:UIControl.class]' not in nav
+assert 'gsNavContentInHostGS(btn,bar,pillsHost,8,usePresentation' in nav
+assert 'if(CGRectIsEmpty(boxInHost))' in nav and 'boxInHost=buttonRect;' in nav
+assert 'maxContentAlpha=btnChainAlpha;' in nav
 assert 'SBHLibrarySearchController' in search_surface and 'dewey-search-field' in search_surface
 assert 'libraryGS(v,nil)' in gsmain and 'afterLayoutGS(bar,@selector(layoutSubviews)' in gsmain
 assert 'syncOnBarBackground' in progressive and 'UIVisualEffectView(effect: UIBlurEffect(style: spec.style))' in progressive
