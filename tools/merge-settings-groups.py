@@ -63,7 +63,7 @@ main['items'] = [
 
     grp('系统全局玻璃'), sw('启用系统全局玻璃', 'SystemGlassEnabled', False, False),
     *mat_app('LGSystemGlassMaterialMode', 'LGSystemGlassAppearanceMode', 0),
-    sw('启用顶部渐变模糊', 'LGTopProgressiveBlurEnabled', False, True),
+    sw('启用顶部渐变模糊', 'LGTopProgressiveBlurEnabled', True, True),
     lnk('系统全局玻璃设置', 'I27SystemGlassPage', 'SystemGlass'),
 
     grp('通知液态玻璃'), sw('启用通知液态玻璃', 'NotificationGlassEnabled', False, False),
