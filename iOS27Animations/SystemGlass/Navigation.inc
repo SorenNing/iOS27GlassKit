@@ -1197,15 +1197,8 @@ static void renderNavGS(UINavigationBar *bar,UIView *trigger){
     // Plan 1: Lock bar tintColor so UIKit never flashes system blue on buttons.
     if(!bar.tintColor || ![bar.tintColor isEqual:UIColor.labelColor])bar.tintColor=UIColor.labelColor;
     ensureNavPillsHostGS(bar,state);
-    // Directly replace native blur inside _UIBarBackground's UIVisualEffectView so our
-    // GlassPlatter inherits native alpha/hidden/frame 100% automatically.
+    // Keep the full-width system navigation-bar background native.
     if(trigger && [trigger isKindOfClass:gsClsUIBarBackgroundGS()]){
-        applyBarBgVevsGS(trigger,bar,state,5);
-        Class pbCls=NSClassFromString(@"LGProgressiveBlurView");
-        SEL syncSel=NSSelectorFromString(@"syncOnBarBackground:");
-        if(pbCls && [pbCls respondsToSelector:syncSel]){
-            ((void(*)(id,SEL,id))objc_msgSend)(pbCls,syncSel,trigger);
-        }
         ensureNavPillsHostGS(bar,state);
         return;
     }
@@ -1237,12 +1230,7 @@ static void renderNavGS(UINavigationBar *bar,UIView *trigger){
     }
     for(UIView *branch in bar.subviews){
         if([branch isKindOfClass:gsClsUIBarBackgroundGS()]){
-            applyBarBgVevsGS(branch,bar,state,5);
-            Class pbCls=NSClassFromString(@"LGProgressiveBlurView");
-            SEL syncSel=NSSelectorFromString(@"syncOnBarBackground:");
-            if(pbCls && [pbCls respondsToSelector:syncSel]){
-                ((void(*)(id,SEL,id))objc_msgSend)(pbCls,syncSel,branch);
-            }
+            // Preserve UIKit's native background and blur.
         }else if([branch isKindOfClass:gsClsNavBarContentGS()]){
             scanNavButtonsGS(branch,bar,state,6,NO);
         }
