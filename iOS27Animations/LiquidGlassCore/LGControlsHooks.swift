@@ -291,7 +291,16 @@ final class LGMenuMorphAnimator: NSObject {
     @objc private func tick(_ l: CADisplayLink) {
         guard platterHost?.window != nil, menuContainer?.window != nil, LGSurfaceFilter.menusEnabled(),
               !UIAccessibility.isReduceMotionEnabled else { stop(resetTransforms: true); return }
-        let dt = Float(previous > 0 ? min(0.05, max(1.0 / 240.0, l.timestamp - previous)) : max(1.0 / 240.0, l.targetTimestamp - l.timestamp))
+        let minimumStep = 1.0 / 240.0
+        let dtValue: Double
+        if previous > 0 {
+            let frameDelta = l.timestamp - previous
+            dtValue = min(0.05, max(minimumStep, frameDelta))
+        } else {
+            let targetDelta = l.targetTimestamp - l.timestamp
+            dtValue = max(minimumStep, targetDelta)
+        }
+        let dt = Float(dtValue)
         previous = l.timestamp
         let before = elapsed
         elapsed += Double(dt)
