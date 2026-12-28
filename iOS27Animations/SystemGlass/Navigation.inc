@@ -1048,7 +1048,7 @@ static void syncNavTransitionFrameGS(GSUNavState *state){
             [dead addIndex:idx];
             return;
         }
-        if(updateNavButtonPillLiveGS(b,bar,pillsHost,state,YES))anyAnim=YES;
+        if(updateNavButtonPillLiveGS(b,bar,state,YES))anyAnim=YES;
     }];
     if(dead.count)[state.buttons removeObjectsAtIndexes:dead];
     UINavigationController *nc=navControllerForBarGS(bar);
