@@ -352,18 +352,6 @@ static void afterIdBoolGS(Class c,SEL sel,void (^action)(id)){
     IMP next=imp_implementationWithBlock(^(id view,id arg,BOOL flag){((void(*)(id,SEL,id,BOOL))orig)(view,sel,arg,flag);action(view);});
     class_replaceMethod(c,sel,next,method_getTypeEncoding(m));
 }
-static void afterFloatGS(Class c,SEL sel,void (^action)(id)){
-    if(!claimHookGS(c,sel,3))return;
-    Method m=class_getInstanceMethod(c,sel);IMP orig=method_getImplementation(m);
-    IMP next=imp_implementationWithBlock(^(id view,CGFloat val){((void(*)(id,SEL,CGFloat))orig)(view,sel,val);action(view);});
-    class_replaceMethod(c,sel,next,method_getTypeEncoding(m));
-}
-static void afterIntegerGS(Class c,SEL sel,void (^action)(id)){
-    if(!claimHookGS(c,sel,3))return;
-    Method m=class_getInstanceMethod(c,sel);IMP orig=method_getImplementation(m);
-    IMP next=imp_implementationWithBlock(^(id view,NSInteger val){((void(*)(id,SEL,NSInteger))orig)(view,sel,val);action(view);});
-    class_replaceMethod(c,sel,next,method_getTypeEncoding(m));
-}
 static BOOL gsQuickRejectNonNavGS(UIView *v){
     UIView *sup=v.superview;
     if(!sup)return NO;
