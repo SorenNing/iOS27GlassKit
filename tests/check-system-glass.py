@@ -127,14 +127,16 @@ root_items = root_plist['items']
 top_blur = next(i for i in root_items if i.get('key') == 'LGTopProgressiveBlurEnabled')
 assert top_blur.get('default') is True
 assert 'topProgressiveBlurEnabled = boolVal("LGTopProgressiveBlurEnabled", true)' in config_swift
-assert 'progressiveCls && [root isKindOfClass:progressiveCls]' in nav
+assert 'syncOnBarBackground:' in nav and 'LGProgressiveBlurView' in nav
 assert 'BOOL shortActionTitle=l.text.length>0 && l.text.length<=8 && l.numberOfLines==1;' in nav
 assert 'l.font.pointSize<17.0' in nav and 'if(wanted<=180.0' in nav
-assert 'gsNavContentInHostGS(btn,bar,btn,8,usePresentation' in nav
-assert 'BOOL needReparent=(pill.superview!=btn);' in nav
-assert '[btn insertSubview:pill atIndex:0];' in nav
-assert 'entry.pill.superview==btn' in nav
-assert 'usedFallback' in nav
+# Welded glass: owned by the button itself, mounted once, geometry from
+# owner bounds only, never retired/hidden/rebuilt by a scan, no display link.
+assert 'objc_setAssociatedObject(owner,&navWeldKey,entry' in nav
+assert '[owner insertSubview:pill atIndex:0];' in nav
+assert 'static CGRect gsWeldedGlassFrameGS(CGRect bounds){' in nav
+assert 'pruneStaleNavPillsGS' not in nav and 'displayLinkWithTarget' not in nav
+assert 'pill.alpha' not in nav and 'pill.hidden' not in nav
 assert 'SBHLibrarySearchController' in search_surface and 'dewey-search-field' in search_surface
 assert 'libraryGS(v,nil)' in gsmain and 'afterLayoutGS(bar,@selector(layoutSubviews)' in gsmain
 assert 'syncOnBarBackground' in progressive and 'UIVisualEffectView(effect: UIBlurEffect(style: spec.style))' in progressive

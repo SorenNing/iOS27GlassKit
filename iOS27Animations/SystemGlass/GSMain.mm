@@ -770,55 +770,27 @@ static BOOL gsInstallHooksIfNeeded(void){
             UIView *tb=(UIView *)v;
             if(tb.window && [tb.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:(UITraitCollection *)prev])navGS(v);
         });
-        Class navVpCls=NSClassFromString(@"_UINavigationBarVisualProviderModernIOS");
-        if(navVpCls){
-            afterLayoutGS(navVpCls,NSSelectorFromString(@"_enforceLayoutOrdering"),^(id vp){
-                if(!gGSNavOn)return;
-                if([vp respondsToSelector:@selector(navigationBar)]){
-                    UINavigationBar *bar=((UINavigationBar *(*)(id,SEL))objc_msgSend)(vp,@selector(navigationBar));
-                    if([bar isKindOfClass:UINavigationBar.class])gsEnforceNavPillsHostOrderGS(bar);
-                }
-            });
-            afterFloatGS(navVpCls,NSSelectorFromString(@"setTitleAlpha:"),^(id vp){
-                if(!gGSNavOn)return;
-                if([vp respondsToSelector:@selector(navigationBar)]){
-                    UINavigationBar *bar=((UINavigationBar *(*)(id,SEL))objc_msgSend)(vp,@selector(navigationBar));
-                    if([bar isKindOfClass:UINavigationBar.class])navTitleAlphaChangedGS(bar);
-                }
-            });
-        }
-        afterIdGS(UINavigationBar.class,@selector(didAddSubview:),^(id v,id s){if(s && !gsIsPlatterViewGS(s) && ![s isKindOfClass:GSUNavPillsHost.class]){if(gGSNavOn)gsEnforceNavPillsHostOrderGS((UINavigationBar *)v);navTransitionKickIfActiveGS(v);}});
-        afterIdGS(UINavigationBar.class,@selector(willRemoveSubview:),^(id v,id s){if(s && !gsIsPlatterViewGS(s) && ![s isKindOfClass:GSUNavPillsHost.class])navTransitionKickIfActiveGS(v);});
-        afterIdBoolGS(UINavigationBar.class,@selector(pushNavigationItem:animated:),^(id v){navTransitionKickGS(v);});
-        afterIdBoolGS(UINavigationBar.class,@selector(setItems:animated:),^(id v){navTransitionKickGS(v);});
+        // Welded glass needs no transition/title-alpha/alpha-state tracking:
+        // hooks only discover newly arrived buttons for their one-time mount
+        // and let each owner's own layout keep its glass glued to its bounds.
+        afterIdGS(UINavigationBar.class,@selector(didAddSubview:),^(id v,id s){if(s && !gsIsPlatterViewGS(s) && ![s isKindOfClass:GSUNavPillsHost.class])navGS(v);});
+        afterIdBoolGS(UINavigationBar.class,@selector(pushNavigationItem:animated:),^(id v){navGS(v);});
+        afterIdBoolGS(UINavigationBar.class,@selector(setItems:animated:),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UINavigationBarContentView"),@selector(layoutSubviews),^(id v){navGS(v);});
-        afterFloatGS(NSClassFromString(@"_UINavigationBarContentView"),NSSelectorFromString(@"setInlineTitleViewAlpha:"),^(id v){navTitleAlphaChangedGS(v);});
+        afterIdGS(NSClassFromString(@"_UINavigationBarContentView"),@selector(didAddSubview:),^(id v,id s){if(s && !gsIsPlatterViewGS(s) && ![s isKindOfClass:GSUNavPillsHost.class])navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UINavigationBarTitleControl"),@selector(layoutSubviews),^(id v){navGS(v);});
-        afterFloatGS(NSClassFromString(@"_UINavigationBarTitleControl"),@selector(setAlpha:),^(id v){navTitleAlphaChangedGS(v);});
-        afterFloatGS(NSClassFromString(@"_UINavigationBarTitleControl"),@selector(setContentAlpha:),^(id v){navTitleAlphaChangedGS(v);});
-        afterLayoutGS(NSClassFromString(@"_UINavigationBarTitleControl"),NSSelectorFromString(@"_updateContentAlpha"),^(id v){navTitleAlphaChangedGS(v);});
-        afterBoolGS(NSClassFromString(@"_UINavigationBarTitleControl"),@selector(setHidden:),^(id v){navTitleAlphaChangedGS(v);});
-        afterLayoutGS(UISegmentedControl.class,@selector(layoutSubviews),^(id v){if(gGSNavOn && ancestorGS(v,UINavigationBar.class))navGS(v);});
-        afterLayoutGS(UISegmentedControl.class,@selector(didMoveToWindow),^(id v){if(gGSNavOn && ancestorGS(v,UINavigationBar.class))navGS(v);});
-        afterLayoutGS(UISegmentedControl.class,NSSelectorFromString(@"_updateSelectionIndicator"),^(id v){if(gGSNavOn && ancestorGS(v,UINavigationBar.class))navGS(v);});
-        afterIntegerGS(UISegmentedControl.class,@selector(setSelectedSegmentIndex:),^(id v){if(gGSNavOn && ancestorGS(v,UINavigationBar.class))navGS(v);});
-        afterIdGS(NSClassFromString(@"_UINavigationBarContentView"),@selector(didAddSubview:),^(id v,id s){if(s && !gsIsPlatterViewGS(s) && ![s isKindOfClass:GSUNavPillsHost.class])navTransitionKickIfActiveGS(v);});
-        afterIdGS(NSClassFromString(@"_UINavigationBarContentView"),@selector(willRemoveSubview:),^(id v,id s){if(s && !gsIsPlatterViewGS(s) && ![s isKindOfClass:GSUNavPillsHost.class])navTransitionKickIfActiveGS(v);});
+        afterLayoutGS(NSClassFromString(@"_UINavigationBarTitleControl"),@selector(didMoveToSuperview),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIBarBackground"),@selector(didMoveToWindow),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIBarBackground"),@selector(layoutSubviews),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIButtonBarButton"),@selector(didMoveToWindow),^(id v){navGS(v);});
+        afterLayoutGS(NSClassFromString(@"_UIButtonBarButton"),@selector(didMoveToSuperview),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIButtonBarButton"),@selector(layoutSubviews),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIButtonBarButton"),@selector(tintColorDidChange),^(id v){navGS(v);});
-        afterIdGS(NSClassFromString(@"_UIButtonBarButton"),@selector(willMoveToSuperview:),^(id v,id s){navButtonWillMoveGS(v,s);});
-        afterBoolGS(NSClassFromString(@"_UIButtonBarButton"),@selector(setHidden:),^(id v){navButtonStateChangedGS(v);});
-        afterFloatGS(NSClassFromString(@"_UIButtonBarButton"),@selector(setAlpha:),^(id v){navButtonStateChangedGS(v);});
-        afterBoolGS(NSClassFromString(@"_UIButtonBarButton"),@selector(setEnabled:),^(id v){navButtonStateChangedGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIModernBarButton"),@selector(layoutSubviews),^(id v){navGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIButtonBarStackView"),@selector(layoutSubviews),^(id v){navGS(v);});
+        afterLayoutGS(NSClassFromString(@"_UIButtonBarStackView"),@selector(didMoveToSuperview),^(id v){navGS(v);});
         afterLayoutGS(UIToolbar.class,@selector(didMoveToWindow),^(id v){toolbarGS(v);scheduleDockForViewGS(v);});
         afterLayoutGS(UIToolbar.class,@selector(layoutSubviews),^(id v){toolbarGS(v);scheduleDockForViewGS(v);});
-        afterBoolGS(UIToolbar.class,@selector(setHidden:),^(id v){toolbarGS(v);scheduleDockForViewGS(v);});
-        afterFloatGS(UIToolbar.class,@selector(setAlpha:),^(id v){toolbarGS(v);scheduleDockForViewGS(v);});
         afterIdBoolGS(UIToolbar.class,@selector(setItems:animated:),^(id v){toolbarGS(v);scheduleDockForViewGS(v);});
         afterLayoutGS(NSClassFromString(@"_UIToolbarContentView"),@selector(layoutSubviews),^(id v){toolbarGS(v);});
         if([bundle isEqual:@"com.apple.mobileslideshow"])installPhotoNavGS();
