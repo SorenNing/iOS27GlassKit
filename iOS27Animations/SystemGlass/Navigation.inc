@@ -539,7 +539,7 @@ static BOOL gsInterceptNavEffectGS(UIVisualEffectView *vev,UIVisualEffect *effec
     }
     return NO;
 }
-static void applyBarBgVevsGS(UIView *root,UINavigationBar *bar,GSUNavState *state,NSInteger depth){
+static inline void applyBarBgVevsGS(UIView *root,UINavigationBar *bar,GSUNavState *state,NSInteger depth){
     Class progressiveCls=NSClassFromString(@"LGProgressiveBlurView");
     if(!root || depth<=0 || gsIsPlatterViewGS(root) || [root isKindOfClass:GSUNavPillsHost.class] ||
        (progressiveCls && [root isKindOfClass:progressiveCls]))return;
