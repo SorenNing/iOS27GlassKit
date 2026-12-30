@@ -44,9 +44,9 @@ UI 名称是「启用液态底栏」，放在主页液态开关独立卡之后�
 
 ## 资源
 
-固定新包名：`Library/Application Support/iOS27Animations/TabBarResources.bundle`，要求内含 `default.metallib`。缺失则不接管 native UI。
+固定新包名：`Library/Application Support/iOS27Animations/LiquidGlassResources.bundle`，要求内含 `default.metallib`。缺失则不接管 native UI。
 
-查找顺序支持：当前集成 `iOS2627Anims.dylib` 的真实安装前缀（MobileSubstrate / TweakInject，含 roothide 随机 jbroot）、同 dylib 相对的 `TabBarResources.bundle`、可用的 roothide C `jbroot` 转换、`/var/jb/...`、rootful `/Library/...`。`dladdr` 仅锚定本模块自己的静态 anchor，从不定位原 standalone，也不再查旧 `TheseusSystemTabsResources.bundle`。
+查找顺序支持：当前集成 `iOS2627Anims.dylib` 的真实安装前缀（MobileSubstrate / TweakInject，含 roothide 随机 jbroot）、同 dylib 相对的 `LiquidGlassResources.bundle`、可用的 roothide C `jbroot` 转换、`/var/jb/...`、rootful `/Library/...`。`dladdr` 仅锚定本模块自己的静态 anchor，从不定位原 standalone，也不再查旧 `TheseusSystemTabsResources.bundle`。
 
 ## 已执行检查与限制
 

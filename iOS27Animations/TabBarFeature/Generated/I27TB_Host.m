@@ -3701,7 +3701,7 @@ BOOL I27TBActivateSystemTabControl(UIView *bar, UIView *control, NSInteger index
 static int I27TBResourceAnchor;
 
 NSString *I27TBTabResourceBundlePath(void) {
-    NSString *relative = @"Library/Application Support/iOS27Animations/TabBarResources.bundle";
+    NSString *relative = @"Library/Application Support/iOS27Animations/LiquidGlassResources.bundle";
     NSMutableArray<NSString *> *candidates = [NSMutableArray array];
     // Anchor only to this integrated image, never to 27TabBar's standalone dylib.
     Dl_info info = {0};
@@ -3717,11 +3717,11 @@ NSString *I27TBTabResourceBundlePath(void) {
             }
         }
         [candidates addObject:[image.stringByDeletingLastPathComponent
-                               stringByAppendingPathComponent:@"TabBarResources.bundle"]];
+                               stringByAppendingPathComponent:@"LiquidGlassResources.bundle"]];
     }
     const char *(*resolveJBRoot)(const char *) = (const char *(*)(const char *))dlsym(RTLD_DEFAULT, "jbroot");
     if (resolveJBRoot) {
-        const char *path = resolveJBRoot("/Library/Application Support/iOS27Animations/TabBarResources.bundle");
+        const char *path = resolveJBRoot("/Library/Application Support/iOS27Animations/LiquidGlassResources.bundle");
         if (path) {
             NSString *translated = [NSString stringWithUTF8String:path];
             if (translated.length) [candidates addObject:translated];

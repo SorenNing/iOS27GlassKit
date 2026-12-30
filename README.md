@@ -16,7 +16,7 @@
 ## 0.3.28: restore standalone 27TabBar 0.5 hook and mask parity
 
 - Align integrated `TabBarFeature` runtime directly with standalone `27TabBar 0.5`: install `UITabBar` hooks synchronously inside the constructor on the main thread (before frame-0 layout), restore standalone `if bar.layer.mask !== nativeMask { bar.layer.mask = nativeMask }` auto-reassertion without `relinquished` blacklisting, remove the 0.3.27 `pendingMounts` retry workaround, and remove noisy `UIWindowDidBecomeVisible` / `UISceneDidActivate` reload/fail-closed detach triggers.
-- Preserve single-dylib requirements: private `I27TB*` symbol namespace, `TabBarResources.bundle`, independent `TabBarEnabled` snapshot switch (retaining last known valid state on transient IO failure), and standalone `NGSystemTabsBridge` conflict detection.
+- Preserve single-dylib requirements: private `I27TB*` symbol namespace, `LiquidGlassResources.bundle`, independent `TabBarEnabled` snapshot switch (retaining last known valid state on transient IO failure), and standalone `NGSystemTabsBridge` conflict detection.
 
 ## 0.3.27: deferred first mount without a user tap
 
@@ -31,7 +31,7 @@
 - Liquid Switch and Liquid Tab Bar occupy **separate adjacent cards**. Final home order: animation, Liquid Switch, Liquid Tab Bar, banner animation, notification card glass, keyboard glow, reset/respring. The three renamed switches are `启用27动画`, `启用液态开关`, `启用键盘光影`.
 - `启用液态底栏` is independent and off by default. Settings atomically publishes an exact-file snapshot; app consumers read it using the dedicated libSandy read-only profile, not another sandbox's CFPreferences domain. The animation master does not control it. No new tuning controls are added.
 - The integrated bar runs only in eligible iPhone main apps on iOS 16+, not SpringBoard, app extensions or keyboard apps. Disabling removes owned glass and restores owned native masks; foreign replacement masks are not overwritten. Original standalone `NGSystemTabsBridge` detection permanently disables this integrated module for that process, including late library loading.
-- `TabBarResources.bundle` independently compiles the original 0.5 shader. Liquid Switch keeps its existing shader and resources. Original upstream files, licenses and independent 27TabBar repository/0.3 fallback remain unchanged.
+- LiquidGlassCore compiles one shared library per package. Desktop and notification backends embed the verified bytes from LiquidGlassResources.bundle.
 - Native Foundation tests cover saved preference/snapshot production and consumer round-trips; source/namespace/geometry checks and CI compilation do not establish real-device appearance, interaction or hot-toggle behavior. No installation, injection, SpringBoard restart or software-source publication is automatic.
 
 Анимации iOS 27 для iOS 15–16 (rootless и rootful, arm64/arm64e): открытие и закрытие приложений с эффектом джина, разлёт иконок при закрытии шторки.

@@ -54,16 +54,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix='i27-notifglass-') as tmp:
         out = Path(tmp)
 
-        # 1. Compile unified @glass-hq/liquid-glass LiquidGlass.metal -> LN.metallib -> LNTheseusMetallib.inc
-        air = out / 'LiquidGlass.air'
-        metallib = out / 'LN.metallib'
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'LiquidGlassCore'))
+        from prepare_resources import verified_library
+        metallib = verified_library()
         inc = out / 'LNTheseusMetallib.inc'
-        run(tool('metal') + [
-            '-target', 'air64-apple-ios15.0', '-isysroot', sdk, '-std=ios-metal2.4', '-O2',
-            '-I', CORE,
-            '-c', CORE / 'LiquidGlass.metal', '-o', air,
-        ])
-        run(tool('metallib') + [air, '-o', metallib])
         write_metallib_inc(metallib, inc)
 
         # 2. SpringBoard frontend (LiquidNotification.dylib)

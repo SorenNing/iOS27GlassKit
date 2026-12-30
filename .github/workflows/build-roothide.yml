@@ -96,9 +96,10 @@ jobs:
               sleep $((attempt * 20))
             done
           fi
-      - name: Compile integrated TabBar shader
+      - name: Compile shared LiquidGlass Metal library
         run: |
-          python3 iOS27Animations/TabBarFeature/tools/prepare_resources.py --output "$RUNNER_TEMP/tabbar-resources/TabBarResources.bundle"
+          python3 iOS27Animations/LiquidGlassCore/prepare_resources.py --output "$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle"
+          echo "I27_GLASS_BUNDLE=$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle" >> "$GITHUB_ENV"
       - name: Build real RootHide arm64e package
         env:
           THEOS: ${{ runner.temp }}/theos
@@ -118,7 +119,7 @@ jobs:
           mkdir -p "$RESOURCE_ROOT" \
             "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu" \
             "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassSystemUI"
-          cp -R "$RUNNER_TEMP/tabbar-resources/TabBarResources.bundle" "$RESOURCE_ROOT/"
+          cp -R "$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle" "$RESOURCE_ROOT/"
           cp iOS27Animations/GlassEditMenu/Upstream/licenses/* "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu/"
           cp iOS27Animations/SystemGlass/Vendor/GlassPlatter/LICENSE "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassSystemUI/LICENSE"
           cp iOS27Animations/SystemGlass/Vendor/GlassPlatter/NOTICE "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassSystemUI/NOTICE"

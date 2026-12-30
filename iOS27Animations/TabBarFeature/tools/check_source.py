@@ -186,10 +186,10 @@ def main():
         assert shader.is_file()
         report['shader'] = {'status': 'passed', 'liquid_glass_metal_sha256': sha(shader.read_bytes()),
             'engine': '@glass-hq/liquid-glass', 'metal_run': False}
-        resource = subprocess.run([sys.executable, '-B', ROOT / 'tools/prepare_resources.py', '--plan'],
+        resource = subprocess.run([sys.executable, '-B', ROOT / '../LiquidGlassCore/prepare_resources.py', '--plan'],
                                   text=True, capture_output=True, check=True)
         plan = json.loads(resource.stdout)
-        assert plan['info_plist']['CFBundleIdentifier'] == 'com.ning.ios2627anims.tabbarresources'
+        assert plan['info_plist']['CFBundleIdentifier'] == 'com.ning.ios2627anims.liquidglassresources'
         assert plan['info_plist']['CFBundleVersion'] == '1.0.31'
         assert not plan['compilation_executed']
         report['resource_plan'] = {'status': 'passed', **plan}

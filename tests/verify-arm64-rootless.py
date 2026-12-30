@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix='ios27-arm64-verify-') as tmp:
     main = dest / 'var/jb/Library/MobileSubstrate/DynamicLibraries/iOS2627Anims.dylib'
     desktop_bins = tuple(dest / ('var/jb/Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard', 'LiquidNotification', 'LiquidNotificationBackboard'))
     app = prefs / 'iOS2627AnimsPrefs'
-    tb_bundle = dest / 'var/jb/Library/Application Support/iOS27Animations/TabBarResources.bundle'
+    tb_bundle = dest / 'var/jb/Library/Application Support/iOS27Animations/LiquidGlassResources.bundle'
     assert main.is_file() and app.is_file() and all(b.is_file() for b in desktop_bins) and (tb_bundle / 'default.metallib').stat().st_size > 1000
     for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'NotificationGlass'):
         assert (prefs / (page + '.plist')).is_file()

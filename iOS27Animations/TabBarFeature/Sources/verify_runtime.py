@@ -82,7 +82,7 @@ check("fallbackWork?.cancel()" in bridge and "activationWork?.cancel()" in bridg
 check("I27TBReconcileAfterCapture();" in host and
       "I27TBDeferUntilCaptureEnds()" in bridge and "I27TBNeedsCaptureReconcile" in integration,
       "capture defers native restoration/new attachment until capture unwinds")
-check("TabBarResources.bundle" in host and "TheseusSystemTabsResources.bundle" not in host and
+check("LiquidGlassResources.bundle" in host and "TheseusSystemTabsResources.bundle" not in host and
       "Library/Application Support/iOS27Animations/" in host and
       'dlsym(RTLD_DEFAULT, "jbroot")' in host and '@"/var/jb"' in host,
       "integrated resource path with rootless/roothide/own-image candidates")

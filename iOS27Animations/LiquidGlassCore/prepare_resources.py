@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compile @glass-hq/liquid-glass Metal shader (`LiquidGlassCore/LiquidGlass.metal`)
-into the shared `TabBarResources.bundle/default.metallib` used by all in-app glass modules.
+into the shared `LiquidGlassResources.bundle/default.metallib` used by all in-app glass modules.
 """
 import argparse
 import json
@@ -11,13 +11,33 @@ import subprocess
 import sys
 import tempfile
 sys.dont_write_bytecode = True
-from source_tools import ROOT, json_bytes, sha
+import hashlib
+import os
 
-CORE_DIR = ROOT.parent / 'LiquidGlassCore'
+CORE_DIR = Path(__file__).resolve().parent
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def json_bytes(obj):
+    return (json.dumps(obj, sort_keys=True, indent=2) + '\n').encode()
+
+def verified_library():
+    bundle = Path(os.environ['I27_GLASS_BUNDLE'])
+    receipt = json.loads((bundle / 'resource-build-manifest.json').read_text())
+    lib = bundle / 'default.metallib'
+    data = lib.read_bytes()
+    if not data.startswith(b'MTLB') or len(data) <= 4096 or sha(data) != receipt['outputs'][lib.name]:
+        raise ValueError('Shared Metal library corrupt or mismatched')
+    for src in (SHADER, HEADER):
+        if sha(src.read_bytes()) != receipt['input_hashes']['LiquidGlassCore/' + src.name]:
+            raise ValueError('Shared Metal inputs changed: ' + src.name)
+    return lib
+
 SHADER = CORE_DIR / 'LiquidGlass.metal'
 HEADER = CORE_DIR / 'LGShaderTypes.h'
-INSTALL_RELATIVE = 'Library/Application Support/iOS27Animations/TabBarResources.bundle'
-BUNDLE_ID = 'com.ning.ios2627anims.tabbarresources'
+INSTALL_RELATIVE = 'Library/Application Support/iOS27Animations/LiquidGlassResources.bundle'
+BUNDLE_ID = 'com.ning.ios2627anims.liquidglassresources'
 VERSION = '1.0.31'
 MIN_IOS = '16.0'
 
@@ -36,20 +56,20 @@ def commands(sdk, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', '--bundle', type=Path,
-                        default=ROOT / 'Generated/TabBarResources.bundle',
+                        default=CORE_DIR / 'Generated/LiquidGlassResources.bundle',
                         help='output .bundle directory; package it at ' + INSTALL_RELATIVE)
     parser.add_argument('--sdk', type=Path, help='explicit iPhoneOS SDK (otherwise xcrun selects it)')
     parser.add_argument('--plan', action='store_true', help='print commands/metadata, never compile or write')
     args = parser.parse_args()
-    if args.output.name != 'TabBarResources.bundle':
-        parser.error('output directory basename must be TabBarResources.bundle')
+    if args.output.name != 'LiquidGlassResources.bundle':
+        parser.error('output directory basename must be LiquidGlassResources.bundle')
     if not SHADER.is_file() or not HEADER.is_file():
         raise FileNotFoundError(f'Missing LiquidGlassCore shader sources in {CORE_DIR}')
     inputs = {
         'LiquidGlassCore/LiquidGlass.metal': sha(SHADER.read_bytes()),
         'LiquidGlassCore/LGShaderTypes.h': sha(HEADER.read_bytes()),
     }
-    info = {'CFBundleIdentifier': BUNDLE_ID, 'CFBundleName': 'TabBarResources',
+    info = {'CFBundleIdentifier': BUNDLE_ID, 'CFBundleName': 'LiquidGlassResources',
             'CFBundlePackageType': 'BNDL', 'CFBundleVersion': VERSION,
             'CFBundleShortVersionString': VERSION, 'MinimumOSVersion': MIN_IOS}
     if args.plan:
@@ -80,7 +100,7 @@ def main():
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)
     (args.output / 'resource-build-manifest.json').write_bytes(json_bytes(receipt))
-    print('Prepared @glass-hq/liquid-glass TabBarResources.bundle: ' + str(args.output))
+    print('Prepared @glass-hq/liquid-glass LiquidGlassResources.bundle: ' + str(args.output))
 
 
 if __name__ == '__main__':

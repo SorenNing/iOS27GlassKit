@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory() as tmp:
     app = prefs / 'iOS2627AnimsPrefs'
     assert lib.is_file() and app.is_file()
     assert all(b.is_file() for b in desktop_bins), desktop_bins
-    tb_bundle = d / 'Library/Application Support/iOS27Animations/TabBarResources.bundle'
+    tb_bundle = d / 'Library/Application Support/iOS27Animations/LiquidGlassResources.bundle'
     assert (tb_bundle / 'default.metallib').stat().st_size > 1000
     for name in ('LICENSE', 'NOTICE'):
         assert (d / 'usr/share/doc/com.ning.ios2627anims/GlassSystemUI' / name).is_file()

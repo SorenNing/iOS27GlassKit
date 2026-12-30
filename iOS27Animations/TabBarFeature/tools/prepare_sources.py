@@ -66,10 +66,10 @@ def build_plan():
         'resources': {
             'shader': 'LiquidGlassCore/LiquidGlass.metal',
             'shader_sha256': sha(SHADER.read_bytes()) if SHADER.exists() else '',
-            'bundle_identifier': 'com.ning.ios2627anims.tabbarresources',
+            'bundle_identifier': 'com.ning.ios2627anims.liquidglassresources',
             'version': '1.0.31',
-            'install_relative': 'Library/Application Support/iOS27Animations/TabBarResources.bundle',
-            'compiler': 'tools/prepare_resources.py',
+            'install_relative': 'Library/Application Support/iOS27Animations/LiquidGlassResources.bundle',
+            'compiler': '../LiquidGlassCore/prepare_resources.py',
         },
         'policy': {
             'legacy_theseus_removed': True,

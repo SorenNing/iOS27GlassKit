@@ -566,21 +566,20 @@
   "input_hashes": {
     "Sources/Bridge.swift": "a360a39756983e74eb453b66533734fc2ccc940a3a821c18ff6246a866486a21",
     "Sources/Host.h": "4160eeae370b1635d6f936d826adc86b9add89ad8da5d03a091c1bf9fb9ea625",
-    "Sources/Host.m": "af439a0de255009d0b8d5dc2c7dffe5b9195eace3ca56a81cd1ae4884f74a4b6",
+    "Sources/Host.m": "b229b05330fb64fd360f0ce6b12c0ca32acfb694cefa9b3a300c51e19d306111",
     "Sources/NativeGeometry.h": "a084b3fd376af8a69c7a36b43c22874a3159d9f0fd329fdf8a83ca562af1036f",
     "Sources/TabBarIntegration.h": "34c146cccd17359eecf7d98ae4cc38a41a51f1e3be237295f03083d6be271f89",
     "Sources/TabBarIntegration.m": "ef3a7e178b5e3107e349c3739411c333b73e23056bcd17c8bcb593df2bd1d316",
     "Sources/TabPresentation.swift": "6f74c4487facaca9883ef8c998abd0047d5ed6461fe2020dd35ef22f200f139d",
-    "tools/check_source.py": "3568ad4b6f9af55e95321e610c32559a420a91bb537c2fe181e1738aecaa99fa",
-    "tools/prepare_resources.py": "1a1ab24f5dff2432ab86721caf6420277556ea855c2ce044668cb81058684b46",
-    "tools/prepare_sources.py": "720f4dc71e8705e4bb35724d47e019d6c8baadb563d91d317a947e9da1f7d1fe",
+    "tools/check_source.py": "edf28bc83fe21f3f18b31736165f389f2dbdffd36b19c92d17801e7eadb079e6",
+    "tools/prepare_sources.py": "cfa2b2807adc77c6c13d5241088acd3383fdc2cc21bbec2c7c599d18aad1c216",
     "tools/source_tools.py": "a7c3df69edf4b59372274663fc5f9d1479579f54004ab253d7d25c072522ca52"
   },
   "namespace": "I27TB",
   "outputs": {
     "Generated/I27TB_Bridge.swift": "530fecbe9a3f392fbd62591bcf2b51f2265148b5fe7121da51bf89c51d367e81",
     "Generated/I27TB_Host.h": "52b5d82cb389d9836bec88d942f88abd1e92cb80035cb69e4309e8723d51dd31",
-    "Generated/I27TB_Host.m": "4c9ca180cd3c6e6d08fd1837e22beec88c488c961fba1334e0e93c4debd84afd",
+    "Generated/I27TB_Host.m": "48eaae0fcf8aa126357cdcee55d18137776235df81cccf509dad396ec261bf94",
     "Generated/I27TB_NativeGeometry.h": "2b6fbb5e445a7b1ea75482ac603336ef130d3840cf4d67540277bb59233b317b",
     "Generated/I27TB_TabBarIntegration.h": "34c146cccd17359eecf7d98ae4cc38a41a51f1e3be237295f03083d6be271f89",
     "Generated/I27TB_TabBarIntegration.m": "f9e114339145d802149429e8b21e00cce2ff32accb2ad22b01bb68163be5a910",
@@ -592,9 +591,9 @@
     "second_dylib": false
   },
   "resources": {
-    "bundle_identifier": "com.ning.ios2627anims.tabbarresources",
-    "compiler": "tools/prepare_resources.py",
-    "install_relative": "Library/Application Support/iOS27Animations/TabBarResources.bundle",
+    "bundle_identifier": "com.ning.ios2627anims.liquidglassresources",
+    "compiler": "../LiquidGlassCore/prepare_resources.py",
+    "install_relative": "Library/Application Support/iOS27Animations/LiquidGlassResources.bundle",
     "shader": "LiquidGlassCore/LiquidGlass.metal",
     "shader_sha256": "9903f4e4027f7559150d47d35ff1aa7143cb21e7872c930bf8ada378a2e94cdf",
     "version": "1.0.31"

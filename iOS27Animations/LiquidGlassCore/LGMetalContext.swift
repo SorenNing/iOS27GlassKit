@@ -62,15 +62,15 @@ final class LGMetalContext {
                 if let range = resolvedPath.range(of: marker, options: .backwards) {
                     let jbRoot = String(resolvedPath[..<range.lowerBound])
                     let appSup = URL(fileURLWithPath: jbRoot)
-                        .appendingPathComponent("Library/Application Support/iOS27Animations/TabBarResources.bundle/default.metallib")
+                        .appendingPathComponent("Library/Application Support/iOS27Animations/LiquidGlassResources.bundle/default.metallib")
                     candidates.append(appSup)
                 }
             }
             candidates.append(dylibDir.appendingPathComponent("LiquidGlass.metallib"))
             candidates.append(dylibDir.appendingPathComponent("default.metallib"))
         }
-        candidates.append(URL(fileURLWithPath: "/var/jb/Library/Application Support/iOS27Animations/TabBarResources.bundle/default.metallib"))
-        candidates.append(URL(fileURLWithPath: "/Library/Application Support/iOS27Animations/TabBarResources.bundle/default.metallib"))
+        candidates.append(URL(fileURLWithPath: "/var/jb/Library/Application Support/iOS27Animations/LiquidGlassResources.bundle/default.metallib"))
+        candidates.append(URL(fileURLWithPath: "/Library/Application Support/iOS27Animations/LiquidGlassResources.bundle/default.metallib"))
 
         let fm = FileManager.default
         for url in candidates {

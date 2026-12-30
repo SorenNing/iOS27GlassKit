@@ -89,11 +89,10 @@ def stage_payload(stage, scheme, receipt, profile=False):
         for name, text in performance_sources(profile=profile).items():
             (tmp / name).write_text(text)
         libs = {}
-        air = tmp / 'LGDesktopClear.air'
-        lib = tmp / 'LGDesktopClear.metallib'
-        upstream.xcrun('metal', '-target', 'air64-apple-ios15.0', '-isysroot', sdk, '-std=ios-metal2.4',
-                       '-O2', '-I', str(CORE), '-c', str(CORE / 'LiquidGlass.metal'), '-o', air)
-        upstream.xcrun('metallib', air, '-o', lib)
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'LiquidGlassCore'))
+        from prepare_resources import verified_library
+        lib = verified_library()
         blob = libs['unified'] = lib.read_bytes()
         require(blob.startswith(b'MTLB'), 'Invalid unified desktop Metal library')
         contents = ',\n'.join(','.join(map(str, blob[i:i+24])) for i in range(0, len(blob), 24))
