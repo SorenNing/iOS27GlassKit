@@ -178,8 +178,13 @@ jobs:
           STAGE_ROOT="${STAGE%/Library/PreferenceBundles/iOS2627AnimsPrefs.bundle}"
           set --
           if [ "$PROFILE_APP_LIBRARY" = 1 ]; then set -- --profile-app-library; fi
-          python3 iOS27Animations/LiquidDesktopFeature/build.py --stage "$STAGE_ROOT" --scheme roothide --receipt "$RUNNER_TEMP/desktop-roothide.json" "$@"
-          python3 iOS27Animations/NotificationGlass/build.py --stage "$STAGE_ROOT" --scheme roothide
+          python3 iOS27Animations/LiquidDesktopFeature/build.py --stage "$STAGE_ROOT" --scheme roothide --receipt "$RUNNER_TEMP/desktop-roothide.json" "$@" &
+          desktop_pid=$!
+          python3 iOS27Animations/NotificationGlass/build.py --stage "$STAGE_ROOT" --scheme roothide &
+          notification_pid=$!
+          wait "$desktop_pid"
+          wait "$notification_pid"
+          echo "Modules staged in ${SECONDS}s"
           RESOURCE_ROOT="$STAGE_ROOT/Library/Application Support/iOS27Animations"
           mkdir -p "$RESOURCE_ROOT" \
             "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu" \
