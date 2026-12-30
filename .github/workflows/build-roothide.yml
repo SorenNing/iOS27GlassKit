@@ -71,16 +71,52 @@ jobs:
         with:
           path: ${{ runner.temp }}/theos
           key: theos-roothide-958fea4f-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: Cache dpkg binaries and runtime libraries
+        id: dpkg-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/dpkg-kit
+          key: dpkg-${{ runner.os }}-${{ runner.arch }}-${{ inputs.intel_runner && '15' || '26' }}-v1
       - name: Prepare dpkg and RootHide toolchain
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           echo "Theos cache hit: ${{ steps.theos-cache.outputs.cache-hit }}"
           ( set -e
-            if ! command -v dpkg-deb >/dev/null 2>&1; then
+            echo "dpkg cache hit: ${{ steps.dpkg-cache.outputs.cache-hit }}"
+            kit="$RUNNER_TEMP/dpkg-kit"
+            usable() {
+              "$1/dpkg-deb" --version >/dev/null && "$1/dpkg" --version >/dev/null
+            }
+            if [ -x "$kit/bin/dpkg-deb" ] && usable "$kit/bin"; then
+              echo "$kit/bin" >> "$GITHUB_PATH"
+              echo "dpkg ready in ${SECONDS}s (cached)"
+              exit 0
+            fi
+            rm -rf "$kit"
+            if ! dpkg-deb --version >/dev/null 2>&1 || ! dpkg --version >/dev/null 2>&1; then
               HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install dpkg
             fi
             dpkg-deb --version
+            dpkg --version
+            mkdir -p "$kit"/{bin,lib,real}
+            for cmd in dpkg dpkg-deb; do
+              cp -L "$(command -v "$cmd")" "$kit/real/$cmd"
+              printf '%s\n' '#!/bin/bash' 'kit="$(dirname "$0")/.."' 'export DYLD_LIBRARY_PATH="$kit/lib"' 'exec "$kit/real/${0##*/}" "$@"' > "$kit/bin/$cmd"
+              chmod +x "$kit/bin/$cmd"
+            done
+            # Collect transitive non-system dependencies without altering the runner.
+            libs() {
+              local dep
+              for dep in $(otool -L "$1" | awk '$1 ~ /^\/(usr\/local|opt\/homebrew)\// {print $1}'); do
+                [ -f "$kit/lib/${dep##*/}" ] && continue
+                cp -L "$dep" "$kit/lib/"
+                libs "$dep"
+              done
+            }
+            libs "$kit/real/dpkg"
+            libs "$kit/real/dpkg-deb"
+            usable "$kit/bin"
             echo "dpkg ready in ${SECONDS}s"
           ) &
           dpkg_pid=$!
@@ -104,11 +140,24 @@ jobs:
               sleep $((attempt * 5))
             done
           fi
+          echo "Theos and SDK ready in ${SECONDS}s"
           wait "$dpkg_pid"
           echo "Toolchain ready in ${SECONDS}s"
+          echo "xcode_build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_ENV"
+      - name: Cache shared Metal resources
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/glass-resources
+          key: metal-${{ runner.arch }}-${{ env.xcode_build }}-${{ hashFiles('iOS27Animations/LiquidGlassCore/LiquidGlass.metal', 'iOS27Animations/LiquidGlassCore/LGShaderTypes.h', 'iOS27Animations/LiquidGlassCore/prepare_resources.py') }}
       - name: Compile shared LiquidGlass Metal library
         run: |
-          python3 iOS27Animations/LiquidGlassCore/prepare_resources.py --output "$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle"
+          export I27_GLASS_BUNDLE="$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle"
+          if [ -f "$I27_GLASS_BUNDLE/Info.plist" ] && PYTHONPATH=iOS27Animations/LiquidGlassCore python3 -B -c 'import prepare_resources as p; root=p.verified_library().parent; assert p.sha((root / "Info.plist").read_bytes()) == p.json.loads((root / "resource-build-manifest.json").read_text())["outputs"]["Info.plist"]'; then
+            echo 'Reusing verified Metal resources'
+          else
+            rm -rf "$I27_GLASS_BUNDLE"
+            python3 iOS27Animations/LiquidGlassCore/prepare_resources.py --output "$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle"
+          fi
           echo "I27_GLASS_BUNDLE=$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle" >> "$GITHUB_ENV"
       - name: Build real RootHide arm64e package
         env:
