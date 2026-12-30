@@ -71,14 +71,20 @@ jobs:
         with:
           path: ${{ runner.temp }}/theos
           key: theos-roothide-958fea4f-${{ runner.os }}-${{ runner.arch }}-v1
-      - name: Install native RootHide toolchain
+      - name: Prepare dpkg and RootHide toolchain
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if ! command -v dpkg-deb >/dev/null 2>&1; then
-            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install dpkg
-          fi
-          if [ ! -f "$RUNNER_TEMP/theos/makefiles/common.mk" ] || [ -z "$(ls -A "$RUNNER_TEMP/theos/sdks" 2>/dev/null)" ]; then
+          echo "Theos cache hit: ${{ steps.theos-cache.outputs.cache-hit }}"
+          ( set -e
+            if ! command -v dpkg-deb >/dev/null 2>&1; then
+              HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install dpkg
+            fi
+            dpkg-deb --version
+            echo "dpkg ready in ${SECONDS}s"
+          ) &
+          dpkg_pid=$!
+          if [ ! -f "$RUNNER_TEMP/theos/makefiles/common.mk" ] || [ ! -x "$RUNNER_TEMP/theos/bin/install-sdk" ]; then
             rm -rf "$RUNNER_TEMP/theos"
             THEOS_REF=958fea4f779943505b15b93c88bb4db8d97b346d
             git init -q "$RUNNER_TEMP/theos"
@@ -88,14 +94,18 @@ jobs:
             git checkout --detach FETCH_HEAD
             test "$(git rev-parse HEAD)" = "$THEOS_REF"
             git submodule update --init --recursive --depth=1 --jobs 4
-            for attempt in 1 2 3 4; do
+          fi
+          if ! compgen -G "$RUNNER_TEMP/theos/sdks/iPhoneOS*.sdk" >/dev/null; then
+            for attempt in 1 2 3; do
               if THEOS="$RUNNER_TEMP/theos" GITHUB_TOKEN="$GITHUB_TOKEN" "$RUNNER_TEMP/theos/bin/install-sdk" latest; then
                 break
               fi
-              if [ "$attempt" = 4 ]; then exit 1; fi
-              sleep $((attempt * 20))
+              if [ "$attempt" = 3 ]; then exit 1; fi
+              sleep $((attempt * 5))
             done
           fi
+          wait "$dpkg_pid"
+          echo "Toolchain ready in ${SECONDS}s"
       - name: Compile shared LiquidGlass Metal library
         run: |
           python3 iOS27Animations/LiquidGlassCore/prepare_resources.py --output "$RUNNER_TEMP/glass-resources/LiquidGlassResources.bundle"
