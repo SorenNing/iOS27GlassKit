@@ -25,7 +25,7 @@ assert groups == [
     ['SystemGlassEnabled', 'LGSystemGlassMaterialMode', 'LGSystemGlassAppearanceMode', 'LGTopProgressiveBlurEnabled', 'SystemGlass'],
     ['NotificationGlassEnabled', 'LGNotificationMaterialMode', 'LGNotificationAppearanceMode', 'NotificationGlass'],
     ['LGSwitchEnabled', 'LGSliderEnabled', 'LGSegmentedEnabled', 'LGMaterialMode', 'LGAppearanceMode', 'LGFingerGlowEnabled'],
-    ['ControlCenterGlassEnabled'],
+    ['ControlCenterGlassEnabled', 'LGControlCenterMaterialMode', 'LGControlCenterAppearanceMode'],
     ['resetSettings', 'respring'],
 ], groups
 
