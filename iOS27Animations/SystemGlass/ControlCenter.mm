@@ -4,14 +4,37 @@
 extern "C" void *I27GSCreatePlatter(void);
 extern "C" bool I27GSConfigurePlatterIfNeeded(void *,double,double,double,double,double);
 
-static char ccGlassKey, ccInstalled;
+static char ccGlassKey, ccInstalled, ccMutedMaterialsKey;
 static BOOL ccEnabled;
 static NSHashTable<UIView *> *ccHosts;
+static void ccRestoreNativeMaterial(UIView *host) {
+    NSMapTable<UIView *,NSNumber *> *saved=objc_getAssociatedObject(host,&ccMutedMaterialsKey);
+    for (UIView *view in saved.keyEnumerator) view.alpha=[[saved objectForKey:view] doubleValue];
+    objc_setAssociatedObject(host,&ccMutedMaterialsKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+static void ccReplaceNativeSliderMaterial(UIView *host) {
+    if(![NSStringFromClass(host.class) containsString:@"Slider"])return;
+    NSMapTable<UIView *,NSNumber *> *saved=objc_getAssociatedObject(host,&ccMutedMaterialsKey);
+    if(!saved)saved=[NSMapTable weakToStrongObjectsMapTable];
+    NSMutableArray<UIView *> *todo=[NSMutableArray arrayWithArray:host.subviews];
+    NSInteger budget=72;
+    while(todo.count && budget-->0){
+        UIView *view=todo.lastObject;[todo removeLastObject];
+        if([NSStringFromClass(view.class) containsString:@"MTMaterialView"] &&
+           fabs(view.bounds.size.width-host.bounds.size.width)<2.0 && fabs(view.bounds.size.height-host.bounds.size.height)<2.0){
+            if(![saved objectForKey:view])[saved setObject:@(view.alpha) forKey:view];
+            view.alpha=0;
+        }
+        [todo addObjectsFromArray:view.subviews];
+    }
+    if(saved.count)objc_setAssociatedObject(host,&ccMutedMaterialsKey,saved,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
 
 // Use the native view as the coordinate space and animation owner. Never intercept touches.
 static void ccUpdate(UIView *host) {
     UIView *glass=objc_getAssociatedObject(host,&ccGlassKey);
     if (!ccEnabled || !host.window || CGRectIsEmpty(host.bounds)) {
+        ccRestoreNativeMaterial(host);
         [glass removeFromSuperview];
         objc_setAssociatedObject(host,&ccGlassKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
@@ -21,9 +44,10 @@ static void ccUpdate(UIView *host) {
         if (!glass) return;
         glass.userInteractionEnabled=NO;
         glass.accessibilityElementsHidden=YES;
-        glass.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
         objc_setAssociatedObject(host,&ccGlassKey,glass,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    [glass setValue:@(6) forKey:@"featureModule"];
+    ccReplaceNativeSliderMaterial(host);
     if (host.subviews.firstObject!=glass) [host insertSubview:glass atIndex:0];
     if (!CGRectEqualToRect(glass.frame,host.bounds)) glass.frame=host.bounds;
     CGFloat half=MIN(CGRectGetWidth(host.bounds),CGRectGetHeight(host.bounds))*0.5;

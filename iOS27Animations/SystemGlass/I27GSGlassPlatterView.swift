@@ -7,6 +7,11 @@ import QuartzCore
 /// plus compact 12pt padding and exact upstream `@glass-hq/liquid-glass` optical recipes for zero-heat smoothness.
 @objc(I27GSGlassPlatterView)
 public final class I27GSGlassPlatterView: UIView {
+    @objc dynamic var featureModule: Int = 0 {
+        didSet {
+            surface.featureModule = LGFeatureModule(rawValue: featureModule) ?? .systemGlass
+        }
+    }
     private let surface = LGGlassSurface(frame: .zero)
     private var lastAppliedBounds: CGRect = .zero
 

@@ -11,6 +11,7 @@ import Darwin
     case popupGlass = 3
     case editMenu = 4
     case systemGlass = 5
+    case controlCenter = 6
 }
 
 /// Shared configuration for the @glass-hq/liquid-glass optical engine & controls inside iOS27GlassKit.
@@ -40,6 +41,8 @@ final class LUI27Config: NSObject {
     @objc var editMenuAppearanceMode: Int = 0
     @objc var systemGlassMaterialMode: Int = 0
     @objc var systemGlassAppearanceMode: Int = 0
+    @objc var controlCenterMaterialMode: Int = 0
+    @objc var controlCenterAppearanceMode: Int = 0
 
     @objc var fingerGlowEnabled: Bool = true
     @objc var switchEnabled: Bool = false
@@ -55,6 +58,7 @@ final class LUI27Config: NSObject {
         case .popupGlass: return popupMaterialMode
         case .editMenu: return editMenuMaterialMode
         case .systemGlass: return systemGlassMaterialMode
+        case .controlCenter: return controlCenterMaterialMode
         }
     }
 
@@ -66,6 +70,7 @@ final class LUI27Config: NSObject {
         case .popupGlass: return popupAppearanceMode
         case .editMenu: return editMenuAppearanceMode
         case .systemGlass: return systemGlassAppearanceMode
+        case .controlCenter: return controlCenterAppearanceMode
         }
     }
 
@@ -73,6 +78,7 @@ final class LUI27Config: NSObject {
         [materialMode, appearanceMode, tabBarMaterialMode, tabBarAppearanceMode,
          glass3DMaterialMode, glass3DAppearanceMode, popupMaterialMode, popupAppearanceMode,
          editMenuMaterialMode, editMenuAppearanceMode, systemGlassMaterialMode, systemGlassAppearanceMode,
+         controlCenterMaterialMode, controlCenterAppearanceMode,
          fingerGlowEnabled ? 1 : 0]
     }
     private static var libSandyApplied = false
@@ -183,6 +189,8 @@ final class LUI27Config: NSObject {
         editMenuAppearanceMode = intVal("LGEditMenuAppearanceMode", legacyApp)
         systemGlassMaterialMode = intVal("LGSystemGlassMaterialMode", legacyMat)
         systemGlassAppearanceMode = intVal("LGSystemGlassAppearanceMode", legacyApp)
+        controlCenterMaterialMode = intVal("LGControlCenterMaterialMode", legacyMat)
+        controlCenterAppearanceMode = intVal("LGControlCenterAppearanceMode", legacyApp)
 
         fingerGlowEnabled = boolVal("LGFingerGlowEnabled", true)
         switchEnabled = boolVal("LGSwitchEnabled", false)
