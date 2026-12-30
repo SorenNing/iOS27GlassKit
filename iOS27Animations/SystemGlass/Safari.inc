@@ -924,15 +924,6 @@ static void gsSafariTabOverviewToolbarGS(UIView *tb){
         }
         CGRect frameInHost=gsNavButtonPlatterRectGS(boxInHost,pillsHost.bounds,hasLabel);
         if(!navRectGS(frameInHost) || frameInHost.size.width<16 || frameInHost.size.height<16)continue;
-        CGFloat maxRight=CGRectGetMaxX(pillsHost.bounds)-6.0;
-        if(frameInHost.origin.x<6.0){
-            CGFloat diff=6.0-frameInHost.origin.x;
-            frameInHost.origin.x=6.0;
-            frameInHost.size.width=MAX(24.0,frameInHost.size.width-diff);
-        }
-        if(CGRectGetMaxX(frameInHost)>maxRight){
-            frameInHost.size.width=MAX(24.0,maxRight-frameInHost.origin.x);
-        }
         CGFloat radius=MIN(frameInHost.size.width,frameInHost.size.height)*0.5;
         BOOL pillCreated=NO;
         if(!entry.pill){
@@ -946,7 +937,8 @@ static void gsSafariTabOverviewToolbarGS(UIView *tb){
         UIView *pill=entry.pill;
         CGFloat targetAlpha=MAX(0.0,MIN(1.0,btn.alpha));
         BOOL needReparent=(pill.superview!=pillsHost);
-        BOOL needFrame=!CGRectEqualToRect(pill.frame,frameInHost);
+        CGPoint home=CGPointMake(CGRectGetMidX(frameInHost),CGRectGetMidY(frameInHost));
+        BOOL needFrame=!CGSizeEqualToSize(pill.bounds.size,frameInHost.size) || !CGPointEqualToPoint(pill.center,home);
         BOOL needAlpha=fabs(pill.alpha-targetAlpha)>0.01;
         BOOL needRad=fabs(entry.lastRadius-radius)>0.05;
         if(pillCreated || needReparent || needFrame || needAlpha || needRad){
@@ -954,7 +946,7 @@ static void gsSafariTabOverviewToolbarGS(UIView *tb){
                 [CATransaction begin];
                 [CATransaction setDisableActions:YES];
                 if(needReparent){[pill removeFromSuperview];[pillsHost addSubview:pill];}
-                if(needFrame)pill.frame=frameInHost;
+                if(needFrame){pill.bounds=(CGRect){pill.bounds.origin,frameInHost.size};pill.center=home;}
                 if(needAlpha)pill.alpha=targetAlpha;
                 if(pillCreated || needRad){
                     I27GSConfigurePlatter((__bridge void *)pill,radius,24.0,85.0,68.0,55.0);

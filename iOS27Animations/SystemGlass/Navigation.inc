@@ -714,7 +714,7 @@ static CGRect gsNavButtonPlatterRectGS(CGRect contentBox,CGRect barBoundsInTarge
     if(navRectGS(barBoundsInTarget)){
         CGFloat minX=CGRectGetMinX(barBoundsInTarget)+3.0;
         CGFloat maxX=CGRectGetMaxX(barBoundsInTarget)-3.0;
-        if(w>(maxX-minX))w=MAX(h,maxX-minX);
+        if(w>(maxX-minX)){w=MAX(h,maxX-minX);x=cx-w*0.5;}
         if(x<minX)x=minX;
         if(x+w>maxX)x=maxX-w;
     }
@@ -900,10 +900,10 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
         return anyAnim;
     }
     if(usedFallback){
-        CGFloat h=44.0,w=MAX(44.0,boxInHost.size.width);
+        CGFloat h=44.0,w=(hasLabel || isMergedRightGroup || isTitleCtrl)?MAX(h,boxInHost.size.width):h;
         frameInHost=CGRectMake(CGRectGetMidX(boxInHost)-w*0.5,CGRectGetMidY(boxInHost)-h*0.5,w,h);
     }else{
-        frameInHost=gsNavButtonPlatterRectGS(boxInHost,btn.bounds,hasLabel || isMergedRightGroup);
+        frameInHost=gsNavButtonPlatterRectGS(boxInHost,CGRectZero,hasLabel || isMergedRightGroup);
     }
     if(!navRectGS(frameInHost) || frameInHost.size.width<16 || frameInHost.size.height<16){
         if(entry.pill && entry.pill.alpha>0.0)[UIView performWithoutAnimation:^{entry.pill.alpha=0.0;}];
@@ -919,14 +919,15 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
     }
     UIView *pill=entry.pill;
     BOOL needReparent=(pill.superview!=btn || btn.subviews.firstObject!=pill);
-    BOOL needFrame=!CGRectEqualToRect(pill.frame,frameInHost);
+    CGPoint home=CGPointMake(CGRectGetMidX(frameInHost),CGRectGetMidY(frameInHost));
+    BOOL needFrame=!CGSizeEqualToSize(pill.bounds.size,frameInHost.size) || !CGPointEqualToPoint(pill.center,home);
     BOOL needAlpha=fabs(pill.alpha-effAlpha)>0.01;
     BOOL needRad=fabs(entry.lastRadius-radius)>0.05;
     if(pillCreated || needReparent || needFrame || needAlpha || needRad){
         [UIView performWithoutAnimation:^{
             [CATransaction begin];[CATransaction setDisableActions:YES];
             if(needReparent){[btn insertSubview:pill atIndex:0];}
-            if(needFrame)pill.frame=frameInHost;
+            if(needFrame){pill.bounds=(CGRect){pill.bounds.origin,frameInHost.size};pill.center=home;}
             if(needAlpha)pill.alpha=effAlpha;
             if(pillCreated || needRad){I27GSConfigurePlatter((__bridge void *)pill,radius,24.0,85.0,68.0,55.0);entry.lastRadius=radius;}
             [CATransaction commit];
@@ -1396,7 +1397,8 @@ static void gsPlaceToolbarPillGS(GSUNavButtonPlatter *entry,GSUNavPillsHost *pil
     }
     UIView *pill=entry.pill;
     BOOL needReparent=(pill.superview!=pillsHost);
-    BOOL needFrame=!CGRectEqualToRect(pill.frame,frameInHost);
+    CGPoint home=CGPointMake(CGRectGetMidX(frameInHost),CGRectGetMidY(frameInHost));
+    BOOL needFrame=!CGSizeEqualToSize(pill.bounds.size,frameInHost.size) || !CGPointEqualToPoint(pill.center,home);
     BOOL needAlpha=fabs(pill.alpha-effAlpha)>0.01;
     BOOL needRad=fabs(entry.lastRadius-radius)>0.05;
     if(pillCreated || needReparent || needFrame || needAlpha || needRad){
@@ -1407,7 +1409,7 @@ static void gsPlaceToolbarPillGS(GSUNavButtonPlatter *entry,GSUNavPillsHost *pil
                 [pill removeFromSuperview];
                 [pillsHost addSubview:pill];
             }
-            if(needFrame)pill.frame=frameInHost;
+            if(needFrame){pill.bounds=(CGRect){pill.bounds.origin,frameInHost.size};pill.center=home;}
             if(needAlpha)pill.alpha=effAlpha;
             if(pillCreated || needRad){
                 I27GSConfigurePlatter((__bridge void *)pill,radius,24.0,85.0,68.0,55.0);
