@@ -796,9 +796,15 @@
 			<key>default</key>
 			<integer>0</integer>
 			<key>validValues</key>
-			<array><integer>0</integer><integer>1</integer></array>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+			</array>
 			<key>validTitles</key>
-			<array><string>常规 Regular</string><string>透明 Clear</string></array>
+			<array>
+				<string>常规 Regular</string>
+				<string>透明 Clear</string>
+			</array>
 			<key>PostNotification</key>
 			<string>com.ning.ios2627anims/changed</string>
 		</dict>
@@ -818,9 +824,17 @@
 			<key>default</key>
 			<integer>0</integer>
 			<key>validValues</key>
-			<array><integer>0</integer><integer>1</integer><integer>2</integer></array>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
 			<key>validTitles</key>
-			<array><string>自动</string><string>浅色</string><string>深色</string></array>
+			<array>
+				<string>自动</string>
+				<string>浅色</string>
+				<string>深色</string>
+			</array>
 			<key>PostNotification</key>
 			<string>com.ning.ios2627anims/changed</string>
 		</dict>

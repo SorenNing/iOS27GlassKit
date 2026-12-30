@@ -79,6 +79,7 @@ main['items'] = [
 
     grp('控制中心玻璃'),
     sw('启用控制中心玻璃', 'ControlCenterGlassEnabled', False, True),
+    *mat_app('LGControlCenterMaterialMode', 'LGControlCenterAppearanceMode', 0),
 
     grp(),
     next(x for x in rows if x.get('action') == 'resetSettings'),
