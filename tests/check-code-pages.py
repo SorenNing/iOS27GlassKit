@@ -51,8 +51,6 @@ def machos(data,label):
             name=next(k for k,v in SUB.items() if v==sub)
             out.append({'arch':name,**thin(data[off:off+size],sub,label+':'+name)})
         expected_arch=os.environ.get('EXPECTED_ARCHS','arm64,arm64e').split(',')
-        if os.path.basename(label)=='LiquidFlashlight27Media.dylib' and expected_arch==['arm64']:
-            expected_arch=['arm64','arm64e']
         assert sorted(x['arch'] for x in out)==sorted(expected_arch),(label,out,expected_arch)
         return out
     cpu,sub=struct.unpack_from('<II',data,4)

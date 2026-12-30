@@ -18,7 +18,7 @@ assert 'PSTableCell' in stub.read_text()
 assert 'PSSpecifier' in stub.read_text()
 assert '/System/Library/PrivateFrameworks/Preferences.framework/Preferences' in stub.read_text()
 
-for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation', 'NotificationGlass'):
+for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'NotificationGlass'):
     r = prefs / 'Resources'
     data = plistlib.loads((r / (page + '.plist')).read_bytes())
     s = (r / 'zh-Hans.lproj' / (page + '.strings')).read_text()

@@ -145,8 +145,9 @@ static void CG27ApplySliderTint(UIView *view) {
             I27LD_CHANGED, NULL, NULL, YES);
         return;
     }
-    if ([key isEqualToString:@"Flashlight27Enabled"] &&
+    if ([key isEqualToString:@"ControlCenterGlassEnabled"] &&
         [[specifier propertyForKey:@"defaults"] isEqualToString:kCG27Domain]) {
+        CFPreferencesSetAppValue((__bridge CFStringRef)key, [value boolValue] ? kCFBooleanTrue : kCFBooleanFalse, (__bridge CFStringRef)kCG27Domain);
         CFPreferencesAppSynchronize((__bridge CFStringRef)kCG27Domain);
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
             (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
@@ -163,12 +164,6 @@ static void CG27ApplySliderTint(UIView *view) {
         [ln synchronize];
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
             CFSTR("com.ning.liquidnotification/changed"), NULL, NULL, YES);
-        return;
-    }
-    if ([key isEqualToString:@"BannerAnimationEnabled"] || [key hasPrefix:@"Banner"]) {
-        CFPreferencesAppSynchronize((__bridge CFStringRef)kCG27Domain);
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-            (__bridge CFStringRef)kCG27Changed, NULL, NULL, YES);
         return;
     }
     if (I27LGIsManagedKey(key) &&

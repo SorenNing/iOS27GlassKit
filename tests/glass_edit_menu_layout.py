@@ -47,8 +47,8 @@ def verify_menu_payload(base, rows, main):
         ['Enabled', 'AppAnimations'],
         ['LiquidSwitchEnabled', 'LiquidDesktopEnabled', 'TabBarEnabled', 'TabBarStandaloneSearchEnabled',
          'TabBarAdaptiveWidthEnabled', 'TabBarHiddenTabs'],
-        ['Flashlight27Enabled','Glass3DEnabled','Glass3D','PopupGlassEnabled','PopupGlass','GlassEditMenuEnabled','SystemGlassEnabled','SystemGlass'],
-        ['BannerAnimationEnabled', 'BannerAnimation', 'NotificationGlassEnabled', 'NotificationGlass'],
+        ['ControlCenterGlassEnabled','Glass3DEnabled','Glass3D','PopupGlassEnabled','PopupGlass','GlassEditMenuEnabled','SystemGlassEnabled','SystemGlass'],
+        ['NotificationGlassEnabled', 'NotificationGlass'],
         ['KeyboardGlassEnabled', 'KeyboardGlass', 'KeyboardShellEnabled', 'KeyboardShell17'],
         ['resetSettings', 'respring'],
     ], groups
@@ -57,8 +57,8 @@ def verify_menu_payload(base, rows, main):
         'key':'GlassEditMenuEnabled','defaults':'com.ning.ios2627anims','default':False}
     assert by_key['SystemGlassEnabled'] == {'cell':'PSSwitchCell','label':'启用系统全局玻璃',
         'key':'SystemGlassEnabled','defaults':'com.ning.ios2627anims','default':False}
-    assert by_key['Flashlight27Enabled']['label'] == '启用27手电筒'
-    assert by_key['Flashlight27Enabled']['default'] is False
+    assert by_key['ControlCenterGlassEnabled']['label'] == '启用控制中心玻璃'
+    assert by_key['ControlCenterGlassEnabled']['default'] is False
     names = objc_class_names(main.read_bytes())
     expected_classes = {b'I27EMMenuBridge', b'I27EMMenuGlassPlatterView', b'L3MenuState', b'LiquidAlertGlassView', b'LAActionState', b'I27GSGlassPlatterView', b'GSSafariBarHost', b'GSSafariCapsuleState'}
     bundle = base/'Library/PreferenceBundles/iOS2627AnimsPrefs.bundle'

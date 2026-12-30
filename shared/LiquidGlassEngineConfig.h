@@ -32,7 +32,6 @@ static NSString *const I27LGSystemGlassAppearanceKey = @"LGSystemGlassAppearance
 static NSString *const I27LGNotificationMaterialKey = @"LGNotificationMaterialMode";
 static NSString *const I27LGNotificationAppearanceKey = @"LGNotificationAppearanceMode";
 
-static NSString *const I27LGLoupeKey = @"LGColorLoupeEnabled";
 static NSString *const I27LGFingerGlowKey = @"LGFingerGlowEnabled";
 static NSString *const I27LGSwitchEnabledKey = @"LGSwitchEnabled";
 static NSString *const I27LGSliderEnabledKey = @"LGSliderEnabled";
@@ -57,7 +56,6 @@ static inline BOOL I27LGIsManagedKey(NSString *key) {
         || [key isEqualToString:I27LGSystemGlassAppearanceKey]
         || [key isEqualToString:I27LGNotificationMaterialKey]
         || [key isEqualToString:I27LGNotificationAppearanceKey]
-        || [key isEqualToString:I27LGLoupeKey]
         || [key isEqualToString:I27LGFingerGlowKey]
         || [key isEqualToString:I27LGSwitchEnabledKey]
         || [key isEqualToString:I27LGSliderEnabledKey]
@@ -86,7 +84,6 @@ static inline BOOL I27LGPublishSavedPreference(NSError **error) {
         I27LGNotificationMaterialKey: @0, // Notification defaults to Regular (0), switchable to Clear (1)
         I27LGNotificationAppearanceKey: @0,
         I27LGFingerGlowKey: @YES,
-        I27LGLoupeKey: @YES,
         I27LGSwitchEnabledKey: @NO,
         I27LGSliderEnabledKey: @NO,
         I27LGSegmentedEnabledKey: @NO,

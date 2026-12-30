@@ -33,7 +33,6 @@ jobs:
         run: |
           python3 tools/merge-settings-groups.py
           python3 iOS27Animations/TabBarFeature/tools/prepare_sources.py
-          python3 tools/prepare-flashlight.py
       - name: Validate complete source and Chinese strings
         env:
           PACKAGE_SCHEME: roothide
@@ -55,9 +54,6 @@ jobs:
           xcrun swiftc -frontend -parse iOS27Animations/LiquidGlassCore/*.swift
           python3 tests/check-settings-appearance.py
           python3 tests/check-slider-captions.py
-          python3 tools/prepare-flashlight.py --check
-          python3 iOS27Animations/FlashlightFeature/Upstream/frontend/tests/test_frontend.py
-          sh iOS27Animations/FlashlightFeature/Upstream/tests/backend/run_tests.sh
           python3 iOS27Animations/TabBarFeature/tools/check_source.py
           python3 iOS27Animations/TabBarFeature/Sources/verify_runtime.py
           python3 tests/check-tabbar-configuration.py
@@ -69,10 +65,6 @@ jobs:
           python3 tests/check-notif-surface-recovery.py
           cc -std=c11 -O2 -Wall -Wextra -Werror iOS27Animations/TabBarFeature/Upstream/tests/test_native_geometry.c -lm -o "$RUNNER_TEMP/tabbar-geometry"
           "$RUNNER_TEMP/tabbar-geometry"
-          for test in motion reference_motion compact clock; do
-            cc -std=c11 -O2 -Wall -Wextra -Werror "iOS27Animations/BannerFeature/tests/test_${test}.c" -lm -o "$RUNNER_TEMP/banner-${test}-test"
-            "$RUNNER_TEMP/banner-${test}-test"
-          done
       - name: Cache RootHide Theos and SDK
         id: theos-cache
         uses: actions/cache@v4
@@ -104,10 +96,9 @@ jobs:
               sleep $((attempt * 20))
             done
           fi
-      - name: Compile integrated TabBar shader and flashlight resources
+      - name: Compile integrated TabBar shader
         run: |
           python3 iOS27Animations/TabBarFeature/tools/prepare_resources.py --output "$RUNNER_TEMP/tabbar-resources/TabBarResources.bundle"
-          python3 tools/prepare-flashlight-resources.py "$RUNNER_TEMP/flashlight-resources" --build-media --arch arm64e
       - name: Build real RootHide arm64e package
         env:
           THEOS: ${{ runner.temp }}/theos
@@ -126,18 +117,11 @@ jobs:
           RESOURCE_ROOT="$STAGE_ROOT/Library/Application Support/iOS27Animations"
           mkdir -p "$RESOURCE_ROOT" \
             "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu" \
-            "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27" \
             "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassSystemUI"
           cp -R "$RUNNER_TEMP/tabbar-resources/TabBarResources.bundle" "$RESOURCE_ROOT/"
-          cp -R "$RUNNER_TEMP/flashlight-resources/LiquidFlashlight27.bundle" "$RESOURCE_ROOT/"
-          cp "$RUNNER_TEMP/flashlight-resources/LiquidFlashlight27Media.dylib" "$STAGE_ROOT/Library/MobileSubstrate/DynamicLibraries/"
-          cp "$RUNNER_TEMP/flashlight-resources/LiquidFlashlight27Media.plist" "$STAGE_ROOT/Library/MobileSubstrate/DynamicLibraries/"
           cp iOS27Animations/GlassEditMenu/Upstream/licenses/* "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassEditMenu/"
           cp iOS27Animations/SystemGlass/Vendor/GlassPlatter/LICENSE "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassSystemUI/LICENSE"
           cp iOS27Animations/SystemGlass/Vendor/GlassPlatter/NOTICE "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/GlassSystemUI/NOTICE"
-          cp iOS27Animations/FlashlightFeature/Upstream/README.md "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27/README.md"
-          cp iOS27Animations/FlashlightFeature/Upstream/NOTICE.md "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27/NOTICE.md"
-          cp iOS27Animations/FlashlightFeature/Upstream/firmware-manifest.json "$STAGE_ROOT/usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27/firmware-manifest.json"
           PREFS_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$STAGE/Info.plist")
           PREFS_BIN="$STAGE/$PREFS_EXEC"
           test -f "$PREFS_BIN"

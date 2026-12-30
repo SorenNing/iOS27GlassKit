@@ -17,8 +17,6 @@ expected_ver = os.environ.get('PACKAGE_VERSION', '1.0.32')
 assert control['Version'] == expected_ver and control['Architecture'] == expected_arch
 assert 'firmware (>= 16.0)' in control['Depends']
 assert {'com.banshengnianhua.theseusmenu', 'com.ning.theseusmenu'} <= set(control['Conflicts'].split(', '))
-assert 'com.ning.liquidflashlight27' in control['Conflicts'].split(', ')
-assert 'com.ning.liquidflashlight27' in control['Replaces'].split(', ')
 assert 'Icon' not in control
 for field in ('Conflicts', 'Replaces'):
     entries = [x.strip() for x in control[field].split(',')]
@@ -43,7 +41,6 @@ assert 'CG27MigrateLegacyPreferences' not in controller
 assert 'com.bazik1337.ios2627anims' not in controller
 workflow = (ROOT / '.github/workflows/build-roothide.yml').read_text()
 assert all(f'usr/share/doc/{NEW}/' in step for step in workflow.splitlines() if 'usr/share/doc/' in step)
-assert workflow.count(f'usr/share/doc/{NEW}/LiquidFlashlight27') == 4
 assert workflow.count(f'usr/share/doc/{NEW}/GlassSystemUI') == 3
 assert 'python3 tests/check-package-identity.py' in workflow
 assert not re.search(r'^\s+(push|pull_request|schedule):', workflow, re.M)

@@ -61,13 +61,10 @@ with tempfile.TemporaryDirectory(prefix='ios27-arm64-verify-') as tmp:
     assert 'postinst' in ctrl_members and (ctrl_members['postinst'].mode & 0o111) == 0o111
     prefs = dest / 'var/jb/Library/PreferenceBundles/iOS2627AnimsPrefs.bundle'
     main = dest / 'var/jb/Library/MobileSubstrate/DynamicLibraries/iOS2627Anims.dylib'
-    media_lib = dest / 'var/jb/Library/MobileSubstrate/DynamicLibraries/LiquidFlashlight27Media.dylib'
     desktop_bins = tuple(dest / ('var/jb/Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard', 'LiquidNotification', 'LiquidNotificationBackboard'))
     app = prefs / 'iOS2627AnimsPrefs'
-    lf_bundle = dest / 'var/jb/Library/Application Support/iOS27Animations/LiquidFlashlight27.bundle'
     tb_bundle = dest / 'var/jb/Library/Application Support/iOS27Animations/TabBarResources.bundle'
-    assert main.is_file() and media_lib.is_file() and app.is_file() and all(b.is_file() for b in desktop_bins) and (tb_bundle / 'default.metallib').stat().st_size > 1000
-    assert (lf_bundle / 'Flashlight-Dynamic.ca/main.caml').is_file()
+    assert main.is_file() and app.is_file() and all(b.is_file() for b in desktop_bins) and (tb_bundle / 'default.metallib').stat().st_size > 1000
     for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'NotificationGlass'):
         assert (prefs / (page + '.plist')).is_file()
         assert (prefs / 'zh-Hans.lproj' / (page + '.strings')).is_file()
@@ -89,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix='ios27-arm64-verify-') as tmp:
         assert set(found) == set(expected_subs), (binary, found)
         return found
     binaries = []
-    for binary, expected_subs in ((main, (0,)), (media_lib, (0, 0x80000002)), (app, (0,)), *((p, (0,)) for p in desktop_bins)):
+    for binary, expected_subs in ((main, (0,)), ((0, 0x80000002)), (app, (0,)), *((p, (0,)) for p in desktop_bins)):
         binaries.append({'path': binary.relative_to(dest).as_posix(), 'slices': slices(binary, expected_subs)})
         run('codesign', '--verify', '--strict', '--verbose=4', str(binary))
     report = {

@@ -704,7 +704,6 @@ private extension UIWindow {
 private extension UIViewController {
     @objc dynamic func i27lg_viewDidAppear(_ animated: Bool) {
         i27lg_viewDidAppear(animated)
-        LGColorPadLoupe.attachIfColorPicker(self)
         if LGGlassSurface.hasAutoLiveSurfaces, let win = viewIfLoaded?.window {
             LGWindowBackdropPool.shared.invalidate(window: win)
             LGGlobalBackdropLoop.shared.notifyScrollOrMotion(duration: 0.60)
@@ -1256,118 +1255,6 @@ final class LGMenuHighlightTracker: NSObject, UIGestureRecognizerDelegate {
         highlightPill.frame = f
         highlightPill.alpha = CGFloat(lgClamp(alphaSpring.value))
         if !m1 && !m2 && !m3 {
-            displayLink?.invalidate(); displayLink = nil
-        }
-    }
-}
-
-// MARK: - <GlassPad> Liquid Water-Droplet Loupe for UIColorPickerViewController
-
-@MainActor
-final class LGColorPadLoupe: NSObject, UIGestureRecognizerDelegate {
-    private static var assocKey: UInt8 = 0
-    private weak var hostView: UIView?
-    private let loupeSurface = LGGlassSurface(frame: .zero)
-    private let liftSpring = LGSpring(0, LGTiming(response: 0.22, damping: 0.85))
-    private var displayLink: CADisplayLink?
-    private var lastTS: CFTimeInterval = 0
-    private var activePoint: CGPoint = .zero
-    private static let mounted = NSHashTable<LGColorPadLoupe>.weakObjects()
-    static func dismissAll() {
-        for item in mounted.allObjects {
-            item.liftSpring.jump(0)
-            item.loupeSurface.isHidden = true
-            item.displayLink?.invalidate(); item.displayLink = nil
-        }
-    }
-
-    static func attachIfColorPicker(_ vc: UIViewController) {
-        guard #available(iOS 14.0, *), vc is UIColorPickerViewController, let v = vc.view else { return }
-        if objc_getAssociatedObject(v, &assocKey) != nil { return }
-        let loupe = LGColorPadLoupe(host: v)
-        mounted.add(loupe)
-        objc_setAssociatedObject(v, &assocKey, loupe, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-    }
-
-    init(host: UIView) {
-        self.hostView = host
-        super.init()
-        loupeSurface.featureModule = .controls
-        loupeSurface.isLens = true
-        loupeSurface.liftedMaterial = .knob
-        loupeSurface.cornerRadiusValue = -1
-        loupeSurface.isUserInteractionEnabled = false
-        loupeSurface.isHidden = true
-        host.addSubview(loupeSurface)
-
-        let lp = UILongPressGestureRecognizer(target: self, action: #selector(handleDrag(_:)))
-        lp.minimumPressDuration = 0.05
-        lp.cancelsTouchesInView = false
-        lp.delaysTouchesBegan = false
-        lp.delegate = self
-        host.addGestureRecognizer(lp)
-    }
-
-    deinit {
-        displayLink?.invalidate()
-    }
-
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        return true
-    }
-
-    @objc private func handleDrag(_ gr: UILongPressGestureRecognizer) {
-        guard let host = hostView else { return }
-        guard LUI27Config.shared.loupeEnabled else { return }
-        let pt = gr.location(in: host)
-        // Only show loupe in the main color pad / spectrum area (middle 65% of the sheet)
-        let inPadBand = pt.y > 90.0 && pt.y < host.bounds.height - 90.0
-        switch gr.state {
-        case .began, .changed:
-            if inPadBand && host.bounds.contains(pt) && LUI27Config.shared.loupeEnabled {
-                activePoint = pt
-                host.bringSubviewToFront(loupeSurface)
-                liftSpring.to(1.0, LGTiming(response: 0.20, damping: 0.85))
-                startLink()
-            } else if liftSpring.target > 0 {
-                liftSpring.to(0, LGTiming(response: 0.24, damping: 1))
-                startLink()
-            }
-        default:
-            liftSpring.to(0.0, LGTiming(response: 0.24, damping: 1.0))
-            startLink()
-        }
-    }
-
-    private func startLink() {
-        if displayLink == nil {
-            let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-            link.add(to: .main, forMode: .common)
-            displayLink = link
-            lastTS = 0
-        }
-        displayLink?.isPaused = false
-    }
-
-    @objc private func tick(_ link: CADisplayLink) {
-        guard hostView?.window != nil else { displayLink?.invalidate(); displayLink = nil; return }
-        let dt = lastTS > 0 ? Float(min(0.05, max(1.0 / 240.0, link.timestamp - lastTS))) : (1.0 / 60.0)
-        lastTS = link.timestamp
-        let moving = liftSpring.step(dt, rest: 0.005)
-        let lift = lgClamp(liftSpring.value)
-        if lift > 0.005 {
-            let diam = CGFloat(lgMix(30.0, 62.0, lift))
-            let box = CGRect(x: activePoint.x - diam * 0.5, y: activePoint.y - diam * 0.5 - 12.0 * CGFloat(lift), width: diam, height: diam)
-            loupeSurface.frame = box
-            loupeSurface.mergeShapes = []
-            loupeSurface.lensLift = lift
-            loupeSurface.isHidden = false
-            loupeSurface.renderFrame(forceCapture: false)
-        } else {
-            loupeSurface.isHidden = true
-        }
-        if !moving {
             displayLink?.invalidate(); displayLink = nil
         }
     }

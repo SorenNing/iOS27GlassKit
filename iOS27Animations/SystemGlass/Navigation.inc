@@ -873,8 +873,8 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
             boxInHost=entry.pill.frame;hasLabel=entry.pill.bounds.size.width>58.0;maxContentAlpha=btnChainAlpha;usedFallback=YES;
         }
     }
-    effAlpha=MIN(btnChainAlpha,MAX(maxContentAlpha,0.0));
-    if(entry.pill && !btn.hidden && btn.window && btnChainAlpha>=0.12 && effAlpha<0.12)effAlpha=0.12;
+    // The button already composites all ancestor opacity. Apply only the foreground delta.
+    effAlpha=btnChainAlpha>0.001 ? MIN(1.0,MAX(maxContentAlpha,0.0)/btnChainAlpha) : 0.0;
     if(!usePresentation && [btn isKindOfClass:gsClsNavTitleControlGS()]){
         SEL caSel=NSSelectorFromString(@"contentAlpha");
         if([btn respondsToSelector:caSel]){
@@ -918,14 +918,14 @@ static BOOL updateNavButtonPillLiveGS(GSUNavButtonPlatter *entry,UINavigationBar
         entry.pill=glass;entry.lastRadius=-1.0;pillCreated=YES;
     }
     UIView *pill=entry.pill;
-    BOOL needReparent=(pill.superview!=btn);
+    BOOL needReparent=(pill.superview!=btn || btn.subviews.firstObject!=pill);
     BOOL needFrame=!CGRectEqualToRect(pill.frame,frameInHost);
     BOOL needAlpha=fabs(pill.alpha-effAlpha)>0.01;
     BOOL needRad=fabs(entry.lastRadius-radius)>0.05;
     if(pillCreated || needReparent || needFrame || needAlpha || needRad){
         [UIView performWithoutAnimation:^{
             [CATransaction begin];[CATransaction setDisableActions:YES];
-            if(needReparent){[pill removeFromSuperview];[btn insertSubview:pill atIndex:0];}
+            if(needReparent){[btn insertSubview:pill atIndex:0];}
             if(needFrame)pill.frame=frameInHost;
             if(needAlpha)pill.alpha=effAlpha;
             if(pillCreated || needRad){I27GSConfigurePlatter((__bridge void *)pill,radius,24.0,85.0,68.0,55.0);entry.lastRadius=radius;}

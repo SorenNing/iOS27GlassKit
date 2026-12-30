@@ -61,30 +61,24 @@ with tempfile.TemporaryDirectory() as tmp:
     files = [x.relative_to(d).as_posix() for x in d.rglob('*') if x.is_file()]
     assert not any(x.startswith('var/jb/') for x in files), files
     lib = d / 'Library/MobileSubstrate/DynamicLibraries/iOS2627Anims.dylib'
-    media_lib = d / 'Library/MobileSubstrate/DynamicLibraries/LiquidFlashlight27Media.dylib'
     desktop_bins = tuple(d / ('Library/MobileSubstrate/DynamicLibraries/' + name + '.dylib') for name in ('LiquidDesktop', 'LiquidDesktopBackboard', 'LiquidNotification', 'LiquidNotificationBackboard'))
     prefs = d / 'Library/PreferenceBundles/iOS2627AnimsPrefs.bundle'
     app = prefs / 'iOS2627AnimsPrefs'
-    assert lib.is_file() and media_lib.is_file() and app.is_file()
+    assert lib.is_file() and app.is_file()
     assert all(b.is_file() for b in desktop_bins), desktop_bins
-    assert plistlib.loads((d / 'Library/MobileSubstrate/DynamicLibraries/LiquidFlashlight27Media.plist').read_bytes()) == {'Filter': {'Executables': ['mediaserverd', 'cameracaptured']}}
-    lf_bundle = d / 'Library/Application Support/iOS27Animations/LiquidFlashlight27.bundle'
-    assert (lf_bundle / 'Flashlight-Dynamic.ca/main.caml').is_file()
     tb_bundle = d / 'Library/Application Support/iOS27Animations/TabBarResources.bundle'
     assert (tb_bundle / 'default.metallib').stat().st_size > 1000
-    for name in ('README.md', 'NOTICE.md', 'firmware-manifest.json'):
-        assert (d / 'usr/share/doc/com.ning.ios2627anims/LiquidFlashlight27' / name).is_file()
     for name in ('LICENSE', 'NOTICE'):
         assert (d / 'usr/share/doc/com.ning.ios2627anims/GlassSystemUI' / name).is_file()
     entry = plistlib.loads((d / 'Library/PreferenceLoader/Preferences/iOS2627AnimsPrefs.plist').read_bytes())['entry']
     assert entry['icon'] == 'icon.png' and entry['isController'] is True
-    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'BannerAnimation', 'NotificationGlass'):
+    for page in ('Root', 'TabBarHiddenTabs', 'Glass3D', 'PopupGlass', 'SystemGlass', 'NotificationGlass'):
         assert (prefs / (page + '.plist')).is_file()
         assert (prefs / 'zh-Hans.lproj' / (page + '.strings')).is_file()
     prefs_info = plistlib.loads((prefs / 'Info.plist').read_bytes())
     assert prefs_info['CFBundleShortVersionString'] == prefs_info['CFBundleVersion'] == fields['Version']
     out = []
-    for f in (lib, media_lib, app, *desktop_bins):
+    for f in (lib, app, *desktop_bins):
         data = f.read_bytes()
         assert data[:4] == b'\xcf\xfa\xed\xfe', (str(f), data[:4])
         cpu, sub = struct.unpack_from('<II', data, 4)

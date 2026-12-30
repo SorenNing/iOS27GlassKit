@@ -23,7 +23,7 @@ for argument in sys.argv[1:]:
             classes = re.findall(
                 r"^([0-9a-fA-F]+).*\bexternal (_OBJC_(?:META)?CLASS_\$_\S+)$", symbols, re.MULTILINE
             )
-            if binary.name in ("LiquidFlashlight27Media.dylib", "LiquidDesktopBackboard.dylib", "LiquidNotificationBackboard.dylib"):
+            if binary.name in ("LiquidDesktopBackboard.dylib", "LiquidNotificationBackboard.dylib"):
                 assert not classes, f"Unexpected Objective-C classes in media helper: {binary}"
                 media_checked += 1
                 print(f"PASS {package.name}: {binary.name}, 0 ObjC classes (media helper)")
