@@ -73,7 +73,7 @@ jobs:
           key: theos-roothide-958fea4f-${{ runner.os }}-${{ runner.arch }}-v1
       - name: Cache dpkg binaries and runtime libraries
         id: dpkg-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/dpkg-kit
           key: dpkg-${{ runner.os }}-${{ runner.arch }}-${{ inputs.intel_runner && '15' || '26' }}-v1
@@ -144,6 +144,12 @@ jobs:
           wait "$dpkg_pid"
           echo "Toolchain ready in ${SECONDS}s"
           echo "xcode_build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_ENV"
+      - name: Save verified dpkg before compilation
+        if: steps.dpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/dpkg-kit
+          key: ${{ steps.dpkg-cache.outputs.cache-primary-key }}
       - name: Cache shared Metal resources
         uses: actions/cache@v4
         with:
